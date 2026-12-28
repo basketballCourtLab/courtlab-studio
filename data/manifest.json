@@ -18,8 +18,8 @@
         "drive": 70,
         "shot": 70
       },
-      "bytes": 7580660,
-      "sha256": "eed73db2426880b5bccc881fbfe6cef841d0e8914c4c2d01dd3ae2a9d1bdf2e0"
+      "bytes": 7580595,
+      "sha256": "28fec2533ebdbb9662e0a34f4ca577edcd603adf0a8af2071809af20deebe7aa"
     },
     "sample": {
       "path": "data/sample_scenes.json",
@@ -42,7 +42,7 @@
       "sha256": "94ee6603307fb10c93440666d794d055721274f45df40f6786ca9fab1981fa43"
     }
   },
-  "updated_at": "2026-12-28T05:58:28.182647+00:00",
+  "updated_at": "2026-12-28T07:03:04.039704+00:00",
   "courtlab_ai_repo": "https://github.com/basketballCourtLab/courtlab-ai",
   "courtlab_ai_commit": "f509eb8"
 }

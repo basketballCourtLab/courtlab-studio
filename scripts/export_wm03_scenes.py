@@ -399,9 +399,10 @@ def main() -> None:
     feats = []
     for r in selected:
         anc = r["xy"][10, :10].copy()  # (10, 2)
-        # Flip x if offense attacks left so spatial similarity is orientation-invariant
+        # Rotate 180 degrees if offense attacks left so spatial similarity is orientation-invariant.
+        # Negating x alone would mirror the play and swap its left and right sides.
         if anc[:5, 0].mean() < 0:
-            anc[:, 0] *= -1
+            anc *= -1
         # Sort offense and defense by y for permutation-resistant matching
         off_s = anc[:5][np.argsort(anc[:5, 1])]
         def_s = anc[5:][np.argsort(anc[5:, 1])]

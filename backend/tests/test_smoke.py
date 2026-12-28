@@ -8,7 +8,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
 from app.main import create_app  # noqa: E402
-from app.store import Store  # noqa: E402
+from app.store import Store, anchor_similarity  # noqa: E402
 
 SAMPLE = BACKEND.parent / "data" / "sample_scenes.json"
 
@@ -47,6 +47,18 @@ def test_scenes_and_stats(client):
     assert stats["total_scenes"] == sum(a["count"] for a in stats["by_action"]) == 12
     assert client.get("/api/stats/events").json()["total"] == 12
     assert client.get("/api/scenes/unknown/id").status_code == 404
+
+
+def test_similarity_compares_opposite_hoops_by_rotation(client):
+    """Attacking the other hoop is a 180-degree rotation; a mirror swaps left and right and is another play."""
+
+    def transformed(scene, sx, sy):
+        anchor = [p and (sx * p[0], sy * p[1]) for p in scene.actual[0]]
+        return scene.model_copy(update={"actual": [anchor, *scene.actual[1:]]})
+
+    for scene in client.app.state.store.scenes.values():
+        assert anchor_similarity(scene, transformed(scene, -1, -1)) == 1.0
+        assert anchor_similarity(scene, transformed(scene, -1, 1)) < 1.0
 
 
 def test_jobs(client):
