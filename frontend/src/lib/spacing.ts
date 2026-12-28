@@ -7,61 +7,30 @@ import type {
   ViewMode,
 } from "../types/studio";
 
-// FIBA 28 x 15 m canonical constants
-export const COURT_LENGTH_M = 28;
-export const COURT_WIDTH_M = 15;
-export const COURT_HALF_X = 14;
-export const COURT_HALF_Y = 7.5;
-export const HOOP_X_LEFT = -12.425;
-export const HOOP_X_RIGHT = 12.425;
-export const THREE_PT_RADIUS = 6.75;
-export const THREE_PT_CORNER_Y = 6.6;
-export const KEY_LENGTH = 5.8;
-export const KEY_WIDTH = 4.9;
-export const RESTRICTED_RADIUS = 1.25;
-export const CENTER_CIRCLE_RADIUS = 1.8;
-
 export const ACTION_IDX: Record<ActionKey, number> = {
   pass: 0,
   drive: 1,
   shot: 2,
 };
 
-export const ACTION_LABEL_KO: Record<ActionKey, string> = {
-  pass: "패스",
-  drive: "돌파",
-  shot: "슛",
+export const ACTION_LABEL: Record<ActionKey, string> = {
+  pass: "Pass",
+  drive: "Drive",
+  shot: "Shot",
 };
 
-export const MODE_LABEL_KO: Record<ViewMode, string> = {
-  actual: "관측 (Actual)",
-  pass: "패스 (Pass)",
-  drive: "돌파 (Drive)",
-  shot: "슛 (Shot)",
+/** The four views of a scene. */
+export const MODE_LABEL: Record<ViewMode, string> = {
+  actual: "What happened",
+  pass: "If they pass",
+  drive: "If they drive",
+  shot: "If they shoot",
 };
 
-export const MODE_SHORT_KO: Record<ViewMode, string> = {
-  actual: "관측",
-  pass: "패스",
-  drive: "돌파",
-  shot: "슛",
-};
-
-export const ACTION_COLOR: Record<ActionKey, string> = {
-  pass: "#38BDF8",
-  drive: "#FF9225",
-  shot: "#34D399",
-};
-
-export const MODE_COLOR: Record<ViewMode, string> = {
-  actual: "#F1F3F5",
-  pass: "#38BDF8",
-  drive: "#FF9225",
-  shot: "#34D399",
-};
+export const MODE_ORDER: readonly ViewMode[] = ["actual", "pass", "drive", "shot"];
 
 export const DEFAULT_DEMO_QUESTION =
-  "돌파 직전 반대편 공격수에게 어느 정도의 공간이 있었는가?";
+  "How much space did the attacker on the far side have just before the drive?";
 
 export const HISTORY_STEPS = 11; // indices 0..10 => -2.0s .. 0.0s
 export const FUTURE_STEPS = 5; // +0.2s .. +1.0s
@@ -287,13 +256,13 @@ export function formatGameClock(seconds: number | null | undefined): string {
 
 export function formatMeters(val: number | null | undefined, digits = 2): string {
   if (typeof val !== "number" || !Number.isFinite(val)) return "—";
-  return `${val.toFixed(digits)}m`;
+  return `${val.toFixed(digits)} m`;
 }
 
 export function formatDelta(val: number | null | undefined, digits = 2): string {
   if (typeof val !== "number" || !Number.isFinite(val)) return "—";
   const sign = val > 0.004 ? "+" : val < -0.004 ? "" : "±";
-  return `${sign}${val.toFixed(digits)}m`;
+  return `${sign}${val.toFixed(digits)}`;
 }
 
 export function formatPct(val: number | null | undefined, digits = 1): string {
@@ -303,30 +272,8 @@ export function formatPct(val: number | null | undefined, digits = 1): string {
 
 export function formatTimeOffset(timelineIdx: number): string {
   const sec = timelineIdxToSec(timelineIdx);
-  if (Math.abs(sec) < 0.01) return "0.0s (기준)";
-  return sec > 0 ? `+${sec.toFixed(1)}s` : `${sec.toFixed(1)}s`;
-}
-
-/** Infer which hoop the offense is likely attacking (left -12.425 or right +12.425). */
-export function inferAttackingSide(scene: SceneDetail): "left" | "right" {
-  const ev = scene.meta?.event_location;
-  if (ev && Number.isFinite(ev[0])) {
-    return ev[0] < 0 ? "left" : "right";
-  }
-  const anchor = scene.actual?.[0];
-  if (anchor) {
-    let sum = 0;
-    let cnt = 0;
-    for (let i = 0; i < 5; i++) {
-      const p = anchor[i];
-      if (isValidPoint(p)) {
-        sum += p[0];
-        cnt++;
-      }
-    }
-    if (cnt > 0) return sum / cnt < 0 ? "left" : "right";
-  }
-  return "right";
+  if (Math.abs(sec) < 0.01) return "The call";
+  return `${Math.abs(sec).toFixed(1)} s ${sec > 0 ? "after" : "before"}`;
 }
 
 export function argmax(arr: number[] | null | undefined): number | null {
@@ -340,16 +287,4 @@ export function argmax(arr: number[] | null | undefined): number | null {
     }
   }
   return bestIdx;
-}
-
-/** Map canonical meters (x in [-14, 14], y in [-7.5, 7.5]) to SVG coordinates with padding. */
-export function createCourtProjector(viewW: number, viewH: number, padX = 24, padY = 20) {
-  const innerW = viewW - padX * 2;
-  const innerH = viewH - padY * 2;
-  const toX = (mx: number) => padX + ((mx + COURT_HALF_X) / COURT_LENGTH_M) * innerW;
-  // Flip Y so positive Y is top of court for crisp broadcast perspective
-  const toY = (my: number) => padY + ((COURT_HALF_Y - my) / COURT_WIDTH_M) * innerH;
-  const scaleX = innerW / COURT_LENGTH_M;
-  const scaleY = innerH / COURT_WIDTH_M;
-  return { toX, toY, scaleX, scaleY, innerW, innerH, padX, padY };
 }

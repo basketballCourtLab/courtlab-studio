@@ -30,6 +30,8 @@ Aligned with Confluence `01~10`, `98580` (Frontend References), and `basketballC
   - `0..4`: Offense players #1–#5 (sorted by player ID within the possession).
   - `5..9`: Defense players #1–#5 (sorted by player ID within the possession).
 - **Ball:** Intentionally masked (`isDetected=0` in ACB tracking; airborne ball cannot be homography-projected in video).
+- **Direction of play:** Player coordinates (`history`, `actual`, `paths`, `all_mode_paths`) keep the real direction of play, so about half of the ACB possessions attack the right hoop. `meta.event_location` is already turned to attack the left hoop. The frontend turns each scene 180° when needed (`normalizeScene` in `frontend/src/lib/court.ts`), so every play is drawn attacking the left hoop.
+- **Left and right:** For a team attacking the left hoop, positive `y` is its left side. SkillCorner's region names and drive directions agree with this.
 - **Missing observations:** Any unobserved `(x, y)` coordinate in `history` or `actual` is represented as `null` (JSON `null`), never silently replaced with `(0, 0)`.
 
 ---
@@ -214,7 +216,7 @@ All responses MUST set header `X-Process-Time-Ms` for transparent latency tracki
 
 ## 6. Frontend UX Requirements (Confluence `01~03` + `98580`)
 
-1. **Broadcast Dark Analyst Theme (Hooplark-inspired):** High-contrast dark charcoal surface (`#0D1014` / `#151A21`), warm amber/orange offense (`#FF9225`), electric teal defense (`#4CE0CE`), clean typography, zero clutter.
+1. **Playbook theme:** Offense is drawn as O (the ball carrier in orange), defense as X. A pass is a dashed line, a drive a zigzag, a shot a double line. Colors live in `frontend/src/index.css` with a light and a dark set, the font is Archivo, and all UI copy is English. `/` is the public play page and `/studio` is the analyst studio described below.
 2. **3-Minute Demo Flow:**
    - Top bar: CourtLab branding (`logo.svg`), dataset & `WM-03 B_rel512` status badge, **3-Minute Demo Timer**, **Fan Mode ("결과 가리기")** toggle, **JSON 업로드 (`scenes.json`/`video.json`)** button, **A/B 메모함** badge.
    - Left column (**Scene Explorer & Hooplark Spatial Map**): Game / Action (`pass|drive|shot`) / Period / Screen filter pills + compact interactive 28×15m spatial event map (click dot → open scene) + filterable possession list with transparent $N$ & missingness badges.

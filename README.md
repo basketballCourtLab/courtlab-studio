@@ -36,7 +36,7 @@ basketballCourtLab/
 | 영역 | 기술 스택 | 비고 |
 |---|---|---|
 | **Backend (`backend/`)** | **Python 3.13**, **FastAPI**, **Uvicorn**, **Pydantic v2**, `pytest` + `httpx` | 웹 런타임에 PyTorch/GPU 의존성 없음 (추론 완료된 `CONTRACT v1` 번들 서빙, 응답 <5ms) |
-| **Frontend (`frontend/`)** | **React 19**, **TypeScript 5.8**, **Vite 6**, **Tailwind CSS v4**, **Lucide React**, **Pure SVG 28×15m FIBA 코트** | 경량 SPA 번들(`~96 KB` gzip), Hooplark형 다크 브로드캐스트 UI, 단축키(`Space/←/→/1-4/F`) |
+| **Frontend (`frontend/`)** | **React 19**, **TypeScript 5.8**, **Vite 6**, **Tailwind CSS v4**, **Lucide React**, **Pure SVG 28×15m FIBA 코트** | 경량 SPA 번들(`~96 KB` gzip), 영어 UI, 라이트/다크 테마, 작전판 O/X 표기, 단축키(`Space/←/→/1-4/F`) |
 | **AI 연동 (`contracts/`)** | **`WM-03 B_rel512`** (`13.57M`, CV ADE `0.3296m`, 주체 예측 `58.4%`) | `courtlab-ai`에서 GPU 추출 → `sync_from_courtlab_ai.py` 검증 → `data/manifest.json` 기록 |
 | **배포 / 개발환경** | **Docker** (단일/분리 Dockerfile + `docker-compose.yml`), **GitHub Codespaces** (`.devcontainer`), **GitHub Actions CI** | Render / Fly.io / Cloud Run / Railway에 루트 `Dockerfile`로 바로 배포 가능 |
 
@@ -57,6 +57,11 @@ uvicorn app.main:app --reload --port 8000
 cd frontend
 npm ci && npm run dev
 ```
+
+| 경로 | 화면 |
+|---|---|
+| `/` | 플레이 페이지: 장면을 보고 pass·drive·shoot를 고른 뒤 실제 결과와 모델 경로를 비교 (`/?play=<scene id>`로 특정 장면 열기) |
+| `/studio` | 분석용 스튜디오: 필터, A/B 비교, 레이어, 메모, JSON 가져오기 |
 
 ### Docker Compose (백엔드·프론트엔드 컨테이너 분리)
 

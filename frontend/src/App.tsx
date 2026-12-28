@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { api, subscribeLatency, type LatencySnapshot } from "./api/client";
 import {
   ANCHOR_TIMELINE_IDX,
+  MODE_LABEL,
   TOTAL_TIMELINE_STEPS,
   computeSpacingMetrics,
+  formatTimeOffset,
   getFrameForMode,
   timelineIdxToFutureStep,
 } from "./lib/spacing";
@@ -76,7 +78,7 @@ export const App: React.FC = () => {
     mostOpen: true,
   });
 
-  // Fan Mode ("결과 가리기")
+  // Fan mode ("Hide the result")
   const [fanMode, setFanMode] = useState(false);
   const [fanGuess, setFanGuess] = useState<ActionKey | null>(null);
   const [fanRevealed, setFanRevealed] = useState(false);
@@ -109,6 +111,10 @@ export const App: React.FC = () => {
     }, 2800);
   }, []);
 
+  useEffect(() => {
+    document.title = "Studio, CourtLab";
+  }, []);
+
   // Latency subscription
   useEffect(() => subscribeLatency(setLatency), []);
 
@@ -119,8 +125,8 @@ export const App: React.FC = () => {
       api.getFilters().then(setFiltersMeta),
       api.listReviews().then((list) => setReviews(Array.isArray(list) ? list : [])),
     ]).catch((err) => {
-      const msg = err instanceof Error ? err.message : "백엔드 연결 실패";
-      setErrorMsg(`API 오류: ${msg}`);
+      const msg = err instanceof Error ? err.message : "The server did not answer.";
+      setErrorMsg(`Could not load the studio. ${msg}`);
     });
   }, []);
 
@@ -156,7 +162,7 @@ export const App: React.FC = () => {
       })
       .catch((err) => {
         if (seq !== listReqSeq.current) return;
-        setErrorMsg(err instanceof Error ? err.message : "장면 목록 로드 실패");
+        setErrorMsg(err instanceof Error ? err.message : "The list of plays did not load.");
       })
       .finally(() => {
         if (seq === listReqSeq.current) setListLoading(false);
@@ -187,7 +193,7 @@ export const App: React.FC = () => {
       })
       .catch((err) => {
         if (dSeq !== detailReqSeq.current) return;
-        setErrorMsg(err instanceof Error ? err.message : "장면 상세 로드 실패");
+        setErrorMsg(err instanceof Error ? err.message : "This play did not load.");
       })
       .finally(() => {
         if (dSeq === detailReqSeq.current) setDetailLoading(false);
@@ -353,13 +359,13 @@ export const App: React.FC = () => {
   const handleJobLoaded = (job: JobRecord) => {
     setActiveJobTitle(job.title || job.job_id);
     setFilters({ ...DEFAULT_FILTERS, job_id: job.job_id });
-    showToast(`Job "${job.title || job.job_id}" (${job.scene_count} 장면) 로드 완료`);
+    showToast(`Opened ${job.title || job.job_id}, ${job.scene_count} play${job.scene_count === 1 ? "" : "s"}`);
   };
 
   const handleClearJob = () => {
     setActiveJobTitle(null);
     setFilters(DEFAULT_FILTERS);
-    showToast("기본 ACB 데이터셋으로 복귀했습니다.");
+    showToast("Back to the ACB plays");
   };
 
   const handleSaveReview = async ({
@@ -388,7 +394,7 @@ export const App: React.FC = () => {
         compare_mode: modeB,
         step: currentFutureStep,
         question,
-        note: note || `${modeA} vs ${modeB} 공간 비교 저장`,
+        note: note || `${MODE_LABEL[modeA]} compared with ${MODE_LABEL[modeB].toLowerCase()}`,
         metrics_snapshot: {
           attack_width_a: mA.attack_width_m,
           attack_width_b: mB.attack_width_m,
@@ -402,9 +408,9 @@ export const App: React.FC = () => {
         elapsed_sec: DEMO_DURATION_SEC - demoRemainingSec,
       });
       setReviews((prev) => [saved, ...prev]);
-      showToast("A/B 비교 근거와 코치 메모를 저장했습니다.");
+      showToast("Note saved");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "메모 저장 실패", "err");
+      showToast(err instanceof Error ? err.message : "The note was not saved.", "err");
     }
   };
 
@@ -412,23 +418,23 @@ export const App: React.FC = () => {
     try {
       await api.deleteReview(reviewId);
       setReviews((prev) => prev.filter((r) => r.id !== reviewId));
-      showToast("메모를 삭제했습니다.");
+      showToast("Note deleted");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "삭제 실패", "err");
+      showToast(err instanceof Error ? err.message : "The note was not deleted.", "err");
     }
   };
 
   const handleExportReviews = () => {
     api
       .downloadReviewsExport()
-      .then(() => showToast("review.json 다운로드를 시작했습니다."))
+      .then(() => showToast("Downloading review.json"))
       .catch((err) =>
-        showToast(err instanceof Error ? err.message : "내보내기 실패", "err")
+        showToast(err instanceof Error ? err.message : "The notes were not exported.", "err")
       );
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0D1014] text-[#F1F3F5]">
+    <div className="flex min-h-screen flex-col lg:h-screen lg:overflow-hidden">
       <TopBar
         health={health}
         activeJobTitle={activeJobTitle}
@@ -446,8 +452,7 @@ export const App: React.FC = () => {
         onOpenReviews={() => setReviewDrawerOpen(true)}
       />
 
-      {/* 3-Column Broadcast Tactical Layout */}
-      <div className="grid min-h-0 flex-1 grid-cols-[290px_minmax(0,1fr)_330px] overflow-hidden max-lg:grid-cols-[250px_minmax(0,1fr)_295px]">
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[288px_minmax(0,1fr)_300px] xl:grid-cols-[304px_minmax(0,1fr)_340px]">
         <SceneExplorer
           filtersMeta={filtersMeta}
           filters={filters}
@@ -488,7 +493,6 @@ export const App: React.FC = () => {
           layers={layers}
           onToggleLayer={handleToggleLayer}
           currentMetrics={currentMetrics}
-          compareMetrics={compareMetrics}
           fanMode={fanMode}
           fanGuess={fanGuess}
           onFanGuess={setFanGuess}
@@ -512,7 +516,7 @@ export const App: React.FC = () => {
           onChangeMode={handleChangeMode}
           onChangeCompareMode={setCompareMode}
           compareEnabled={compareEnabled}
-          step={currentFutureStep}
+          timeLabel={formatTimeOffset(timelineIdx)}
           currentMetrics={currentMetrics}
           actualMetrics={actualMetrics}
           compareMetrics={compareMetrics}
@@ -527,7 +531,6 @@ export const App: React.FC = () => {
           }}
           fanMode={fanMode}
           fanRevealed={fanRevealed}
-          elapsedSec={DEMO_DURATION_SEC - demoRemainingSec}
           onSaveReview={handleSaveReview}
           onExportReviews={handleExportReviews}
           recentReviews={reviews}
@@ -562,10 +565,9 @@ export const App: React.FC = () => {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed bottom-10 left-1/2 z-[60] -translate-x-1/2 rounded-lg border px-4 py-2 text-[12px] font-medium shadow-xl transition-all ${
-            toast.kind === "err"
-              ? "border-[#EF4444]/60 bg-[#2A1215] text-[#FCA5A5]"
-              : "border-[#4CE0CE]/50 bg-[#0E2426] text-[#99F6E4]"
+          role={toast.kind === "err" ? "alert" : "status"}
+          className={`fixed bottom-12 left-1/2 z-[60] -translate-x-1/2 rounded border px-4 py-2.5 text-[15px] font-semibold ${
+            toast.kind === "err" ? "border-danger bg-surface text-danger" : "border-transparent bg-action text-on-action"
           }`}
         >
           {toast.text}

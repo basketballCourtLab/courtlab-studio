@@ -12,6 +12,7 @@ import type {
   SpatialEventsResponse,
   StatsSummaryResponse,
 } from "../types/studio";
+import { normalizeScene } from "../lib/court";
 
 export interface LatencySnapshot {
   p95Ms: number | null;
@@ -134,14 +135,17 @@ export const api = {
 
   getSceneDetail: (sceneId: string, jobId?: string) => {
     const qs = jobId ? `?job_id=${encodeURIComponent(jobId)}` : "";
-    return requestJson<SceneDetail>(`/api/scenes/${encodeSceneIdPath(sceneId)}${qs}`);
+    return requestJson<SceneDetail>(`/api/scenes/${encodeSceneIdPath(sceneId)}${qs}`).then(normalizeScene);
   },
 
   getSimilarScenes: (sceneId: string, topK = 3, preferContrast = true, jobId?: string) => {
     const jobPart = jobId ? `&job_id=${encodeURIComponent(jobId)}` : "";
     return requestJson<SimilarResponse>(
       `/api/scenes/${encodeSceneIdPath(sceneId)}/similar?top_k=${topK}&prefer_contrast=${preferContrast}${jobPart}`
-    );
+    ).then((res) => ({
+      ...res,
+      matches: res.matches.map((m) => ({ ...m, scene: normalizeScene(m.scene) })),
+    }));
   },
 
   getStatsSummary: (params: SceneFilterParams = {}) =>

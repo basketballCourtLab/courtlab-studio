@@ -1,132 +1,282 @@
+@import "@fontsource-variable/archivo/wdth.css";
 @import "tailwindcss";
 
+/* Page colors. Dark follows the system unless the reader picked a theme (lib/theme.ts). */
 :root {
-  --bg-canvas: #0D1014;
-  --bg-panel: #151A21;
-  --bg-elevated: #1B222C;
-  --border-subtle: #252D38;
-  --border-strong: #334052;
-  --text-primary: #F1F3F5;
-  --text-secondary: #9AA5B4;
-  --text-muted: #687385;
-  --offense: #FF9225;
-  --offense-dim: rgba(255, 146, 37, 0.16);
-  --defense: #4CE0CE;
-  --defense-dim: rgba(76, 224, 206, 0.14);
-  --action-pass: #38BDF8;
-  --action-drive: #FF9225;
-  --action-shot: #34D399;
-  --warn: #F59E0B;
-  --danger: #EF4444;
+  color-scheme: light;
+  --ground: #f5f7f6;
+  --surface: #ffffff;
+  --ink: #10201b;
+  --muted: #55655f;
+  --rule: #d9e0dd;
+  --selected: #e4ece8;
+  --action: #134a3b;
+  --on-action: #ffffff;
+  --bar: #134a3b;
+  --mark: #134a3b;
+  --danger: #a8321f;
+  --warn: #7a5200;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0b1411;
+  --surface: #111d19;
+  --ink: #edf2f0;
+  --muted: #9bada6;
+  --rule: #263630;
+  --selected: #203029;
+  --action: #f7f9f8;
+  --on-action: #10201b;
+  --bar: #a6cfbf;
+  --mark: #a6cfbf;
+  --danger: #ff9c8a;
+  --warn: #e8bd6a;
+}
+
+@theme inline {
+  --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-selected: var(--selected);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-bar: var(--bar);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+
+  /* The court looks the same in both themes. */
+  --color-court: #134a3b;
+  --color-court-run: #0d3329;
+  --color-court-key: #0f3d31;
+  --color-court-line: #8fb8a8;
+  --color-court-muted: #b4cdc3;
+  --color-chalk: #f7f9f8;
+  --color-defense: #a6cfbf;
+  --color-ball: #f58233;
+  --color-pass: #9ccbf0;
+  --color-shot: #f2d16b;
 }
 
 @layer base {
-  html,
-  body,
-  #root {
-    height: 100%;
+  *,
+  ::before,
+  ::after {
+    border-color: var(--rule);
+  }
+
+  body {
     margin: 0;
-    padding: 0;
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
   }
 
-  * {
-    box-sizing: border-box;
-    border-color: var(--border-subtle);
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, #f58233 35%, transparent);
+  }
+
+  :focus-visible {
+    outline: 3px solid #f58233;
+    outline-offset: 2px;
   }
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+@layer components {
+  .heading {
+    font-weight: 680;
+    font-stretch: 104%;
+    letter-spacing: -0.024em;
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+
+  .subheading {
+    font-weight: 650;
+    font-stretch: 104%;
+    letter-spacing: -0.018em;
+    line-height: 1.15;
+  }
+
+  .wordmark {
+    font-weight: 680;
+    font-stretch: 104%;
+    letter-spacing: -0.015em;
+    line-height: 1;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 550;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--selected);
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .btn-primary {
+    border-color: transparent;
+    background: var(--action);
+    color: var(--on-action);
+    font-weight: 650;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--action) 88%, var(--ground));
+  }
+
+  /* Tabs and toggles: the picked one gets a light tint. */
+  .pick {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 4px;
+    color: var(--muted);
+    font-weight: 550;
+    white-space: nowrap;
+  }
+
+  .pick:hover {
+    color: var(--ink);
+  }
+
+  .pick[aria-pressed="true"] {
+    background: var(--selected);
+    color: var(--ink);
+    font-weight: 650;
+  }
+
+  .field {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+  }
+
+  /* One bordered box whose rows are split by hairlines. */
+  .group-box {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--rule);
+  }
+
+  .group-box > * {
+    background: var(--surface);
+  }
+
+  .group-box > button:hover {
+    background: color-mix(in srgb, var(--selected) 55%, var(--surface));
+  }
+
+  .group-box > button[aria-pressed="true"] {
+    background: var(--selected);
+  }
+
+  .group-box > :focus-visible {
+    outline-offset: -3px;
+  }
 }
 
-.font-mono-num {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  font-variant-numeric: tabular-nums;
+.court-move {
+  transition: transform 0.2s linear;
 }
 
-/* Broadcast dark scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+@media (prefers-reduced-motion: reduce) {
+  .court-move {
+    transition: none;
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+/* Play page: question, court, answers. On wide screens the court sits on the right. */
+.play-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "ask" "court" "call";
+  gap: 22px;
+  padding-top: 24px;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #2B3442;
-  border-radius: 9999px;
+@media (min-width: 861px) {
+  .play-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "ask court" "call court";
+    gap: 28px 72px;
+    padding-top: 44px;
+  }
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #3B475A;
-}
-
-/* Custom range slider for timeline */
 input[type="range"].studio-slider {
-  -webkit-appearance: none;
   appearance: none;
+  height: 24px;
   background: transparent;
   cursor: pointer;
 }
 
 input[type="range"].studio-slider::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 9999px;
-  background: #252D38;
-}
-
-input[type="range"].studio-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -4px;
-  border-radius: 9999px;
-  background: #FF9225;
-  border: 2px solid #0D1014;
-  box-shadow: 0 0 0 2px rgba(255, 146, 37, 0.35);
-  transition: transform 0.12s ease;
-}
-
-input[type="range"].studio-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
+  height: 2px;
+  background: var(--muted);
 }
 
 input[type="range"].studio-slider::-moz-range-track {
-  height: 6px;
-  border-radius: 9999px;
-  background: #252D38;
+  height: 2px;
+  background: var(--muted);
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -7px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
 }
 
 input[type="range"].studio-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 9999px;
-  background: #FF9225;
-  border: 2px solid #0D1014;
-  box-shadow: 0 0 0 2px rgba(255, 146, 37, 0.35);
-}
-
-@keyframes pulseRing {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.9;
-  }
-  70% {
-    transform: scale(1.35);
-    opacity: 0.25;
-  }
-  100% {
-    transform: scale(1.45);
-    opacity: 0;
-  }
-}
-
-.animate-pulse-ring {
-  animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
 }
