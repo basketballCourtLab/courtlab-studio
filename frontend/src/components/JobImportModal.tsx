@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { api } from "../api/client";
+import { useI18n } from "../lib/i18n";
 import type { JobRecord, JobSourceType } from "../types/studio";
 
 interface JobImportModalProps {
@@ -14,6 +15,7 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
   onClose,
   onJobLoaded,
 }) => {
+  const { t } = useI18n();
   const [sourceType, setSourceType] = useState<JobSourceType>("scenes_json");
   const [title, setTitle] = useState("");
   const [parsedPayload, setParsedPayload] = useState<Record<string, unknown> | null>(null);
@@ -45,13 +47,13 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
       const text = await file.text();
       const json = JSON.parse(text) as Record<string, unknown>;
       if (json.version !== 1) {
-        setError("This file does not say version 1, so it cannot be imported.");
+        setError(t("import.errVersion"));
         setParsedPayload(null);
         setPreviewCount(null);
         return;
       }
       if (!Array.isArray(json.scenes)) {
-        setError("This file has no list of scenes.");
+        setError(t("import.errNoScenes"));
         setParsedPayload(null);
         setPreviewCount(null);
         return;
@@ -66,7 +68,7 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
         setSourceType("video_json");
       }
     } catch (e) {
-      setError(`This file is not valid JSON. ${e instanceof Error ? e.message : String(e)}`);
+      setError(t("import.errInvalidJson", { detail: e instanceof Error ? e.message : String(e) }));
       setParsedPayload(null);
       setPreviewCount(null);
     }
@@ -85,7 +87,7 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
     setError(null);
     try {
       const created = await api.createJob({
-        title: title.trim() || fileName || "Uploaded JSON",
+        title: title.trim() || fileName || t("import.defaultTitle"),
         source_type: sourceType,
         payload: parsedPayload,
       });
@@ -95,7 +97,7 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
         onJobLoaded(created);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The file could not be imported.");
+      setError(e instanceof Error ? e.message : t("import.errFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -114,16 +116,16 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
         <div className="flex items-start justify-between gap-3 border-b border-rule bg-surface py-3 pr-2 pl-5 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:py-2">
           <div className="py-1">
             <h2 id="import-title" className="text-lg font-[650]">
-              Import plays
+              {t("import.title")}
             </h2>
-            <p className="text-sm text-muted">A scenes.json or video.json file from courtlab-ai, version 1.</p>
+            <p className="text-sm text-muted">{t("import.subtitle")}</p>
           </div>
           <button
             type="button"
             autoFocus
             onClick={onClose}
             className="flex size-11 flex-none items-center justify-center text-muted hover:text-ink"
-            aria-label="Close"
+            aria-label={t("common.close")}
           >
             <X size={20} />
           </button>
@@ -132,7 +134,7 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
         <div className="space-y-4 p-5 max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <span className="mb-1 block text-sm text-muted">File type</span>
+              <span className="mb-1 block text-sm text-muted">{t("import.fileType")}</span>
               <div className="flex gap-1">
                 {(["scenes_json", "video_json"] as JobSourceType[]).map((type) => (
                   <button
@@ -148,12 +150,12 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
               </div>
             </div>
             <label className="block text-sm text-muted">
-              Name (optional)
+              {t("import.nameOptional")}
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Dec 29 highlights"
+                placeholder={t("import.namePlaceholder")}
                 className="field mt-1"
               />
             </label>
@@ -176,16 +178,14 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
               <>
                 <span className="font-semibold">{fileName}</span>
                 <span className="mt-1 text-sm text-muted">
-                  {previewCount} play{previewCount === 1 ? "" : "s"} found.
-                  {previewCount === 0 && " An empty file is kept for review."}
+                  {t(previewCount === 1 ? "import.foundOne" : "import.foundMany", { count: previewCount ?? 0 })}
+                  {previewCount === 0 && ` ${t("import.emptyKept")}`}
                 </span>
               </>
             ) : (
               <>
-                <span className="font-semibold">Drop a JSON file here, or click to choose one</span>
-                <span className="mt-1 text-sm text-muted">
-                  It needs version 1 and a list of scenes with tracked positions and model paths.
-                </span>
+                <span className="font-semibold">{t("import.dropPrompt")}</span>
+                <span className="mt-1 text-sm text-muted">{t("import.dropHint")}</span>
               </>
             )}
           </button>
@@ -209,14 +209,16 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
           {resultJob && (
             <p role="status" className={`font-semibold ${resultJob.status === "completed" ? "" : "text-warn"}`}>
               {resultJob.status === "review_pending"
-                ? "The file has no plays. It was saved and marked for review."
-                : `Imported ${resultJob.scene_count} play${resultJob.scene_count === 1 ? "" : "s"}. They are in the list now.`}
+                ? t("import.resultEmpty")
+                : t(resultJob.scene_count === 1 ? "import.resultOne" : "import.resultMany", {
+                    count: resultJob.scene_count,
+                  })}
             </p>
           )}
 
           <div className="flex justify-end gap-2 max-sm:*:min-h-12 max-sm:*:flex-1">
             <button type="button" onClick={onClose} className="btn">
-              {resultJob?.status === "completed" ? "Done" : "Cancel"}
+              {resultJob?.status === "completed" ? t("common.done") : t("common.cancel")}
             </button>
             <button
               type="button"
@@ -224,21 +226,23 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
               onClick={() => void handleSubmit()}
               className="btn btn-primary"
             >
-              {submitting ? "Importing" : "Import"}
+              {submitting ? t("import.importing") : t("import.submit")}
             </button>
           </div>
 
           {jobs.length > 0 && (
             <div className="border-t border-rule pt-4">
-              <h3 className="mb-1 font-semibold">Recent imports</h3>
+              <h3 className="mb-1 font-semibold">{t("import.recent")}</h3>
               <div className="max-h-48 overflow-y-auto max-lg:max-h-none">
                 {jobs.slice(0, 8).map((job) => (
                   <div key={job.job_id} className="flex min-h-12 items-center justify-between gap-3 border-b border-rule last:border-0">
                     <div className="min-w-0">
                       <div className="truncate">{job.title || job.job_id}</div>
                       <div className="text-[13px] text-muted tabular-nums">
-                        {job.source_type === "video_json" ? "video.json" : "scenes.json"}, {job.scene_count} play
-                        {job.scene_count === 1 ? "" : "s"}
+                        {t(job.scene_count === 1 ? "import.recentMetaOne" : "import.recentMetaMany", {
+                          type: job.source_type === "video_json" ? "video.json" : "scenes.json",
+                          count: job.scene_count,
+                        })}
                       </div>
                     </div>
                     {job.status === "completed" && job.scene_count > 0 ? (
@@ -250,11 +254,11 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
                         }}
                         className="btn"
                       >
-                        Open
+                        {t("common.open")}
                       </button>
                     ) : (
                       <span className="text-sm font-semibold text-warn">
-                        {job.status === "review_pending" ? "Needs review" : job.status}
+                        {job.status === "review_pending" ? t("import.needsReview") : job.status}
                       </span>
                     )}
                   </div>

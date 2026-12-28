@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ACTION_ORDER,
   type ReviewRecord,
@@ -7,18 +7,18 @@ import {
   type SpacingMetrics,
   type ViewMode,
 } from "../types/studio";
+import { ALL_DEFAULT_DEMO_QUESTIONS, useI18n } from "../lib/i18n";
 import {
-  ACTION_LABEL,
-  DEFAULT_DEMO_QUESTION,
-  MODE_LABEL,
   MODE_ORDER,
+  actionLabel,
   deltaValue,
   formatDelta,
   formatGameClock,
   isValidPoint,
+  modeLabel,
 } from "../lib/spacing";
 import { landscape } from "../lib/court";
-import { DID } from "../lib/playCopy";
+import { didText, quarterShort } from "../lib/playCopy";
 import { Attacker, CourtFloor, Defender } from "./Court";
 
 interface TelemetryPanelProps {
@@ -97,14 +97,23 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
   recentReviews,
   onOpenReviewDrawer,
 }) => {
-  const [question, setQuestion] = useState(DEFAULT_DEMO_QUESTION);
+  const { t } = useI18n();
+  const defaultQuestion = t("telemetry.defaultQuestion");
+  const [question, setQuestion] = useState(defaultQuestion);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Keep the untouched demo prompt aligned with the selected language.
+  useEffect(() => {
+    setQuestion((prev) => (ALL_DEFAULT_DEMO_QUESTIONS.has(prev) ? defaultQuestion : prev));
+  }, [defaultQuestion]);
 
   const hideOutcome = fanMode && !fanRevealed;
   const canCompare = compareEnabled && compareMetrics !== null && !(hideOutcome && compareMode === "actual");
   const reference = canCompare ? compareMetrics : mode !== "actual" && !hideOutcome ? actualMetrics : null;
-  const referenceLabel = canCompare ? MODE_LABEL[compareMode].toLowerCase() : "what happened";
+  const referenceLabel = canCompare
+    ? modeLabel(t, compareMode).toLowerCase()
+    : modeLabel(t, "actual").toLowerCase();
 
   const handleSave = async () => {
     if (!scene) return;
@@ -113,7 +122,7 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
       await onSaveReview({
         mode,
         compare_mode: compareMode,
-        question: question.trim() || DEFAULT_DEMO_QUESTION,
+        question: question.trim() || defaultQuestion,
         note: note.trim(),
       });
       setNote("");
@@ -123,10 +132,10 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
   };
 
   const rows = [
-    { label: "Attack width", value: currentMetrics.attack_width_m, ref: reference?.attack_width_m, max: 15, room: false, top: false },
-    { label: "Defense width", value: currentMetrics.defense_width_m, ref: reference?.defense_width_m, max: 15, room: false, top: false },
+    { label: t("telemetry.attackWidth"), value: currentMetrics.attack_width_m, ref: reference?.attack_width_m, max: 15, room: false, top: false },
+    { label: t("telemetry.defenseWidth"), value: currentMetrics.defense_width_m, ref: reference?.defense_width_m, max: 15, room: false, top: false },
     ...currentMetrics.nearest_defender_m.map((value, i) => ({
-      label: `Room for ${i + 1}`,
+      label: t("telemetry.roomFor", { num: i + 1 }),
       value,
       ref: reference?.nearest_defender_m[i],
       max: 8,
@@ -137,35 +146,35 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
 
   return (
     <aside
-      aria-label="Numbers"
+      aria-label={t("telemetry.aria")}
       className={`min-h-0 min-w-0 space-y-7 overflow-y-auto border-l border-rule bg-surface px-5 py-4 text-[15px] max-lg:border-l-0 max-lg:px-4 ${
         active ? "" : "max-lg:hidden!"
       }`}
     >
       <section>
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-[650]">Space</h2>
+          <h2 className="font-[650]">{t("telemetry.space")}</h2>
           <span className="text-sm text-muted tabular-nums">{timeLabel}</span>
         </div>
         <table className="mt-1 w-full table-fixed tabular-nums">
           <thead>
             <tr className="text-[13px] text-muted">
-              <th scope="col" className="w-[40%] py-1.5 text-left font-medium">
-                Meters
+              <th scope="col" className="w-[42%] py-1.5 text-left font-medium">
+                {t("telemetry.meters")}
               </th>
-              <th className="w-[22%]" aria-hidden="true" />
+              <th className="w-[20%]" aria-hidden="true" />
               <th scope="col" className="py-1.5 text-right font-medium">
-                Now
+                {t("telemetry.now")}
               </th>
               <th scope="col" className="py-1.5 text-right font-medium">
-                {reference ? "Change" : ""}
+                {reference ? t("telemetry.change") : ""}
               </th>
             </tr>
           </thead>
           <tbody>
             {rows.map(({ label, value, ref, max, room, top }) => (
               <tr key={label} className={`border-t border-rule ${top ? "font-[650]" : ""}`}>
-                <th scope="row" className="py-1.5 text-left whitespace-nowrap" style={{ fontWeight: "inherit" }}>
+                <th scope="row" className="py-1.5 pr-2 text-left whitespace-nowrap" style={{ fontWeight: "inherit" }}>
                   {label}
                 </th>
                 <td>
@@ -174,7 +183,7 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
                     className={room && value !== null && value < TIGHT_M ? "bg-danger" : "bg-bar"}
                   />
                 </td>
-                <td className="py-1.5 text-right">{value !== null ? value.toFixed(1) : "Not seen"}</td>
+                <td className="py-1.5 text-right">{value !== null ? value.toFixed(1) : t("telemetry.notSeen")}</td>
                 <td className="py-1.5 text-right text-muted">
                   {reference ? formatDelta(deltaValue(value, ref ?? null), 1) : ""}
                 </td>
@@ -183,25 +192,25 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
           </tbody>
         </table>
         <p className="mt-2 text-sm text-pretty text-muted">
-          Room is the distance to the closest defender. Red is under {TIGHT_M} m.
-          {reference && ` Change is against ${referenceLabel}.`}
+          {t("telemetry.spaceNote", { tight: TIGHT_M })}
+          {reference && ` ${t("telemetry.changeAgainst", { ref: referenceLabel })}`}
         </p>
       </section>
 
       {scene && (
         <section>
-          <h2 className="font-[650]">Model score</h2>
-          <div className="mt-1 grid grid-cols-[48px_1fr_44px_64px] items-center gap-x-3 gap-y-2 tabular-nums">
-            <span className="col-start-3 text-right text-[13px] text-muted">Score</span>
-            <span className="text-right text-[13px] text-muted" title="Corrected for how often each move happens">
-              Adjusted
+          <h2 className="font-[650]">{t("telemetry.modelScore")}</h2>
+          <div className="mt-1 grid grid-cols-[minmax(48px,auto)_1fr_44px_minmax(48px,auto)] items-center gap-x-3 gap-y-2 tabular-nums">
+            <span className="col-start-3 text-right text-[13px] text-muted">{t("telemetry.scoreCol")}</span>
+            <span className="text-right text-[13px] text-muted" title={t("telemetry.adjustedTitle")}>
+              {t("telemetry.adjustedCol")}
             </span>
             {ACTION_ORDER.map((a, i) => {
               const score = scene.scores?.[i] ?? null;
               const adjusted = scene.policy_scores?.[i] ?? null;
               return (
                 <React.Fragment key={a}>
-                  <span>{ACTION_LABEL[a]}</span>
+                  <span className="whitespace-nowrap">{actionLabel(t, a)}</span>
                   <Bar share={score ?? 0} />
                   <span className="text-right font-[650]">{score !== null ? Math.round(score * 100) : "–"}</span>
                   <span className="text-right text-muted">{adjusted !== null ? Math.round(adjusted * 100) : "–"}</span>
@@ -209,14 +218,11 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
               );
             })}
           </div>
-          <p className="mt-2.5 text-sm text-pretty text-muted">
-            How likely each move looked 0.2 seconds earlier. Not the odds of scoring, and not advice. Adjusted scores
-            correct for how often each move happens.
-          </p>
+          <p className="mt-2.5 text-sm text-pretty text-muted">{t("telemetry.scoreNote")}</p>
 
           {scene.actor_probs?.length === 5 && (
             <>
-              <h3 className="mt-4 font-semibold">Who makes the move</h3>
+              <h3 className="mt-4 font-semibold">{t("telemetry.whoMoves")}</h3>
               <div className="mt-2 grid grid-cols-5 gap-px overflow-hidden rounded border border-rule bg-rule text-center tabular-nums">
                 {scene.actor_probs.map((p, i) => (
                   <div key={i} className={`py-1.5 ${p === Math.max(...scene.actor_probs!) ? "bg-selected font-[650]" : "bg-surface"}`}>
@@ -226,27 +232,29 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
                 ))}
               </div>
               {!hideOutcome && scene.actual_actor_slot != null && (
-                <p className="mt-2 text-sm text-muted">It was player {scene.actual_actor_slot + 1}.</p>
+                <p className="mt-2 text-sm text-muted">
+                  {t("telemetry.wasPlayer", { num: scene.actual_actor_slot + 1 })}
+                </p>
               )}
             </>
           )}
 
           {!hideOutcome && scene.meta.observed_ade_m != null && (
             <p className="mt-3 text-sm text-pretty text-muted">
-              On this play the model’s players were {scene.meta.observed_ade_m.toFixed(2)} m off on average.
+              {t("telemetry.adeNote", { ade: scene.meta.observed_ade_m.toFixed(2) })}
               {scene.meta.cv_ade_m != null &&
-                ` Drawing everyone at a steady speed would be ${scene.meta.cv_ade_m.toFixed(2)} m off.`}
+                ` ${t("telemetry.cvAdeNote", { cv: scene.meta.cv_ade_m.toFixed(2) })}`}
             </p>
           )}
         </section>
       )}
 
       <section>
-        <h2 className="font-[650]">Similar plays</h2>
+        <h2 className="font-[650]">{t("telemetry.similar")}</h2>
         {similarLoading ? (
-          <p className="mt-2 text-muted">Looking for similar plays</p>
+          <p className="mt-2 text-muted">{t("telemetry.similarLoading")}</p>
         ) : similarMatches.length === 0 ? (
-          <p className="mt-2 text-muted">No similar plays for this one.</p>
+          <p className="mt-2 text-muted">{t("telemetry.similarEmpty")}</p>
         ) : (
           <div className="group-box mt-2">
             {similarMatches.slice(0, 3).map((m) => (
@@ -259,12 +267,12 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
                 <SetupThumb scene={m.scene} />
                 <span className="min-w-0 flex-1 text-sm">
                   <span className="block text-[15px] font-[650] tabular-nums">
-                    Q{m.scene.meta.period ?? "?"} {formatGameClock(m.scene.meta.game_clock)}
+                    {quarterShort(t, m.scene.meta.period)} {formatGameClock(m.scene.meta.game_clock)}
                   </span>
-                  <span className="block">{m.action ? DID[m.action] : "Move not recorded."}</span>
+                  <span className="block">{m.action ? didText(t, m.action) : t("telemetry.moveNotRecorded")}</span>
                   <span className="block text-muted tabular-nums">
-                    {Math.round(m.similarity * 100)}% alike
-                    {m.scene.meta.game_id ? `, game ${m.scene.meta.game_id}` : ""}
+                    {t("telemetry.alike", { pct: Math.round(m.similarity * 100) })}
+                    {m.scene.meta.game_id ? `, ${t("telemetry.alikeGame", { id: m.scene.meta.game_id })}` : ""}
                   </span>
                 </span>
               </button>
@@ -275,24 +283,24 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
 
       <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-[650]">Your note</h2>
-          <button type="button" onClick={onExportReviews} className="pick -mr-3 text-sm" title="Download review.json">
-            Export notes
+          <h2 className="font-[650]">{t("telemetry.yourNote")}</h2>
+          <button type="button" onClick={onExportReviews} className="pick -mr-3 text-sm" title={t("telemetry.downloadTitle")}>
+            {t("telemetry.exportNotes")}
           </button>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <label className="block text-sm text-muted">
-            View
+            {t("telemetry.view")}
             <select value={mode} onChange={(e) => onChangeMode(e.target.value as ViewMode)} className="field mt-1">
               {MODE_ORDER.map((m) => (
                 <option key={m} value={m}>
-                  {MODE_LABEL[m]}
+                  {modeLabel(t, m)}
                 </option>
               ))}
             </select>
           </label>
           <label className="block text-sm text-muted">
-            Compared with
+            {t("telemetry.comparedWith")}
             <select
               value={compareMode}
               onChange={(e) => onChangeCompareMode(e.target.value as ViewMode)}
@@ -300,23 +308,23 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
             >
               {MODE_ORDER.map((m) => (
                 <option key={m} value={m}>
-                  {MODE_LABEL[m]}
+                  {modeLabel(t, m)}
                 </option>
               ))}
             </select>
           </label>
         </div>
         <label className="block text-sm text-muted">
-          Question
+          {t("telemetry.question")}
           <textarea rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} className="field mt-1 block resize-y" />
         </label>
         <label className="block text-sm text-muted">
-          Note
+          {t("telemetry.note")}
           <textarea
             rows={3}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Player 2 had 5.3 m in the corner"
+            placeholder={t("telemetry.notePlaceholder")}
             className="field mt-1 block resize-y"
           />
         </label>
@@ -326,7 +334,7 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
           onClick={() => void handleSave()}
           className="btn btn-primary min-h-12 w-full"
         >
-          {saving ? "Saving" : "Save note"}
+          {saving ? t("telemetry.saving") : t("telemetry.saveNote")}
         </button>
         {recentReviews.length > 0 && (
           <button
@@ -334,8 +342,10 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
             onClick={onOpenReviewDrawer}
             className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm text-muted hover:text-ink"
           >
-            <span className="truncate">Last note: {recentReviews[0].note || recentReviews[0].question}</span>
-            <span className="flex-none font-semibold">See all {recentReviews.length}</span>
+            <span className="truncate">
+              {t("telemetry.lastNote", { text: recentReviews[0].note || recentReviews[0].question || "" })}
+            </span>
+            <span className="flex-none font-semibold">{t("telemetry.seeAll", { count: recentReviews.length })}</span>
           </button>
         )}
       </section>

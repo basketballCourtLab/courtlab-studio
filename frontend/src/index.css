@@ -56,7 +56,7 @@
 }
 
 @theme inline {
-  --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Archivo Variable", "Apple SD Gothic Neo", "Noto Sans KR", "Hiragino Sans", "Noto Sans JP", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Malgun Gothic", "Helvetica Neue", Arial, sans-serif;
   --color-ground: var(--ground);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
@@ -93,6 +93,19 @@
     background: var(--ground);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+  }
+
+  /* Match regional CJK glyph shapes while keeping Archivo first for Latin and numerals. */
+  html:lang(ko) {
+    --font-sans: "Archivo Variable", "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Helvetica Neue", Arial, sans-serif;
+  }
+
+  html:lang(ja) {
+    --font-sans: "Archivo Variable", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Helvetica Neue", Arial, sans-serif;
+  }
+
+  html:lang(zh) {
+    --font-sans: "Archivo Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   }
 
   body {

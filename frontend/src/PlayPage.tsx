@@ -1,8 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api/client";
 import { passReceiver } from "./lib/court";
-import { DID, SAID, aftermath, situation } from "./lib/playCopy";
-import { ANCHOR_TIMELINE_IDX, MODE_LABEL, TOTAL_TIMELINE_STEPS, formatGameClock } from "./lib/spacing";
+import { useI18n } from "./lib/i18n";
+import { aftermath, didText, quarterShort, saidText, situation } from "./lib/playCopy";
+import {
+  ANCHOR_TIMELINE_IDX,
+  TOTAL_TIMELINE_STEPS,
+  callLabel,
+  formatGameClock,
+  modeLabel,
+} from "./lib/spacing";
 import {
   ACTION_ORDER,
   type ActionKey,
@@ -12,11 +19,11 @@ import {
   type ViewMode,
 } from "./types/studio";
 import { ActionGlyph, Logo } from "./components/Court";
+import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { PlayCourt } from "./components/PlayCourt";
 
 const FRAME_MS = 200; // tracking runs at 5 frames a second
 const LAST_IDX = TOTAL_TIMELINE_STEPS - 1;
-const CALL_LABEL: Record<ActionKey, string> = { pass: "Pass", drive: "Drive", shot: "Shoot" };
 
 const wrap = "mx-auto w-full max-w-[1240px] page-x";
 
@@ -54,31 +61,35 @@ const ViewRow: React.FC<{ view: ViewMode; score?: number; on: boolean; onPick: (
   score,
   on,
   onPick,
-}) => (
-  <button
-    type="button"
-    aria-pressed={on}
-    onClick={onPick}
-    className="grid min-h-[52px] w-full grid-cols-[minmax(0,1fr)_96px_28px] items-center gap-4 px-5 text-left font-semibold compact:min-h-14 compact:grid-cols-[minmax(0,1fr)_auto] compact:content-center compact:gap-x-2 compact:gap-y-1.5 compact:px-3 compact:text-[15px]"
-  >
-    <span>{MODE_LABEL[view]}</span>
-    {score !== undefined && (
-      <>
-        <span className="block h-1.5 bg-rule compact:order-last compact:col-span-2">
-          <span className="block h-1.5 bg-bar" style={{ width: `${score}%` }} />
-        </span>
-        <span className="text-right tabular-nums">{score}</span>
-      </>
-    )}
-  </button>
-);
+}) => {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onPick}
+      className="grid min-h-[52px] w-full grid-cols-[minmax(0,1fr)_96px_28px] items-center gap-4 px-5 text-left font-semibold compact:min-h-14 compact:grid-cols-[minmax(0,1fr)_auto] compact:content-center compact:gap-x-2 compact:gap-y-1.5 compact:px-3 compact:text-[15px]"
+    >
+      <span>{modeLabel(t, view)}</span>
+      {score !== undefined && (
+        <>
+          <span className="block h-1.5 bg-rule compact:order-last compact:col-span-2">
+            <span className="block h-1.5 bg-bar" style={{ width: `${score}%` }} />
+          </span>
+          <span className="text-right tabular-nums">{score}</span>
+        </>
+      )}
+    </button>
+  );
+};
 
 const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onNext }) => {
+  const { t } = useI18n();
   const action = scene.action as ActionKey;
   const [guess, setGuess] = useState<ActionKey | null>(null);
   const [view, setView] = useState<ViewMode>("actual");
   const [timelineIdx, setTimelineIdx] = useState(ANCHOR_TIMELINE_IDX);
-  const [copyLabel, setCopyLabel] = useState("Copy my call");
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const court = useRef<HTMLDivElement>(null);
@@ -119,25 +130,35 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
   const copy = async () => {
     if (!guess) return;
     const text = [
-      `CourtLab, Q${scene.meta.period ?? "?"} ${formatGameClock(scene.meta.game_clock)}`,
-      `I said ${SAID[guess]}. ${DID[action]}`,
-      "Your call?",
+      t("play.shareHeader", {
+        quarter: quarterShort(t, scene.meta.period),
+        clock: formatGameClock(scene.meta.game_clock),
+      }),
+      t("play.shareLine", { said: saidText(t, guess), did: didText(t, action) }),
+      t("play.sharePrompt"),
       `${window.location.origin}${playUrl(scene.id)}`,
     ].join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      setCopyLabel("Copied");
+      setCopyState("copied");
     } catch {
-      setCopyLabel("Could not copy");
+      setCopyState("failed");
     }
   };
+
+  const copyLabel =
+    copyState === "copied"
+      ? t("play.copied")
+      : copyState === "failed"
+        ? t("play.copyFailed")
+        : t("play.copyMyCall");
 
   const shotClock = scene.meta.shot_clock;
   const lineNote =
     view === "pass"
-      ? "The model does not say who catches the pass, so no pass is drawn."
+      ? t("play.passModelNote")
       : view === "actual" && action === "pass" && passReceiver(scene) === null
-        ? "The data does not say who caught this pass, so no pass is drawn."
+        ? t("play.passDataNote")
         : null;
 
   return (
@@ -151,13 +172,13 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
           }`}
         >
           {!guess
-            ? "Pass, drive or shoot?"
+            ? t("play.question")
             : guess === action
-              ? `You called it. ${DID[action]}`
-              : `You said ${SAID[guess]}. ${DID[action]}`}
+              ? t("play.calledIt", { did: didText(t, action) })
+              : t("play.youSaid", { said: saidText(t, guess), did: didText(t, action) })}
         </h1>
         <p className={`mt-3.5 max-w-[30em] text-[17px] text-pretty text-muted compact:mt-1.5 compact:text-[15px] ${revealed ? "" : "stack:hidden"}`}>
-          {revealed ? aftermath(scene) : situation(scene.meta)}
+          {revealed ? aftermath(t, scene) : situation(t, scene.meta)}
         </p>
       </div>
 
@@ -168,21 +189,25 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
       >
         <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-4 px-5 py-1 compact:min-h-12 compact:gap-x-2 compact:px-4 compact:py-0">
           <div className="flex flex-wrap gap-x-6 font-semibold tabular-nums compact:gap-x-2.5 compact:text-sm">
-            <span>Q{scene.meta.period ?? "?"}</span>
-            <span>{formatGameClock(scene.meta.game_clock)} left</span>
-            {shotClock ? <span>{Math.round(shotClock)} on the shot clock</span> : null}
+            <span>{quarterShort(t, scene.meta.period)}</span>
+            <span>{t("play.clockLeft", { clock: formatGameClock(scene.meta.game_clock) })}</span>
+            {shotClock ? <span>{t("play.shotClock", { sec: Math.round(shotClock) })}</span> : null}
           </div>
           <button
             type="button"
             onClick={() => (revealed ? show(view) : run(0, ANCHOR_TIMELINE_IDX))}
             className="flex min-h-11 items-center gap-2 font-semibold hover:text-muted compact:gap-1.5 compact:text-sm"
-            aria-label={revealed ? "Play it again" : "Watch the last 2 seconds"}
+            aria-label={revealed ? t("play.playAgain") : t("play.watchLast2s")}
           >
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
               <path d="M3 1.5 14 8 3 14.5Z" fill="currentColor" />
             </svg>
-            <span className="max-sm:hidden short:hidden">{revealed ? "Play it again" : "Watch the last 2 seconds"}</span>
-            <span className="hidden max-sm:inline short:inline">{revealed ? "Again" : "Watch"}</span>
+            <span className="max-sm:hidden short:hidden">
+              {revealed ? t("play.playAgain") : t("play.watchLast2s")}
+            </span>
+            <span className="hidden max-sm:inline short:inline">
+              {revealed ? t("play.againShort") : t("play.watchShort")}
+            </span>
           </button>
         </div>
         <PlayCourt scene={scene} view={view} timelineIdx={timelineIdx} revealed={revealed} />
@@ -196,9 +221,9 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
                 key={a}
                 type="button"
                 onClick={() => call(a)}
-                className="flex min-h-16 w-full items-center justify-between gap-4 px-5 text-left text-[19px] font-[650] compact:min-h-[68px] compact:flex-col compact:justify-center compact:gap-1 compact:px-2 compact:text-[17px]"
+                className="flex min-h-16 w-full items-center justify-between gap-4 px-5 text-left text-[19px] font-[650] compact:min-h-[68px] compact:flex-col compact:justify-center compact:gap-1 compact:px-2 compact:text-[16px]"
               >
-                {CALL_LABEL[a]}
+                <span className="whitespace-nowrap">{callLabel(t, a)}</span>
                 <ActionGlyph action={a} />
               </button>
             ))}
@@ -206,8 +231,8 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
         ) : (
           <>
             <div className="flex justify-between gap-4 px-5 pb-2 text-sm text-muted compact:px-3 compact:pb-1.5">
-              <span>Compare</span>
-              <span>Model score</span>
+              <span>{t("play.compare")}</span>
+              <span>{t("play.modelScore")}</span>
             </div>
             <div className="group-box compact:grid compact:grid-cols-2">
               <ViewRow view="actual" on={view === "actual"} onPick={() => show("actual")} />
@@ -222,12 +247,12 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
               ))}
             </div>
             <p className="mx-5 mt-3 text-sm text-pretty text-muted compact:order-last compact:mx-3">
-              The score is how likely each move looked 0.2 seconds earlier. It is not the odds of scoring.
+              {t("play.scoreNote")}
               {lineNote && ` ${lineNote}`}
             </p>
             <div className="mt-6 flex flex-wrap gap-2.5 compact:mt-3">
               <button type="button" onClick={onNext} className="btn btn-primary min-h-12 flex-[1_1_140px]">
-                Next play
+                {t("play.nextPlay")}
               </button>
               <button
                 type="button"
@@ -247,6 +272,7 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
 // --- Page ---------------------------------------------------------------------
 
 export const PlayPage: React.FC = () => {
+  const { t } = useI18n();
   const [plays, setPlays] = useState<SceneSummary[]>([]);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [playId, setPlayId] = useState<string | null>(null);
@@ -254,6 +280,10 @@ export const PlayPage: React.FC = () => {
   const [others, setOthers] = useState<SceneDetail[]>([]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    document.title = t("title.play");
+  }, [t]);
 
   useEffect(() => {
     let live = true;
@@ -316,25 +346,34 @@ export const PlayPage: React.FC = () => {
   const synthetic = health?.is_synthetic ?? false;
   const games = new Set(plays.map((s) => s.meta.game_id).filter(Boolean)).size;
   const error = health?.benchmark?.top_ade_m;
-  const navLink = "leading-[44px] hover:text-muted";
+  const navLink = "whitespace-nowrap leading-[44px] hover:text-muted";
+
+  const methodOrigin = synthetic
+    ? t("play.methodSample")
+    : games === 1
+      ? t("play.methodRealOne", { games })
+      : games > 1
+        ? t("play.methodRealMany", { games })
+        : t("play.methodRealFew");
 
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="border-b border-rule bg-surface">
-        <header className={`${wrap} flex min-h-14 flex-wrap items-center justify-between gap-x-6 sm:min-h-16 short:min-h-12`}>
-          <a href="/" className="flex min-h-11 items-center" aria-label="CourtLab, new play">
+        <header className={`${wrap} flex min-h-14 flex-wrap items-center justify-between gap-x-4 sm:min-h-16 sm:gap-x-6 short:min-h-12`}>
+          <a href="/" className="flex min-h-11 items-center" aria-label={t("nav.logoAria")}>
             <Logo />
           </a>
-          <nav aria-label="Main" className="flex gap-7 font-[550] max-sm:gap-5">
+          <nav aria-label={t("nav.main")} className="flex items-center gap-6 font-[550] max-sm:gap-3 max-sm:text-[14px]">
             <a href="#more" className={`${navLink} max-sm:hidden`}>
-              Plays
+              {t("nav.plays")}
             </a>
             <a href="#method" className={navLink}>
-              How it works
+              {t("nav.howItWorks")}
             </a>
             <a href="/studio" className={navLink}>
-              Studio
+              {t("nav.studio")}
             </a>
+            <LanguageSwitcher variant="header" />
           </nav>
         </header>
       </div>
@@ -342,12 +381,10 @@ export const PlayPage: React.FC = () => {
       <div className={`${wrap} flex-1 pb-[72px] compact:pb-8`}>
         {failed ? (
           <main className="py-24">
-            <h1 className="heading text-[clamp(32px,3.3vw,46px)]">The plays did not load</h1>
-            <p className="mt-3.5 mb-6 text-[17px] text-muted">
-              CourtLab could not reach its server. Check your connection, then try again.
-            </p>
+            <h1 className="heading text-[clamp(32px,3.3vw,46px)]">{t("play.loadErrorTitle")}</h1>
+            <p className="mt-3.5 mb-6 text-[17px] text-muted">{t("play.loadErrorBody")}</p>
             <button type="button" className="btn btn-primary" onClick={() => setAttempt((n) => n + 1)}>
-              Try again
+              {t("play.tryAgain")}
             </button>
           </main>
         ) : scene ? (
@@ -355,8 +392,12 @@ export const PlayPage: React.FC = () => {
         ) : (
           <main className="play-grid" aria-busy="true">
             <div style={{ gridArea: "ask" }}>
-              <h1 className="heading text-[clamp(33px,3.7vw,52px)] stack:text-[clamp(26px,7.4vw,33px)] short:text-[26px]">Pass, drive or shoot?</h1>
-              <p className="mt-3.5 text-[17px] text-muted compact:mt-1.5 compact:text-[15px]">Loading a play</p>
+              <h1 className="heading text-[clamp(33px,3.7vw,52px)] stack:text-[clamp(26px,7.4vw,33px)] short:text-[26px]">
+                {t("play.question")}
+              </h1>
+              <p className="mt-3.5 text-[17px] text-muted compact:mt-1.5 compact:text-[15px]">
+                {t("play.loading")}
+              </p>
             </div>
             <div style={{ gridArea: "court" }} className="self-start overflow-hidden rounded border border-rule stack:-mx-5 stack:rounded-none stack:border-x-0">
               <PlayCourt scene={null} />
@@ -368,7 +409,9 @@ export const PlayPage: React.FC = () => {
       <section id="more" className="border-t border-rule bg-surface">
         {others.length > 0 && (
           <div className={`${wrap} pt-16 pb-[72px] compact:pt-10 compact:pb-12`}>
-            <h2 className="subheading mb-7 compact:mb-5 text-[clamp(26px,2.5vw,34px)]">More plays you can call</h2>
+            <h2 className="subheading mb-7 compact:mb-5 text-[clamp(26px,2.5vw,34px)]">
+              {t("play.morePlays")}
+            </h2>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-x-6 gap-y-8">
               {others.map((o) => (
                 <button
@@ -380,10 +423,15 @@ export const PlayPage: React.FC = () => {
                   <PlayCourt scene={o} mini />
                   <span className="flex flex-wrap justify-between gap-x-4 px-[18px] py-3.5 tabular-nums">
                     <span className="font-[650]">
-                      Q{o.meta.period ?? "?"}, {formatGameClock(o.meta.game_clock)} left
+                      {t("play.moreMetaClock", {
+                        quarter: quarterShort(t, o.meta.period),
+                        clock: formatGameClock(o.meta.game_clock),
+                      })}
                     </span>
                     {o.meta.shot_clock ? (
-                      <span className="text-muted">{Math.round(o.meta.shot_clock)} on the shot clock</span>
+                      <span className="text-muted">
+                        {t("play.shotClock", { sec: Math.round(o.meta.shot_clock) })}
+                      </span>
                     ) : null}
                   </span>
                 </button>
@@ -399,52 +447,53 @@ export const PlayPage: React.FC = () => {
         >
           <div className="max-w-[36em] text-pretty">
             <h2 className="subheading mb-7 compact:mb-5 text-[clamp(26px,2.5vw,34px)]">
-              {synthetic ? "Sample possessions, drawn like a playbook" : "Real possessions, drawn like a playbook"}
+              {synthetic ? t("play.methodTitleSample") : t("play.methodTitleReal")}
             </h2>
             <p className="mb-3.5">
-              {synthetic
-                ? "These plays are made up, for testing."
-                : `Every play comes from tracking data of ${games || "a few"} game${games === 1 ? "" : "s"} in the ACB, Spain’s top league.`}
-              {plays.length > 0 && ` There are ${plays.length} to call.`}
+              {methodOrigin}
+              {plays.length > 0 && ` ${t("play.methodCount", { count: plays.length })}`}
             </p>
             <p>
-              A model watches two seconds of movement, then draws the next second for a pass, a drive and a shot.
+              {t("play.methodModel")}
               {!synthetic &&
                 typeof error === "number" &&
-                ` On average its players land ${error.toFixed(2)} m (${(error * 3.281).toFixed(1)} feet) from where they really went.`}
+                ` ${t("play.methodError", {
+                  meters: error.toFixed(2),
+                  feet: (error * 3.281).toFixed(1),
+                })}`}
             </p>
           </div>
           <dl className="grid grid-cols-[56px_minmax(0,1fr)_56px_minmax(0,1fr)] content-start items-center gap-x-4 gap-y-6 font-[550] max-sm:gap-x-3 max-sm:text-[15px]">
-            <dt aria-label="O">
+            <dt aria-label={t("play.legend.oAria")}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2.4" />
               </svg>
             </dt>
-            <dd>Attacker</dd>
-            <dt aria-label="Dashed line">
+            <dd>{t("play.legend.attacker")}</dd>
+            <dt aria-label={t("play.legend.dashedAria")}>
               <ActionGlyph action="pass" width={52} />
             </dt>
-            <dd>Pass</dd>
-            <dt aria-label="Orange O">
+            <dd>{t("play.legend.pass")}</dd>
+            <dt aria-label={t("play.legend.ballAria")}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                 <circle cx="12" cy="12" r="11" fill="var(--color-ball)" />
               </svg>
             </dt>
-            <dd>Has the ball</dd>
-            <dt aria-label="Zigzag line">
+            <dd>{t("play.legend.hasBall")}</dd>
+            <dt aria-label={t("play.legend.zigzagAria")}>
               <ActionGlyph action="drive" width={52} />
             </dt>
-            <dd>Drive</dd>
-            <dt aria-label="X">
+            <dd>{t("play.legend.drive")}</dd>
+            <dt aria-label={t("play.legend.xAria")}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                 <path d="M4 4 20 20M20 4 4 20" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
               </svg>
             </dt>
-            <dd>Defender</dd>
-            <dt aria-label="Double line">
+            <dd>{t("play.legend.defender")}</dd>
+            <dt aria-label={t("play.legend.doubleAria")}>
               <ActionGlyph action="shot" width={52} />
             </dt>
-            <dd>Shot</dd>
+            <dd>{t("play.legend.shot")}</dd>
           </dl>
         </div>
       </section>
@@ -452,7 +501,7 @@ export const PlayPage: React.FC = () => {
       <footer className="bg-court-run pb-[env(safe-area-inset-bottom)] text-chalk">
         <div className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6 text-sm`}>
           <Logo size={20} onCourt />
-          <span>{synthetic ? "Sample data, made up for testing" : "Tracking data: SkillCorner Open Data, ACB 2025–26"}</span>
+          <span>{synthetic ? t("play.footerSample") : t("play.footerReal")}</span>
         </div>
       </footer>
     </div>

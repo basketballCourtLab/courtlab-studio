@@ -12,6 +12,7 @@ import {
   portrait,
 } from "../lib/court";
 import { ANCHOR_TIMELINE_IDX, resolveLastKnownPositions } from "../lib/spacing";
+import { useI18n } from "../lib/i18n";
 import { Attacker, CourtFloor, Defender } from "./Court";
 
 const HALF = COURT_L / 2;
@@ -39,6 +40,7 @@ export const PlayCourt: React.FC<PlayCourtProps> = ({
   revealed = false,
   mini = false,
 }) => {
+  const { t } = useI18n();
   const depth = useMemo(() => (scene && !mini ? courtDepth(scene) : HALF), [scene, mini]);
   const players = scene ? resolveLastKnownPositions(scene, view, timelineIdx) : [];
   const ball = scene ? ballSlot(scene, view, timelineIdx) : null;
@@ -57,7 +59,7 @@ export const PlayCourt: React.FC<PlayCourtProps> = ({
     <svg
       viewBox={`${-APRON} ${-APRON} ${COURT_W + APRON * 2} ${depth + APRON}`}
       role="img"
-      aria-label="Court seen from above. Attackers are O, defenders are X, the orange O has the ball."
+      aria-label={t("play.courtAria")}
       className={`block w-full bg-court-run ${mini ? "" : "play-court"}`}
       data-revealed={revealed}
     >

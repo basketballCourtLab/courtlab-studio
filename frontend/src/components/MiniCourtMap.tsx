@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import type { SpatialEventPoint } from "../types/studio";
-import { ACTION_LABEL, formatGameClock, formatMeters } from "../lib/spacing";
+import { useI18n } from "../lib/i18n";
+import { quarterShort } from "../lib/playCopy";
+import { actionLabel, formatGameClock, formatMeters } from "../lib/spacing";
 import { LINE_COLOR, landscape } from "../lib/court";
 import { CourtFloor } from "./Court";
 
@@ -14,6 +16,7 @@ interface MiniCourtMapProps {
 const clamp = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
 
 export const MiniCourtMap: React.FC<MiniCourtMapProps> = ({ points, selectedSceneId, fanMode, onSelectScene }) => {
+  const { t } = useI18n();
   const [hovered, setHovered] = useState<SpatialEventPoint | null>(null);
   // The picked play is drawn last, so it stays on top.
   const ordered = [...points].sort((a, b) => Number(a.id === selectedSceneId) - Number(b.id === selectedSceneId));
@@ -44,7 +47,7 @@ export const MiniCourtMap: React.FC<MiniCourtMapProps> = ({ points, selectedScen
         className="block w-full rounded bg-court-run select-none"
         onClick={pickClosest}
         role="img"
-        aria-label="Where each play in the list happened"
+        aria-label={t("minimap.aria")}
       >
         <CourtFloor stroke={10} />
         {ordered.map((pt) => {
@@ -79,14 +82,14 @@ export const MiniCourtMap: React.FC<MiniCourtMapProps> = ({ points, selectedScen
         {hovered ? (
           <>
             <span className="truncate">
-              Q{hovered.period ?? "?"} {formatGameClock(hovered.game_clock)}
-              {!fanMode && hovered.action && `, ${ACTION_LABEL[hovered.action].toLowerCase()}`}
-              {hovered.has_screen && ", screen"}
+              {quarterShort(t, hovered.period)} {formatGameClock(hovered.game_clock)}
+              {!fanMode && hovered.action && `, ${actionLabel(t, hovered.action).toLowerCase()}`}
+              {hovered.has_screen && `, ${t("minimap.screen")}`}
             </span>
-            <span className="flex-none">{formatMeters(hovered.max_openness_m, 1)} open</span>
+            <span className="flex-none">{t("minimap.open", { meters: formatMeters(hovered.max_openness_m, 1) })}</span>
           </>
         ) : fanMode ? (
-          <span>Moves are hidden. Click a dot to open its play.</span>
+          <span className="truncate">{t("minimap.hiddenHint")}</span>
         ) : (
           (["pass", "drive", "shot"] as const).map((a) => (
             <span key={a} className="inline-flex items-center gap-1.5">
@@ -95,7 +98,7 @@ export const MiniCourtMap: React.FC<MiniCourtMapProps> = ({ points, selectedScen
                 style={{ background: LINE_COLOR[a] }}
                 aria-hidden="true"
               />
-              {ACTION_LABEL[a]}
+              {actionLabel(t, a)}
             </span>
           ))
         )}

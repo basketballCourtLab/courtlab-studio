@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, subscribeLatency, type LatencySnapshot } from "./api/client";
+import { useI18n } from "./lib/i18n";
 import {
   ANCHOR_TIMELINE_IDX,
-  MODE_LABEL,
   TOTAL_TIMELINE_STEPS,
   computeSpacingMetrics,
   formatTimeOffset,
   getFrameForMode,
+  modeLabel,
   timelineIdxToFutureStep,
 } from "./lib/spacing";
 import type {
@@ -46,6 +47,7 @@ const DEFAULT_FILTERS: SceneFilterParams = {
 };
 
 export const App: React.FC = () => {
+  const { t } = useI18n();
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [filtersMeta, setFiltersMeta] = useState<FiltersResponse | null>(null);
   const [filters, setFilters] = useState<SceneFilterParams>(DEFAULT_FILTERS);
@@ -116,8 +118,8 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    document.title = "Studio, CourtLab";
-  }, []);
+    document.title = t("title.studio");
+  }, [t]);
 
   // Latency subscription
   useEffect(() => subscribeLatency(setLatency), []);
@@ -129,10 +131,10 @@ export const App: React.FC = () => {
       api.getFilters().then(setFiltersMeta),
       api.listReviews().then((list) => setReviews(Array.isArray(list) ? list : [])),
     ]).catch((err) => {
-      const msg = err instanceof Error ? err.message : "The server did not answer.";
-      setErrorMsg(`Could not load the studio. ${msg}`);
+      const msg = err instanceof Error ? err.message : t("error.noAnswer");
+      setErrorMsg(t("error.studioLoad", { msg }));
     });
-  }, []);
+  }, [t]);
 
   // Refresh filter options when switching between default dataset and an uploaded job
   useEffect(() => {
@@ -166,7 +168,7 @@ export const App: React.FC = () => {
       })
       .catch((err) => {
         if (seq !== listReqSeq.current) return;
-        setErrorMsg(err instanceof Error ? err.message : "The list of plays did not load.");
+        setErrorMsg(err instanceof Error ? err.message : t("error.listLoad"));
       })
       .finally(() => {
         if (seq === listReqSeq.current) setListLoading(false);
@@ -197,7 +199,7 @@ export const App: React.FC = () => {
       })
       .catch((err) => {
         if (dSeq !== detailReqSeq.current) return;
-        setErrorMsg(err instanceof Error ? err.message : "This play did not load.");
+        setErrorMsg(err instanceof Error ? err.message : t("error.playLoad"));
       })
       .finally(() => {
         if (dSeq === detailReqSeq.current) setDetailLoading(false);
@@ -370,13 +372,18 @@ export const App: React.FC = () => {
     setPanel("plays");
     setActiveJobTitle(job.title || job.job_id);
     setFilters({ ...DEFAULT_FILTERS, job_id: job.job_id });
-    showToast(`Opened ${job.title || job.job_id}, ${job.scene_count} play${job.scene_count === 1 ? "" : "s"}`);
+    showToast(
+      t(job.scene_count === 1 ? "toast.openedJobOne" : "toast.openedJobMany", {
+        title: job.title || job.job_id,
+        count: job.scene_count,
+      })
+    );
   };
 
   const handleClearJob = () => {
     setActiveJobTitle(null);
     setFilters(DEFAULT_FILTERS);
-    showToast("Back to the ACB plays");
+    showToast(t("toast.backToAcb"));
   };
 
   const handleSaveReview = async ({
@@ -405,7 +412,12 @@ export const App: React.FC = () => {
         compare_mode: modeB,
         step: currentFutureStep,
         question,
-        note: note || `${MODE_LABEL[modeA]} compared with ${MODE_LABEL[modeB].toLowerCase()}`,
+        note:
+          note ||
+          t("review.autoNote", {
+            modeA: modeLabel(t, modeA),
+            modeB: modeLabel(t, modeB).toLowerCase(),
+          }),
         metrics_snapshot: {
           attack_width_a: mA.attack_width_m,
           attack_width_b: mB.attack_width_m,
@@ -419,9 +431,9 @@ export const App: React.FC = () => {
         elapsed_sec: DEMO_DURATION_SEC - demoRemainingSec,
       });
       setReviews((prev) => [saved, ...prev]);
-      showToast("Note saved");
+      showToast(t("toast.noteSaved"));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "The note was not saved.", "err");
+      showToast(err instanceof Error ? err.message : t("toast.noteSaveFailed"), "err");
     }
   };
 
@@ -429,18 +441,18 @@ export const App: React.FC = () => {
     try {
       await api.deleteReview(reviewId);
       setReviews((prev) => prev.filter((r) => r.id !== reviewId));
-      showToast("Note deleted");
+      showToast(t("toast.noteDeleted"));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "The note was not deleted.", "err");
+      showToast(err instanceof Error ? err.message : t("toast.noteDeleteFailed"), "err");
     }
   };
 
   const handleExportReviews = () => {
     api
       .downloadReviewsExport()
-      .then(() => showToast("Downloading review.json"))
+      .then(() => showToast(t("toast.exporting")))
       .catch((err) =>
-        showToast(err instanceof Error ? err.message : "The notes were not exported.", "err")
+        showToast(err instanceof Error ? err.message : t("toast.exportFailed"), "err")
       );
   };
 
@@ -530,7 +542,7 @@ export const App: React.FC = () => {
           onChangeMode={handleChangeMode}
           onChangeCompareMode={setCompareMode}
           compareEnabled={compareEnabled}
-          timeLabel={formatTimeOffset(timelineIdx)}
+          timeLabel={formatTimeOffset(timelineIdx, t)}
           currentMetrics={currentMetrics}
           actualMetrics={actualMetrics}
           compareMetrics={compareMetrics}

@@ -6,6 +6,7 @@ import type {
   SpacingMetrics,
   ViewMode,
 } from "../types/studio";
+import type { TranslateFn } from "./i18n";
 
 export const ACTION_IDX: Record<ActionKey, number> = {
   pass: 0,
@@ -13,24 +14,20 @@ export const ACTION_IDX: Record<ActionKey, number> = {
   shot: 2,
 };
 
-export const ACTION_LABEL: Record<ActionKey, string> = {
-  pass: "Pass",
-  drive: "Drive",
-  shot: "Shot",
-};
+export function actionLabel(t: TranslateFn, action: ActionKey): string {
+  return t(`action.${action}`);
+}
+
+export function callLabel(t: TranslateFn, action: ActionKey): string {
+  return t(`call.${action}`);
+}
 
 /** The four views of a scene. */
-export const MODE_LABEL: Record<ViewMode, string> = {
-  actual: "What happened",
-  pass: "If they pass",
-  drive: "If they drive",
-  shot: "If they shoot",
-};
+export function modeLabel(t: TranslateFn, mode: ViewMode): string {
+  return t(`mode.${mode}`);
+}
 
 export const MODE_ORDER: readonly ViewMode[] = ["actual", "pass", "drive", "shot"];
-
-export const DEFAULT_DEMO_QUESTION =
-  "How much space did the attacker on the far side have just before the drive?";
 
 export const HISTORY_STEPS = 11; // indices 0..10 => -2.0s .. 0.0s
 export const FUTURE_STEPS = 5; // +0.2s .. +1.0s
@@ -270,10 +267,12 @@ export function formatPct(val: number | null | undefined, digits = 1): string {
   return `${(val * 100).toFixed(digits)}%`;
 }
 
-export function formatTimeOffset(timelineIdx: number): string {
+export function formatTimeOffset(timelineIdx: number, t?: TranslateFn): string {
   const sec = timelineIdxToSec(timelineIdx);
-  if (Math.abs(sec) < 0.01) return "The call";
-  return `${Math.abs(sec).toFixed(1)} s ${sec > 0 ? "after" : "before"}`;
+  if (Math.abs(sec) < 0.01) return t ? t("time.call") : "The call";
+  const value = Math.abs(sec).toFixed(1);
+  if (t) return t(sec > 0 ? "time.after" : "time.before", { sec: value });
+  return `${value} s ${sec > 0 ? "after" : "before"}`;
 }
 
 export function argmax(arr: number[] | null | undefined): number | null {

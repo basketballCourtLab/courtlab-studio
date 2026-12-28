@@ -1,5 +1,6 @@
 import React from "react";
 import { ChartNoAxesColumn, List } from "lucide-react";
+import { useI18n, type TranslationKey } from "../lib/i18n";
 
 export type StudioPanel = "plays" | "court" | "numbers";
 
@@ -10,26 +11,29 @@ const CourtIcon = () => (
   </svg>
 );
 
-const TABS: { panel: StudioPanel; label: string; icon: React.ReactNode }[] = [
-  { panel: "plays", label: "Plays", icon: <List size={20} aria-hidden="true" /> },
-  { panel: "court", label: "Court", icon: <CourtIcon /> },
-  { panel: "numbers", label: "Numbers", icon: <ChartNoAxesColumn size={20} aria-hidden="true" /> },
+const TABS: { panel: StudioPanel; labelKey: TranslationKey; icon: React.ReactNode }[] = [
+  { panel: "plays", labelKey: "tabs.plays", icon: <List size={20} aria-hidden="true" /> },
+  { panel: "court", labelKey: "tabs.court", icon: <CourtIcon /> },
+  { panel: "numbers", labelKey: "tabs.numbers", icon: <ChartNoAxesColumn size={20} aria-hidden="true" /> },
 ];
 
 /** Switches between the three studio panels where they do not fit side by side. Hidden from 1024px up. */
-export const StudioTabs: React.FC<{ panel: StudioPanel; onPick: (panel: StudioPanel) => void }> = ({ panel, onPick }) => (
-  <nav className="studio-tabs" aria-label="Studio panels">
-    {TABS.map((tab) => (
-      <button
-        key={tab.panel}
-        type="button"
-        aria-pressed={panel === tab.panel}
-        onClick={() => onPick(tab.panel)}
-        className="pick px-1!"
-      >
-        {tab.icon}
-        {tab.label}
-      </button>
-    ))}
-  </nav>
-);
+export const StudioTabs: React.FC<{ panel: StudioPanel; onPick: (panel: StudioPanel) => void }> = ({ panel, onPick }) => {
+  const { t } = useI18n();
+  return (
+    <nav className="studio-tabs" aria-label={t("tabs.aria")}>
+      {TABS.map((tab) => (
+        <button
+          key={tab.panel}
+          type="button"
+          aria-pressed={panel === tab.panel}
+          onClick={() => onPick(tab.panel)}
+          className="pick px-1!"
+        >
+          {tab.icon}
+          <span className="truncate max-w-full">{t(tab.labelKey)}</span>
+        </button>
+      ))}
+    </nav>
+  );
+};
