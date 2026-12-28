@@ -12,9 +12,11 @@ frontend/node_modules/
 frontend/dist/
 *.tsbuildinfo
 
-# Private data, model checkpoints, videos, and local runtime state
-# Per CourtLab data policy (MODEL_SPEC.md / CONTRACT.md):
-# Never commit raw SkillCorner tracking files, checkpoints, review frames, or private credentials.
+# Private raw tracking, model checkpoints, videos, and local runtime state
+# Per CourtLab data policy:
+# Never commit raw SkillCorner archives (*.jsonl.gz), checkpoints (*.pt), raw videos, or credentials.
+# Deployment scene JSON bundles (data/acb_b_rel512_scenes.json, tracked in data/manifest.json)
+# are allowed ONLY in private basketballCourtLab repositories.
 *.pt
 *.pth
 *.ckpt
@@ -24,7 +26,6 @@ frontend/dist/
 *.mp4
 *.mov
 *.7z
-data/acb_*.json
 data/raw/
 data/uploads/
 data/reviews_store.json

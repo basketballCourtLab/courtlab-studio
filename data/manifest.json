@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "bundles": {
+    "production": {
+      "path": "data/acb_b_rel512_scenes.json",
+      "required_in_ci": true,
+      "is_synthetic": false,
+      "model_name": "WM-03 B_rel512",
+      "model_checkpoint": "B_rel512_f0_s29_final.pt",
+      "split": "fold0_heldout_val",
+      "games": [
+        "179612",
+        "184439"
+      ],
+      "scene_count": 210,
+      "actions": {
+        "pass": 70,
+        "drive": 70,
+        "shot": 70
+      },
+      "bytes": 7580660,
+      "sha256": "eed73db2426880b5bccc881fbfe6cef841d0e8914c4c2d01dd3ae2a9d1bdf2e0"
+    },
+    "sample": {
+      "path": "data/sample_scenes.json",
+      "required_in_ci": true,
+      "is_synthetic": true,
+      "model_name": "WM-03 B_rel512 (synthetic fixture)",
+      "model_checkpoint": "sample_fixture",
+      "split": "synthetic",
+      "games": [
+        "SYNTH_100",
+        "SYNTH_101"
+      ],
+      "scene_count": 12,
+      "actions": {
+        "pass": 4,
+        "drive": 4,
+        "shot": 4
+      },
+      "bytes": 169458,
+      "sha256": "94ee6603307fb10c93440666d794d055721274f45df40f6786ca9fab1981fa43"
+    }
+  },
+  "updated_at": "2026-12-28T05:58:28.182647+00:00",
+  "courtlab_ai_repo": "https://github.com/basketballCourtLab/courtlab-ai",
+  "courtlab_ai_commit": "f509eb8"
+}

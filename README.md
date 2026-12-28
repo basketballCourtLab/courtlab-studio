@@ -1,64 +1,100 @@
-# CourtLab • Possession Studio
+# CourtLab • Possession Studio (`courtlab-studio`)
 
-5v5 농구 공격권 전술 탐색 및 행동 조건부(Pass · Drive · Shot) 1초 전개 비교 프로토타입입니다.  
-Confluence `PlayIf / CourtLab (01~10)` 및 `basketballCourtLab/courtlab-ai` (`CONTRACT.md`, `WM-03 B_rel512`) 규격을 기반으로 제작되었습니다.
+5v5 농구 공격권 전술 탐색 및 행동 조건부(`pass` · `drive` · `shot`) 1초 전개 비교 웹 서비스·배포 저장소입니다.  
+AI 학습·평가 전담 저장소 [`basketballCourtLab/courtlab-ai`](https://github.com/basketballCourtLab/courtlab-ai)와 `CONTRACT v1` 스키마 경계로 분리·연동됩니다.
 
-## 주요 기능
+---
 
-- **Hooplark형 공격권 탐색:** 경기·행동(`pass/drive/shot`)·쿼터·스크린 유무 필터 및 28×15m 코트 공간 이벤트 맵 클릭 탐색
-- **5v5 FIBA 코트 리플레이 (28×15m, 5Hz):** 과거 2초(`-2.0s..0.0s`) + 미래 1초(`0.0s..+1.0s`) 재생, `관측(Actual)` vs `패스/돌파/슛` 가정 경로 및 A/B 동시 오버레이
-- **WM-03 `B_rel512` 월드 모델 연동:** 13.57M 파라미터 관계형 월드 모델의 행동별 4-모드 궤적, 공격 주체 예측(정확도 58.4%), 후보 순위(Prior-Adjusted) vs 원 확률 분리 표시
-- **데이터 유형 엄격 분리:** `실제 관측(Actual)` · `유사 과거 실사례(Similar Real)` · `모델 가정 경로(Hypothetical)` · `관측 공백(Missing/Occluded)` 시각적 구분
-- **투명한 공간 지표 & 코치 메모:** 공격 폭·수비 폭·공격수별 최근접 수비 거리(m) 실시간 계산, 분모·표본 수($N$)·미관측률 공개, A/B 비교 및 `review.json` 저장
-- **CONTRACT v1 호환 업로드:** `courtlab-ai`의 `scenes.json` / `video.json`을 `/api/jobs`로 직접 업로드·검증(빈 결과는 `review_pending` 분리)
-- **팬 모드 & 3분 데모 타이머:** 실제 행동·결과 가리기 및 12/29 데모 평가 지표(탐색 시간, 웹 지연 p95) 기록
+## 1. 조직 저장소 & 워크스페이스 구조
 
-## 모델 성능 요약 (WM-03 8경기 4-Fold CV)
+```text
+basketballCourtLab/
+├── courtlab-ai/                         # [AI 전담] 모델 학습·평가·비전 추적 (WM-01/02/03, vision.py)
+└── courtlab-studio/                     # [본 저장소] 웹 백엔드·프론트엔드·배포 데이터·Docker/Codespaces
+    ├── backend/                         # FastAPI REST API + 공간 지표 + Job/Review 서비스 (+ Dockerfile)
+    ├── frontend/                        # React 19 + TypeScript + Vite + Tailwind v4 SPA (+ Dockerfile/Nginx)
+    ├── contracts/                       # courtlab-ai ↔ courtlab-studio JSON 스키마 및 연동 규약
+    │   ├── scene_v1.schema.json
+    │   └── AI_INTEGRATION.md
+    ├── data/                            # 배포용 익명화 장면 번들 (원시 트래킹·*.pt 제외)
+    │   ├── manifest.json                # 출처 커밋·모델·SHA-256 무결성 매니페스트
+    │   ├── acb_b_rel512_scenes.json     # 실측 WM-03 B_rel512 210장면 (pass 70 / drive 70 / shot 70)
+    │   └── sample_scenes.json           # 합성 픽스처 12장면 (CI/스모크 테스트용)
+    ├── scripts/
+    │   ├── export_wm03_scenes.py        # gpu-server에서 WM-03 체크포인트로 장면 번들 추출
+    │   └── sync_from_courtlab_ai.py     # CONTRACT v1 검증 + data/manifest.json 갱신 (CI 연동)
+    ├── .devcontainer/devcontainer.json  # GitHub Codespaces 원클릭 개발 환경 (Python 3.13 + Node 22)
+    ├── .github/workflows/ci.yml         # 데이터 계약 검증 + 백엔드 테스트 + 프론트 빌드 CI
+    ├── Dockerfile                       # 단일 컨테이너 풀스택 프로덕션 배포용
+    └── docker-compose.yml               # 백엔드(:8000) / 프론트엔드(:5173) 분리 컨테이너 구성
+```
 
-| 모델 | Params | 크기 | GPU p95 | Top ADE ↓ | Top FDE ↓ | 돌파 주체 ADE ↓ | Drive AP ↑ | 주체 Acc ↑ | Brier ↓ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 등속 기준선 (CV) | — | — | — | 0.4586 m | 0.9465 m | 0.9227 m | — | — | — |
-| WM-03 `A_world` | 852K | 3.27 MB | 1.35 ms | 0.3519 m | 0.7008 m | 0.7144 m | 0.1883 | — | 0.4465 |
-| **WM-03 `B_rel512`** | **13.57M** | **51.78 MB** | **1.88 ms** | **0.3296 m** | **0.6443 m** | **0.6630 m** | **0.2940** | **58.35%** | **0.3882** |
+---
 
-## 실행 방법
+## 2. 기술 스택
 
-### 1. 백엔드 실행 (FastAPI)
+| 영역 | 기술 스택 | 비고 |
+|---|---|---|
+| **Backend (`backend/`)** | **Python 3.13**, **FastAPI**, **Uvicorn**, **Pydantic v2**, `pytest` + `httpx` | 웹 런타임에 PyTorch/GPU 의존성 없음 (추론 완료된 `CONTRACT v1` 번들 서빙, 응답 <5ms) |
+| **Frontend (`frontend/`)** | **React 19**, **TypeScript 5.8**, **Vite 6**, **Tailwind CSS v4**, **Lucide React**, **Pure SVG 28×15m FIBA 코트** | 경량 SPA 번들(`~96 KB` gzip), Hooplark형 다크 브로드캐스트 UI, 단축키(`Space/←/→/1-4/F`) |
+| **AI 연동 (`contracts/`)** | **`WM-03 B_rel512`** (`13.57M`, CV ADE `0.3296m`, 주체 예측 `58.4%`) | `courtlab-ai`에서 GPU 추출 → `sync_from_courtlab_ai.py` 검증 → `data/manifest.json` 기록 |
+| **배포 / 개발환경** | **Docker** (단일/분리 Dockerfile + `docker-compose.yml`), **GitHub Codespaces** (`.devcontainer`), **GitHub Actions CI** | Render / Fly.io / Cloud Run / Railway에 루트 `Dockerfile`로 바로 배포 가능 |
+
+---
+
+## 3. 실행 방법
+
+### 로컬 개발 (백엔드 / 프론트엔드 분리 실행)
 
 ```bash
+# 1) Backend (http://127.0.0.1:8000)
 cd backend
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
-```
 
-> 기본으로 `data/acb_b_rel512_scenes.json`(로컬 추출 실데이터)을 로드하며, 파일이 없을 경우 Git에 포함된 합성 픽스처 `data/sample_scenes.json`으로 자동 폴백합니다.
-
-### 2. 프론트엔드 실행 (Vite + React)
-
-```bash
+# 2) Frontend (http://localhost:5173, /api -> :8000 프록시)
 cd frontend
-npm install
-npm run dev
+npm ci && npm run dev
 ```
 
-브라우저에서 `http://localhost:5173` 접속 (`/api`는 `localhost:8000`으로 프록시됩니다).
-
-### 3. 실데이터 추출 (`gpu-server` / `WM-03 B_rel512`)
-
-원본 SkillCorner 트래킹 데이터 및 모델 체크포인트(`*.pt`)는 데이터 정책상 Git에 포함하지 않습니다.  
-`gpu-server`에서 아래 스크립트로 `CONTRACT v1` 호환 실측 장면 JSON을 생성해 `data/acb_b_rel512_scenes.json`에 배치할 수 있습니다.
+### Docker Compose (백엔드·프론트엔드 컨테이너 분리)
 
 ```bash
-python scripts/export_wm03_scenes.py \
-  --source ~/courtlab-runs/wm-full-01/data \
-  --checkpoint ~/courtlab-runs/wm-03/B_rel512_f0_s29_final.pt \
-  --run-meta ~/courtlab-runs/wm-03/B_rel512_f0_s29.json \
-  --output acb_b_rel512_scenes.json
+docker compose up --build
 ```
 
-## 데이터·보안 원칙
+### 단일 컨테이너 프로덕션 배포
 
-- 원시 트래킹 파일(`*.jsonl.gz`), 체크포인트(`*.pt`), 영상/프레임, 인증 정보는 `.gitignore`로 엄격히 차단합니다.
-- 모델의 행동 점수는 이벤트 0.2초 전 관측 기반 분류 점수이며, 득점 확률·승률·최선의 선택 추천으로 해석하지 않습니다.
+```bash
+docker build -t courtlab-studio .
+docker run -p 8000:8000 courtlab-studio
+```
+
+### GitHub Codespaces
+
+저장소에서 **Code → Codespaces → Create codespace on main**을 누르면 `.devcontainer/devcontainer.json`이 Python 3.13 + Node 22 환경과 의존성을 자동 설치하고 포트 `8000`(API)과 `5173`(UI)을 포워딩합니다.
+
+---
+
+## 4. `courtlab-ai` 새 모델 데이터 반영
+
+자세한 연동 규약은 [contracts/AI_INTEGRATION.md](contracts/AI_INTEGRATION.md)와 [ARCHITECTURE.md](ARCHITECTURE.md)를 참고하세요.
+
+```bash
+# 1) 새 장면 JSON 검증 및 data/manifest.json 갱신
+python scripts/sync_from_courtlab_ai.py \
+  --input /path/to/exported_scenes.json \
+  --target data/acb_b_rel512_scenes.json \
+  --ai-commit <courtlab-ai-sha>
+
+# 2) 매니페스트 및 스키마 무결성 검사 (CI 동일)
+python scripts/sync_from_courtlab_ai.py --verify
+```
+
+---
+
+## 5. 데이터·보안 원칙
+
+- 원시 SkillCorner 트래킹 아카이브(`*.jsonl.gz`), 모델 체크포인트(`*.pt`), 원본 영상(`*.mp4`), 인증 정보는 `.gitignore`로 영구 차단합니다.
+- `data/acb_b_rel512_scenes.json`은 비공개 조직 저장소 내 배포용 익명화 2D 좌표·예측 번들이며, 모델의 행동 점수는 이벤트 0.2초 전 관측 기반 분류 점수로서 득점 확률·승률·최선의 선택 추천으로 해석하지 않습니다.
