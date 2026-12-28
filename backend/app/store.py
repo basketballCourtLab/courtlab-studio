@@ -146,13 +146,17 @@ Side = list[tuple[float, float]]
 
 
 def _anchor_sides(scene: SceneDetail) -> tuple[Side, Side] | None:
-    """Observed offense and defense at the anchor, attacking +x and sorted by y."""
+    """Observed offense and defense at the anchor, attacking +x and sorted by y.
+
+    Scenes attacking -x are rotated 180 degrees (x and y negated). Negating x alone
+    would mirror the play and match a left-corner setup with a right-corner one.
+    """
     offense = [p for p in scene.actual[0][:5] if p is not None]
     defense = [p for p in scene.actual[0][5:] if p is not None]
     if min(len(offense), len(defense)) < MIN_OBSERVED_PER_SIDE:
         return None
     sign = -1 if sum(p[0] for p in offense) < 0 else 1
-    return tuple(sorted(((sign * x, y) for x, y in side), key=lambda p: p[1]) for side in (offense, defense))
+    return tuple(sorted(((sign * x, sign * y) for x, y in side), key=lambda p: p[1]) for side in (offense, defense))
 
 
 def _align(a: Side, b: Side) -> tuple[Side, Side]:
