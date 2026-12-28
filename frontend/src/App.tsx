@@ -31,6 +31,7 @@ import { TelemetryPanel } from "./components/TelemetryPanel";
 import { StatusBar } from "./components/StatusBar";
 import { JobImportModal } from "./components/JobImportModal";
 import { ReviewDrawer } from "./components/ReviewDrawer";
+import { StudioTabs, type StudioPanel } from "./components/StudioTabs";
 
 const DEMO_DURATION_SEC = 180;
 
@@ -62,6 +63,9 @@ export const App: React.FC = () => {
 
   const [similarMatches, setSimilarMatches] = useState<SimilarMatch[]>([]);
   const [similarLoading, setSimilarLoading] = useState(false);
+
+  // Below 1024px only one panel shows at a time
+  const [panel, setPanel] = useState<StudioPanel>("court");
 
   // Studio playback & visual layers
   const [mode, setMode] = useState<ViewMode>("drive");
@@ -356,7 +360,14 @@ export const App: React.FC = () => {
     });
   };
 
+  /** Opening a play always leads to the court, also when only one panel shows. */
+  const openScene = (id: string) => {
+    setSelectedSceneId(id);
+    setPanel("court");
+  };
+
   const handleJobLoaded = (job: JobRecord) => {
+    setPanel("plays");
     setActiveJobTitle(job.title || job.job_id);
     setFilters({ ...DEFAULT_FILTERS, job_id: job.job_id });
     showToast(`Opened ${job.title || job.job_id}, ${job.scene_count} play${job.scene_count === 1 ? "" : "s"}`);
@@ -434,7 +445,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col lg:h-screen lg:overflow-hidden">
+    <div className="studio-shell lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
       <TopBar
         health={health}
         activeJobTitle={activeJobTitle}
@@ -452,8 +463,9 @@ export const App: React.FC = () => {
         onOpenReviews={() => setReviewDrawerOpen(true)}
       />
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[288px_minmax(0,1fr)_300px] xl:grid-cols-[304px_minmax(0,1fr)_340px]">
+      <div className="studio-body grid min-h-0 flex-1 lg:grid-cols-[288px_minmax(0,1fr)_300px] xl:grid-cols-[304px_minmax(0,1fr)_340px]">
         <SceneExplorer
+          active={panel === "plays"}
           filtersMeta={filtersMeta}
           filters={filters}
           onChangeFilters={(next) => setFilters({ ...next, limit: 250 })}
@@ -463,7 +475,7 @@ export const App: React.FC = () => {
           scenes={scenes}
           totalScenes={totalScenes}
           selectedSceneId={selectedSceneId}
-          onSelectScene={(id) => setSelectedSceneId(id)}
+          onSelectScene={openScene}
           stats={stats}
           eventPoints={eventPoints}
           loading={listLoading}
@@ -473,6 +485,7 @@ export const App: React.FC = () => {
         />
 
         <CourtStage
+          active={panel === "court"}
           scene={sceneDetail}
           loading={detailLoading}
           mode={mode}
@@ -510,6 +523,7 @@ export const App: React.FC = () => {
         />
 
         <TelemetryPanel
+          active={panel === "numbers"}
           scene={sceneDetail}
           mode={mode}
           compareMode={compareMode}
@@ -527,7 +541,7 @@ export const App: React.FC = () => {
               setActiveJobTitle(null);
               setFilters(DEFAULT_FILTERS);
             }
-            setSelectedSceneId(id);
+            openScene(id);
           }}
           fanMode={fanMode}
           fanRevealed={fanRevealed}
@@ -546,6 +560,8 @@ export const App: React.FC = () => {
         errorMsg={errorMsg}
       />
 
+      <StudioTabs panel={panel} onPick={setPanel} />
+
       {/* Modals */}
       <JobImportModal
         open={importOpen}
@@ -557,7 +573,7 @@ export const App: React.FC = () => {
         open={reviewDrawerOpen}
         reviews={reviews}
         onClose={() => setReviewDrawerOpen(false)}
-        onJumpToScene={(id) => setSelectedSceneId(id)}
+        onJumpToScene={openScene}
         onDeleteReview={handleDeleteReview}
         onExport={handleExportReviews}
       />
@@ -566,7 +582,7 @@ export const App: React.FC = () => {
       {toast && (
         <div
           role={toast.kind === "err" ? "alert" : "status"}
-          className={`fixed bottom-12 left-1/2 z-[60] -translate-x-1/2 rounded border px-4 py-2.5 text-[15px] font-semibold ${
+          className={`fixed bottom-12 left-1/2 z-[60] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 max-lg:bottom-[calc(6.5rem+env(safe-area-inset-bottom))] short:bottom-4 rounded border px-4 py-2.5 text-[15px] font-semibold ${
             toast.kind === "err" ? "border-danger bg-surface text-danger" : "border-transparent bg-action text-on-action"
           }`}
         >

@@ -18,7 +18,7 @@ const FRAME_MS = 200; // tracking runs at 5 frames a second
 const LAST_IDX = TOTAL_TIMELINE_STEPS - 1;
 const CALL_LABEL: Record<ActionKey, string> = { pass: "Pass", drive: "Drive", shot: "Shoot" };
 
-const wrap = "mx-auto w-full max-w-[1240px] px-5";
+const wrap = "mx-auto w-full max-w-[1240px] page-x";
 
 // --- Plays --------------------------------------------------------------------
 
@@ -59,12 +59,12 @@ const ViewRow: React.FC<{ view: ViewMode; score?: number; on: boolean; onPick: (
     type="button"
     aria-pressed={on}
     onClick={onPick}
-    className="grid min-h-[52px] w-full grid-cols-[minmax(0,1fr)_96px_28px] items-center gap-4 px-5 text-left font-semibold"
+    className="grid min-h-[52px] w-full grid-cols-[minmax(0,1fr)_96px_28px] items-center gap-4 px-5 text-left font-semibold compact:min-h-14 compact:grid-cols-[minmax(0,1fr)_auto] compact:content-center compact:gap-x-2 compact:gap-y-1.5 compact:px-3 compact:text-[15px]"
   >
     <span>{MODE_LABEL[view]}</span>
     {score !== undefined && (
       <>
-        <span className="block h-1.5 bg-rule">
+        <span className="block h-1.5 bg-rule compact:order-last compact:col-span-2">
           <span className="block h-1.5 bg-bar" style={{ width: `${score}%` }} />
         </span>
         <span className="text-right tabular-nums">{score}</span>
@@ -146,8 +146,9 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
         <h1
           ref={heading}
           tabIndex={-1}
-          className="heading outline-none"
-          style={{ fontSize: revealed ? "clamp(32px, 3.3vw, 46px)" : "clamp(33px, 3.7vw, 52px)" }}
+          className={`heading outline-none stack:text-[clamp(26px,7.4vw,33px)] short:text-[26px] ${
+            revealed ? "text-[clamp(32px,3.3vw,46px)]" : "text-[clamp(33px,3.7vw,52px)]"
+          }`}
         >
           {!guess
             ? "Pass, drive or shoot?"
@@ -155,7 +156,7 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
               ? `You called it. ${DID[action]}`
               : `You said ${SAID[guess]}. ${DID[action]}`}
         </h1>
-        <p className={`mt-3.5 max-w-[30em] text-[17px] text-pretty text-muted ${revealed ? "" : "max-[860px]:hidden"}`}>
+        <p className={`mt-3.5 max-w-[30em] text-[17px] text-pretty text-muted compact:mt-1.5 compact:text-[15px] ${revealed ? "" : "stack:hidden"}`}>
           {revealed ? aftermath(scene) : situation(scene.meta)}
         </p>
       </div>
@@ -163,10 +164,10 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
       <div
         ref={court}
         style={{ gridArea: "court" }}
-        className="min-w-0 self-start overflow-hidden rounded border border-rule bg-surface max-[860px]:-mx-5 max-[860px]:rounded-none max-[860px]:border-x-0"
+        className="min-w-0 self-start overflow-hidden rounded border border-rule bg-surface stack:-mx-5 stack:rounded-none stack:border-x-0"
       >
-        <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-4 px-5 py-1">
-          <div className="flex flex-wrap gap-x-6 font-semibold tabular-nums max-sm:gap-x-3.5 max-sm:text-[15px]">
+        <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-4 px-5 py-1 compact:min-h-12 compact:gap-x-2 compact:px-4 compact:py-0">
+          <div className="flex flex-wrap gap-x-6 font-semibold tabular-nums compact:gap-x-2.5 compact:text-sm">
             <span>Q{scene.meta.period ?? "?"}</span>
             <span>{formatGameClock(scene.meta.game_clock)} left</span>
             {shotClock ? <span>{Math.round(shotClock)} on the shot clock</span> : null}
@@ -174,28 +175,28 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
           <button
             type="button"
             onClick={() => (revealed ? show(view) : run(0, ANCHOR_TIMELINE_IDX))}
-            className="flex min-h-11 items-center gap-2 font-semibold hover:text-muted max-sm:text-[15px]"
+            className="flex min-h-11 items-center gap-2 font-semibold hover:text-muted compact:gap-1.5 compact:text-sm"
             aria-label={revealed ? "Play it again" : "Watch the last 2 seconds"}
           >
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
               <path d="M3 1.5 14 8 3 14.5Z" fill="currentColor" />
             </svg>
-            <span className="max-sm:hidden">{revealed ? "Play it again" : "Watch the last 2 seconds"}</span>
-            <span className="sm:hidden">{revealed ? "Again" : "Watch"}</span>
+            <span className="max-sm:hidden short:hidden">{revealed ? "Play it again" : "Watch the last 2 seconds"}</span>
+            <span className="hidden max-sm:inline short:inline">{revealed ? "Again" : "Watch"}</span>
           </button>
         </div>
         <PlayCourt scene={scene} view={view} timelineIdx={timelineIdx} revealed={revealed} />
       </div>
 
-      <div style={{ gridArea: "call" }} className="min-w-0">
+      <div style={{ gridArea: "call" }} className="min-w-0 compact:flex compact:flex-col">
         {!revealed ? (
-          <div className="group-box">
+          <div className="group-box compact:grid compact:grid-cols-3">
             {ACTION_ORDER.map((a) => (
               <button
                 key={a}
                 type="button"
                 onClick={() => call(a)}
-                className="flex min-h-[58px] w-full sm:min-h-16 items-center justify-between gap-4 px-5 text-left text-[19px] font-[650]"
+                className="flex min-h-16 w-full items-center justify-between gap-4 px-5 text-left text-[19px] font-[650] compact:min-h-[68px] compact:flex-col compact:justify-center compact:gap-1 compact:px-2 compact:text-[17px]"
               >
                 {CALL_LABEL[a]}
                 <ActionGlyph action={a} />
@@ -204,11 +205,11 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
           </div>
         ) : (
           <>
-            <div className="flex justify-between gap-4 px-5 pb-2 text-sm text-muted">
+            <div className="flex justify-between gap-4 px-5 pb-2 text-sm text-muted compact:px-3 compact:pb-1.5">
               <span>Compare</span>
               <span>Model score</span>
             </div>
-            <div className="group-box">
+            <div className="group-box compact:grid compact:grid-cols-2">
               <ViewRow view="actual" on={view === "actual"} onPick={() => show("actual")} />
               {ACTION_ORDER.map((a, i) => (
                 <ViewRow
@@ -220,18 +221,18 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
                 />
               ))}
             </div>
-            <p className="mx-5 mt-3 text-sm text-pretty text-muted">
+            <p className="mx-5 mt-3 text-sm text-pretty text-muted compact:order-last compact:mx-3">
               The score is how likely each move looked 0.2 seconds earlier. It is not the odds of scoring.
               {lineNote && ` ${lineNote}`}
             </p>
-            <div className="mt-6 flex flex-wrap gap-2.5">
-              <button type="button" onClick={onNext} className="btn btn-primary min-h-12 flex-[1_1_150px]">
+            <div className="mt-6 flex flex-wrap gap-2.5 compact:mt-3">
+              <button type="button" onClick={onNext} className="btn btn-primary min-h-12 flex-[1_1_140px]">
                 Next play
               </button>
               <button
                 type="button"
                 onClick={() => void copy()}
-                className="btn min-h-12 flex-[1_1_150px] border-muted font-semibold"
+                className="btn min-h-12 flex-[1_1_140px] border-muted font-semibold"
               >
                 <span aria-live="polite">{copyLabel}</span>
               </button>
@@ -318,9 +319,9 @@ export const PlayPage: React.FC = () => {
   const navLink = "leading-[44px] hover:text-muted";
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <div className="border-b border-rule bg-surface">
-        <header className={`${wrap} flex min-h-14 flex-wrap items-center justify-between gap-x-6 sm:min-h-16`}>
+        <header className={`${wrap} flex min-h-14 flex-wrap items-center justify-between gap-x-6 sm:min-h-16 short:min-h-12`}>
           <a href="/" className="flex min-h-11 items-center" aria-label="CourtLab, new play">
             <Logo />
           </a>
@@ -338,7 +339,7 @@ export const PlayPage: React.FC = () => {
         </header>
       </div>
 
-      <div className={`${wrap} flex-1 pb-[72px]`}>
+      <div className={`${wrap} flex-1 pb-[72px] compact:pb-8`}>
         {failed ? (
           <main className="py-24">
             <h1 className="heading text-[clamp(32px,3.3vw,46px)]">The plays did not load</h1>
@@ -354,10 +355,10 @@ export const PlayPage: React.FC = () => {
         ) : (
           <main className="play-grid" aria-busy="true">
             <div style={{ gridArea: "ask" }}>
-              <h1 className="heading text-[clamp(33px,3.7vw,52px)]">Pass, drive or shoot?</h1>
-              <p className="mt-3.5 text-[17px] text-muted">Loading a play</p>
+              <h1 className="heading text-[clamp(33px,3.7vw,52px)] stack:text-[clamp(26px,7.4vw,33px)] short:text-[26px]">Pass, drive or shoot?</h1>
+              <p className="mt-3.5 text-[17px] text-muted compact:mt-1.5 compact:text-[15px]">Loading a play</p>
             </div>
-            <div style={{ gridArea: "court" }} className="self-start overflow-hidden rounded border border-rule">
+            <div style={{ gridArea: "court" }} className="self-start overflow-hidden rounded border border-rule stack:-mx-5 stack:rounded-none stack:border-x-0">
               <PlayCourt scene={null} />
             </div>
           </main>
@@ -366,8 +367,8 @@ export const PlayPage: React.FC = () => {
 
       <section id="more" className="border-t border-rule bg-surface">
         {others.length > 0 && (
-          <div className={`${wrap} pt-16 pb-[72px]`}>
-            <h2 className="subheading mb-7 text-[clamp(26px,2.5vw,34px)]">More plays you can call</h2>
+          <div className={`${wrap} pt-16 pb-[72px] compact:pt-10 compact:pb-12`}>
+            <h2 className="subheading mb-7 compact:mb-5 text-[clamp(26px,2.5vw,34px)]">More plays you can call</h2>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-x-6 gap-y-8">
               {others.map((o) => (
                 <button
@@ -394,10 +395,10 @@ export const PlayPage: React.FC = () => {
 
       <section id="method" className="border-t border-rule">
         <div
-          className={`${wrap} grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-x-[72px] gap-y-10 pt-16 pb-[72px]`}
+          className={`${wrap} grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-x-[72px] gap-y-10 pt-16 pb-[72px] compact:pt-10 compact:pb-12`}
         >
           <div className="max-w-[36em] text-pretty">
-            <h2 className="subheading mb-7 text-[clamp(26px,2.5vw,34px)]">
+            <h2 className="subheading mb-7 compact:mb-5 text-[clamp(26px,2.5vw,34px)]">
               {synthetic ? "Sample possessions, drawn like a playbook" : "Real possessions, drawn like a playbook"}
             </h2>
             <p className="mb-3.5">
@@ -413,7 +414,7 @@ export const PlayPage: React.FC = () => {
                 ` On average its players land ${error.toFixed(2)} m (${(error * 3.281).toFixed(1)} feet) from where they really went.`}
             </p>
           </div>
-          <dl className="grid grid-cols-[56px_minmax(0,1fr)_56px_minmax(0,1fr)] content-start items-center gap-x-4 gap-y-6 font-[550]">
+          <dl className="grid grid-cols-[56px_minmax(0,1fr)_56px_minmax(0,1fr)] content-start items-center gap-x-4 gap-y-6 font-[550] max-sm:gap-x-3 max-sm:text-[15px]">
             <dt aria-label="O">
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2.4" />
@@ -448,7 +449,7 @@ export const PlayPage: React.FC = () => {
         </div>
       </section>
 
-      <footer className="bg-court-run text-chalk">
+      <footer className="bg-court-run pb-[env(safe-area-inset-bottom)] text-chalk">
         <div className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6 text-sm`}>
           <Logo size={20} onCourt />
           <span>{synthetic ? "Sample data, made up for testing" : "Tracking data: SkillCorner Open Data, ACB 2025–26"}</span>

@@ -102,16 +102,16 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 max-sm:items-end max-sm:p-0 short:p-2" onClick={onClose}>
       <div
         role="dialog"
         onKeyDown={(e) => e.key === "Escape" && onClose()}
         aria-modal="true"
         aria-labelledby="import-title"
-        className="max-h-full w-full max-w-xl overflow-y-auto rounded border border-rule bg-surface text-[15px]"
+        className="max-h-full w-full max-w-xl overflow-y-auto overscroll-contain rounded border border-rule bg-surface text-[15px] max-sm:max-h-[92dvh] max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-rule py-3 pr-2 pl-5">
+        <div className="flex items-start justify-between gap-3 border-b border-rule bg-surface py-3 pr-2 pl-5 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:py-2">
           <div className="py-1">
             <h2 id="import-title" className="text-lg font-[650]">
               Import plays
@@ -129,7 +129,7 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
           </button>
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 p-5 max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <span className="mb-1 block text-sm text-muted">File type</span>
@@ -168,7 +168,7 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
             onDragLeave={() => setDragActive(false)}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
-            className={`flex w-full flex-col items-center rounded border border-dashed px-4 py-8 text-center ${
+            className={`flex w-full flex-col items-center rounded border border-dashed px-4 py-8 max-lg:py-5 text-center ${
               dragActive ? "border-ink bg-selected" : "border-muted hover:bg-selected/50"
             }`}
           >
@@ -214,7 +214,7 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
             </p>
           )}
 
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 max-sm:*:min-h-12 max-sm:*:flex-1">
             <button type="button" onClick={onClose} className="btn">
               {resultJob?.status === "completed" ? "Done" : "Cancel"}
             </button>
@@ -231,7 +231,7 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
           {jobs.length > 0 && (
             <div className="border-t border-rule pt-4">
               <h3 className="mb-1 font-semibold">Recent imports</h3>
-              <div className="max-h-48 overflow-y-auto">
+              <div className="max-h-48 overflow-y-auto max-lg:max-h-none">
                 {jobs.slice(0, 8).map((job) => (
                   <div key={job.job_id} className="flex min-h-12 items-center justify-between gap-3 border-b border-rule last:border-0">
                     <div className="min-w-0">

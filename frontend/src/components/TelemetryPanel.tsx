@@ -22,6 +22,8 @@ import { DID } from "../lib/playCopy";
 import { Attacker, CourtFloor, Defender } from "./Court";
 
 interface TelemetryPanelProps {
+  /** Below 1024px only the active panel shows. */
+  active: boolean;
   scene: SceneDetail | null;
   mode: ViewMode;
   compareMode: ViewMode;
@@ -74,6 +76,7 @@ const Bar: React.FC<{ share: number; className?: string }> = ({ share, className
 );
 
 export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
+  active,
   scene,
   mode,
   compareMode,
@@ -135,7 +138,9 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
   return (
     <aside
       aria-label="Numbers"
-      className="min-h-0 min-w-0 space-y-7 overflow-y-auto border-l border-rule bg-surface px-5 py-4 text-[15px] max-lg:border-t max-lg:border-l-0"
+      className={`min-h-0 min-w-0 space-y-7 overflow-y-auto border-l border-rule bg-surface px-5 py-4 text-[15px] max-lg:border-l-0 max-lg:px-4 ${
+        active ? "" : "max-lg:hidden!"
+      }`}
     >
       <section>
         <div className="flex items-baseline justify-between gap-3">

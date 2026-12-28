@@ -1,5 +1,5 @@
-import React from "react";
-import { X } from "lucide-react";
+import React, { useState } from "react";
+import { ChevronDown, X } from "lucide-react";
 import type {
   ActionKey,
   FiltersResponse,
@@ -14,6 +14,8 @@ import { ActionGlyph } from "./Court";
 import { MiniCourtMap } from "./MiniCourtMap";
 
 interface SceneExplorerProps {
+  /** Below 1024px only the active panel shows. */
+  active: boolean;
   filtersMeta: FiltersResponse | null;
   filters: SceneFilterParams;
   onChangeFilters: (next: SceneFilterParams) => void;
@@ -37,7 +39,7 @@ const ACTION_TABS: { value: ActionKey | ""; label: string }[] = [
   { value: "shot", label: "Shot" },
 ];
 
-const select = "field min-h-10! py-1.5! text-sm!";
+const select = "field py-1.5! lg:min-h-10! lg:text-sm!";
 
 /** "left wing three" -> "Left wing three". The data also uses short codes. */
 function regionLabel(region: string | null | undefined): string | null {
@@ -48,6 +50,7 @@ function regionLabel(region: string | null | undefined): string | null {
 }
 
 export const SceneExplorer: React.FC<SceneExplorerProps> = ({
+  active,
   filtersMeta,
   filters,
   onChangeFilters,
@@ -63,6 +66,7 @@ export const SceneExplorer: React.FC<SceneExplorerProps> = ({
   activeJobTitle,
   onClearJob,
 }) => {
+  const [filtersOpen, setFiltersOpen] = useState(false); // below 1024px only
   const hasActiveFilter = Boolean(
     filters.game_id ||
       filters.action ||
@@ -75,18 +79,32 @@ export const SceneExplorer: React.FC<SceneExplorerProps> = ({
   return (
     <aside
       aria-label="Plays"
-      className="flex min-h-0 min-w-0 flex-col border-r border-rule text-[15px] max-lg:border-t max-lg:border-r-0"
+      className={`flex min-h-0 min-w-0 flex-col border-r border-rule text-[15px] max-lg:overflow-y-auto max-lg:border-r-0 ${
+        active ? "" : "max-lg:hidden!"
+      }`}
     >
       <div className="shrink-0 space-y-2.5 border-b border-rule px-4 pt-3 pb-3">
         <div className="flex min-h-9 items-center justify-between">
           <h2 className="font-[650]">
             Plays <span className="ml-1 font-normal text-muted tabular-nums">{totalScenes}</span>
           </h2>
-          {hasActiveFilter && (
-            <button type="button" onClick={onResetFilters} className="pick -mr-3 min-h-9! text-sm">
-              Clear filters
+          <div className="flex items-center gap-1">
+            {hasActiveFilter && (
+              <button type="button" onClick={onResetFilters} className="pick text-sm lg:-mr-3 lg:min-h-9!">
+                Clear filters
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((open) => !open)}
+              className="btn lg:hidden"
+              aria-expanded={filtersOpen}
+              aria-controls="play-filters"
+            >
+              Filters
+              <ChevronDown size={16} className={filtersOpen ? "rotate-180" : ""} aria-hidden="true" />
             </button>
-          )}
+          </div>
         </div>
 
         {activeJobTitle && (
@@ -111,73 +129,75 @@ export const SceneExplorer: React.FC<SceneExplorerProps> = ({
               type="button"
               aria-pressed={(filters.action ?? "") === tab.value}
               onClick={() => onChangeFilters({ ...filters, action: tab.value })}
-              className="pick min-h-10! flex-1 px-0!"
+              className="pick flex-1 px-0! lg:min-h-10!"
             >
               {tab.label}
             </button>
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <select
-            value={filters.game_id ?? ""}
-            onChange={(e) => onChangeFilters({ ...filters, game_id: e.target.value })}
-            className={select}
-            aria-label="Game"
-          >
-            <option value="">All games</option>
-            {(filtersMeta?.games ?? []).map((g) => (
-              <option key={g} value={g}>
-                Game {g}
-              </option>
-            ))}
-          </select>
-          <select
-            value={filters.period === undefined || filters.period === "" ? "" : String(filters.period)}
-            onChange={(e) =>
-              onChangeFilters({ ...filters, period: e.target.value === "" ? "" : Number(e.target.value) })
-            }
-            className={select}
-            aria-label="Quarter"
-          >
-            <option value="">All quarters</option>
-            {(filtersMeta?.periods ?? [1, 2, 3, 4]).map((p) => (
-              <option key={p} value={String(p)}>
-                Q{p}
-              </option>
-            ))}
-          </select>
-          <select
-            value={filters.has_screen == null ? "" : String(filters.has_screen)}
-            onChange={(e) =>
-              onChangeFilters({ ...filters, has_screen: e.target.value === "" ? null : e.target.value === "true" })
-            }
-            className={select}
-            aria-label="Screen"
-          >
-            <option value="">Any screen</option>
-            <option value="true">With a screen</option>
-            <option value="false">No screen</option>
-          </select>
-          <select
-            value={filters.sort_by ?? "default"}
-            onChange={(e) => onChangeFilters({ ...filters, sort_by: e.target.value as SortBy })}
-            className={select}
-            aria-label="Sort by"
-          >
-            <option value="default">Default order</option>
-            <option value="drive_score">Drive score</option>
-            <option value="openness">Most open</option>
-            <option value="ade">Model error</option>
-          </select>
-        </div>
+        <div id="play-filters" className={`space-y-2.5 ${filtersOpen ? "" : "max-lg:hidden"}`}>
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={filters.game_id ?? ""}
+              onChange={(e) => onChangeFilters({ ...filters, game_id: e.target.value })}
+              className={select}
+              aria-label="Game"
+            >
+              <option value="">All games</option>
+              {(filtersMeta?.games ?? []).map((g) => (
+                <option key={g} value={g}>
+                  Game {g}
+                </option>
+              ))}
+            </select>
+            <select
+              value={filters.period === undefined || filters.period === "" ? "" : String(filters.period)}
+              onChange={(e) =>
+                onChangeFilters({ ...filters, period: e.target.value === "" ? "" : Number(e.target.value) })
+              }
+              className={select}
+              aria-label="Quarter"
+            >
+              <option value="">All quarters</option>
+              {(filtersMeta?.periods ?? [1, 2, 3, 4]).map((p) => (
+                <option key={p} value={String(p)}>
+                  Q{p}
+                </option>
+              ))}
+            </select>
+            <select
+              value={filters.has_screen == null ? "" : String(filters.has_screen)}
+              onChange={(e) =>
+                onChangeFilters({ ...filters, has_screen: e.target.value === "" ? null : e.target.value === "true" })
+              }
+              className={select}
+              aria-label="Screen"
+            >
+              <option value="">Any screen</option>
+              <option value="true">With a screen</option>
+              <option value="false">No screen</option>
+            </select>
+            <select
+              value={filters.sort_by ?? "default"}
+              onChange={(e) => onChangeFilters({ ...filters, sort_by: e.target.value as SortBy })}
+              className={select}
+              aria-label="Sort by"
+            >
+              <option value="default">Default order</option>
+              <option value="drive_score">Drive score</option>
+              <option value="openness">Most open</option>
+              <option value="ade">Model error</option>
+            </select>
+          </div>
 
-        <MiniCourtMap
-          points={eventPoints}
-          selectedSceneId={selectedSceneId}
-          fanMode={fanMode}
-          onSelectScene={onSelectScene}
-        />
+          <MiniCourtMap
+            points={eventPoints}
+            selectedSceneId={selectedSceneId}
+            fanMode={fanMode}
+            onSelectScene={onSelectScene}
+          />
+        </div>
 
         <p className="text-[13px] text-muted tabular-nums" title={stats?.denominator_label}>
           {stats?.avg_max_openness_m != null && `${formatMeters(stats.avg_max_openness_m, 1)} open on average, `}
@@ -190,7 +210,7 @@ export const SceneExplorer: React.FC<SceneExplorerProps> = ({
         )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2 max-lg:max-h-[420px]">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2 max-lg:flex-none max-lg:overflow-visible">
         {scenes.length === 0 ? (
           <p className="px-4 py-10 text-center text-muted">
             {loading ? "Loading plays" : "No plays match these filters."}
@@ -206,7 +226,7 @@ export const SceneExplorer: React.FC<SceneExplorerProps> = ({
                 type="button"
                 aria-pressed={scene.id === selectedSceneId}
                 onClick={() => onSelectScene(scene.id)}
-                className="grid w-full grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-x-3 rounded px-2 py-2 text-left tabular-nums hover:bg-selected/50 aria-pressed:bg-selected"
+                className="grid w-full grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-x-3 rounded px-2 py-2 max-lg:min-h-14 text-left tabular-nums hover:bg-selected/50 aria-pressed:bg-selected"
               >
                 <span className="text-muted">
                   {fanMode ? (

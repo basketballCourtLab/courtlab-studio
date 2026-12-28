@@ -18,11 +18,31 @@ export const MiniCourtMap: React.FC<MiniCourtMapProps> = ({ points, selectedScen
   // The picked play is drawn last, so it stays on top.
   const ordered = [...points].sort((a, b) => Number(a.id === selectedSceneId) - Number(b.id === selectedSceneId));
 
+  /** The dots are too small for a finger, so a tap picks the closest one. */
+  const pickClosest = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    const toScreen = e.currentTarget.getScreenCTM();
+    if (!toScreen) return;
+    const tap = new DOMPoint(e.clientX, e.clientY).matrixTransform(toScreen.inverse());
+    let closest: string | null = null;
+    let best = 24 / toScreen.a; // 24 screen pixels
+    for (const pt of points) {
+      const [x, y] = landscape([clamp(pt.x, 14), clamp(pt.y, 7.5)]);
+      const away = Math.hypot(x - tap.x, y - tap.y);
+      if (away < best) {
+        best = away;
+        closest = pt.id;
+      }
+    }
+    if (closest) onSelectScene(closest);
+  };
+
   return (
     <div>
       <svg
         viewBox="-40 -40 2880 1580"
         className="block w-full rounded bg-court-run select-none"
+        onClick={pickClosest}
         role="img"
         aria-label="Where each play in the list happened"
       >
@@ -34,7 +54,10 @@ export const MiniCourtMap: React.FC<MiniCourtMapProps> = ({ points, selectedScen
           return (
             <g
               key={pt.id}
-              onClick={() => onSelectScene(pt.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectScene(pt.id);
+              }}
               onMouseEnter={() => setHovered(pt)}
               onMouseLeave={() => setHovered((prev) => (prev?.id === pt.id ? null : prev))}
               className="cursor-pointer"

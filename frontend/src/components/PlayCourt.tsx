@@ -58,8 +58,8 @@ export const PlayCourt: React.FC<PlayCourtProps> = ({
       viewBox={`${-APRON} ${-APRON} ${COURT_W + APRON * 2} ${depth + APRON}`}
       role="img"
       aria-label="Court seen from above. Attackers are O, defenders are X, the orange O has the ball."
-      className="block w-full bg-court-run"
-      style={mini ? undefined : { maxHeight: "max(420px, 78vh)" }}
+      className={`block w-full bg-court-run ${mini ? "" : "play-court"}`}
+      data-revealed={revealed}
     >
       <g transform="matrix(0 1 -1 0 1500 0)">
         <CourtFloor />

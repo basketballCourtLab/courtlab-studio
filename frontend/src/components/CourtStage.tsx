@@ -25,9 +25,12 @@ import {
 } from "../lib/spacing";
 import { COURT_L, LINE_COLOR, ballSlot, deepestPoint, futurePath, landscape, moveLine, polyline } from "../lib/court";
 import { DID, SAID, outcomeText } from "../lib/playCopy";
+import { PHONE, useMedia } from "../lib/useMedia";
 import { ActionGlyph, Attacker, CourtFloor, Defender } from "./Court";
 
 interface CourtStageProps {
+  /** Below 1024px only the active panel shows. */
+  active: boolean;
   scene: SceneDetail | null;
   loading: boolean;
   mode: ViewMode;
@@ -54,8 +57,8 @@ interface CourtStageProps {
 }
 
 const SLOTS = Array.from({ length: 10 }, (_, i) => i);
-const O_R = 46;
-const X_R = 27;
+/** Marks and numbers are drawn this much bigger on a phone, where the court is small. */
+const PHONE_SCALE = 1.35;
 
 /** Below this the model all but rules a path out, and the path is often far off the court. */
 const MIN_PATH_WEIGHT = 0.05;
@@ -71,11 +74,26 @@ const LAYERS: { key: keyof LayerToggles; label: string; hint: string }[] = [
   { key: "mostOpen", label: "Most open", hint: "The attacker with the most room" },
 ];
 
-/** Small text on the court, on a dark plate so lines never run through it. */
-const CourtTag: React.FC<{ x: number; y: number; text: string; strong?: boolean }> = ({ x, y, text, strong }) => {
+const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
+
+interface CourtTagProps {
+  x: number;
+  y: number;
+  text: string;
+  strong?: boolean;
+  scale: number;
+  courtLength: number;
+}
+
+/** Small text on the court, on a dark plate so lines never run through it. Always fully in view. */
+const CourtTag: React.FC<CourtTagProps> = ({ x, y, text, strong, scale, courtLength }) => {
   const width = text.length * 24 + 30;
+  const halfW = (width / 2) * scale;
+  const halfH = 32 * scale;
+  const left = clamp(x, halfW - 45, courtLength + 45 - halfW);
+  const top = clamp(y, halfH - 45, 1545 - halfH);
   return (
-    <g transform={`translate(${x} ${y})`} pointerEvents="none">
+    <g transform={`translate(${left} ${top}) scale(${scale})`} pointerEvents="none">
       <rect x={-width / 2} y={-32} width={width} height={64} rx={6} fill="var(--color-court-run)" />
       <text
         textAnchor="middle"
@@ -96,6 +114,7 @@ const trailStyle = { fill: "none", strokeLinecap: "round", strokeLinejoin: "roun
 const MODEL_DOTS = "2 13";
 
 export const CourtStage: React.FC<CourtStageProps> = ({
+  active,
   scene,
   loading,
   mode,
@@ -120,6 +139,9 @@ export const CourtStage: React.FC<CourtStageProps> = ({
   onFanReveal,
   onFanReset,
 }) => {
+  const scale = useMedia(PHONE) ? PHONE_SCALE : 1;
+  const O_R = 46 * scale;
+  const X_R = 27 * scale;
   const hideResult = fanMode && !fanRevealed;
   const hiddenView = hideResult && mode === "actual";
   // While the result is hidden, "What happened" stops at the moment of the call.
@@ -150,17 +172,17 @@ export const CourtStage: React.FC<CourtStageProps> = ({
   const when = scene ? `Q${scene.meta.period ?? "?"} ${formatGameClock(scene.meta.game_clock)}` : "";
 
   return (
-    <main className="flex min-h-0 min-w-0 flex-col gap-3 px-5 py-4 text-[15px] max-lg:order-first">
+    <main className={`stage flex min-h-0 min-w-0 flex-col gap-3 px-5 py-4 text-[15px] ${active ? "" : "max-lg:hidden!"}`}>
       {/* Title and views */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2">
-        <h1 className="subheading text-[22px]">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 max-lg:flex-col max-lg:flex-nowrap max-lg:items-stretch">
+        <h1 className="subheading text-[22px] max-lg:text-xl">
           {!scene
             ? "Studio"
             : hideResult || !scene.action
               ? when
               : `${ACTION_LABEL[scene.action]}, ${when}`}
         </h1>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="rail flex flex-wrap items-center gap-1">
           {MODE_ORDER.map((m, i) => (
             <button
               key={m}
@@ -177,7 +199,7 @@ export const CourtStage: React.FC<CourtStageProps> = ({
       </div>
 
       {/* What the lines mean, and the facts of this play */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-1 text-sm text-muted">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-1 text-sm text-muted max-lg:order-2">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
           <span className="inline-flex items-center gap-2">
             <svg width="26" height="4" aria-hidden="true">
@@ -211,24 +233,24 @@ export const CourtStage: React.FC<CourtStageProps> = ({
 
       {/* Hidden result: make a call first */}
       {fanMode && scene && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded border border-rule bg-surface py-2 pr-2 pl-4">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded border border-rule bg-surface py-2 pr-2 pl-4 max-lg:p-3">
           {hideResult ? (
             <>
               <span className="font-semibold">The result is hidden. What do they do next?</span>
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1 max-lg:grid max-lg:w-full max-lg:grid-cols-3">
                 {ACTION_ORDER.map((a) => (
                   <button
                     key={a}
                     type="button"
                     aria-pressed={fanGuess === a}
                     onClick={() => onFanGuess(a)}
-                    className="pick inline-flex items-center gap-2.5"
+                    className="pick inline-flex items-center gap-2.5 max-lg:min-h-14 max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:px-1"
                   >
                     {ACTION_LABEL[a]}
                     <ActionGlyph action={a} width={36} />
                   </button>
                 ))}
-                <button type="button" onClick={onFanReveal} disabled={!fanGuess} className="btn btn-primary ml-1">
+                <button type="button" onClick={onFanReveal} disabled={!fanGuess} className="btn btn-primary ml-1 max-lg:col-span-3 max-lg:mt-1 max-lg:ml-0">
                   Show the result
                 </button>
               </div>
@@ -242,7 +264,7 @@ export const CourtStage: React.FC<CourtStageProps> = ({
                     : `You said ${SAID[fanGuess]}. ${DID[scene.action]}`
                   : "This play has no recorded move."}
               </span>
-              <button type="button" onClick={onFanReset} className="btn">
+              <button type="button" onClick={onFanReset} className="btn max-lg:flex-1">
                 Hide it again
               </button>
             </>
@@ -251,7 +273,7 @@ export const CourtStage: React.FC<CourtStageProps> = ({
       )}
 
       {/* Court */}
-      <div className="relative flex min-h-0 flex-1 items-center justify-center">
+      <div className="stage-court relative flex min-h-0 flex-1 items-center justify-center">
         {!scene && (
           <p className="py-24 text-center text-muted">{loading ? "Loading the play" : "Pick a play from the list."}</p>
         )}
@@ -405,7 +427,7 @@ export const CourtStage: React.FC<CourtStageProps> = ({
                         strokeWidth={6}
                         strokeDasharray="16 12"
                       />
-                      <text textAnchor="middle" dominantBaseline="central" fontSize={44} fontWeight={650} fill="var(--color-chalk)">
+                      <text textAnchor="middle" dominantBaseline="central" fontSize={44 * scale} fontWeight={650} fill="var(--color-chalk)">
                         ?
                       </text>
                     </>
@@ -413,7 +435,7 @@ export const CourtStage: React.FC<CourtStageProps> = ({
                     <>
                       {chance >= 0.08 && (
                         <circle
-                          r={O_R + 10 + chance * 24}
+                          r={O_R + (10 + chance * 24) * scale}
                           fill="none"
                           stroke={slot === likelyActor ? "var(--color-chalk)" : "var(--color-court-muted)"}
                           strokeWidth={slot === likelyActor ? 6 : 4}
@@ -437,7 +459,16 @@ export const CourtStage: React.FC<CourtStageProps> = ({
               if (link.offSlot === openSlot || link.dist < 2) return null;
               const [x1, y1] = landscape(link.from);
               const [x2, y2] = landscape(link.to);
-              return <CourtTag key={link.offSlot} x={(x1 + x2) / 2} y={(y1 + y2) / 2} text={`${link.dist.toFixed(1)} m`} />;
+              return (
+                <CourtTag
+                  key={link.offSlot}
+                  x={(x1 + x2) / 2}
+                  y={(y1 + y2) / 2}
+                  text={`${link.dist.toFixed(1)} m`}
+                  scale={scale}
+                  courtLength={courtLength}
+                />
+              );
             })}
             {openSlot !== null &&
               isValidPoint(frame[openSlot]) &&
@@ -446,9 +477,11 @@ export const CourtStage: React.FC<CourtStageProps> = ({
                 return (
                   <CourtTag
                     x={Math.min(courtLength - 150, Math.max(150, x))}
-                    y={y < 130 ? y + 112 : y - 112}
+                    y={y < 130 * scale ? y + 112 * scale : y - 112 * scale}
                     text={`${currentMetrics.max_openness_m?.toFixed(1)} m open`}
                     strong
+                    scale={scale}
+                    courtLength={courtLength}
                   />
                 );
               })()}
@@ -457,37 +490,47 @@ export const CourtStage: React.FC<CourtStageProps> = ({
               isValidPoint(frame[likelyActor]) &&
               (() => {
                 const [x, y] = landscape(frame[likelyActor]);
-                const above = y > 1360;
+                const above = y > 1500 - 140 * scale;
                 return (
                   <CourtTag
                     x={x}
-                    y={above ? y - (likelyActor === openSlot && y >= 130 ? 186 : 112) : y + 112}
+                    y={y + (above ? (likelyActor === openSlot && y >= 130 * scale ? -186 : -112) : 112) * scale}
                     text={`${Math.round((scene.actor_probs?.[likelyActor] ?? 0) * 100)}%`}
+                    scale={scale}
+                    courtLength={courtLength}
                   />
                 );
               })()}
 
             {mode === "actual" && noFuture && !hideResult && (
-              <CourtTag x={courtLength / 2} y={60} text="Only one frame was tracked" />
+              <CourtTag
+                x={courtLength / 2}
+                y={60}
+                text="Only one frame was tracked"
+                scale={scale}
+                courtLength={courtLength}
+              />
             )}
           </svg>
         )}
       </div>
 
       {/* Layers and the second view */}
-      <div className="flex shrink-0 flex-wrap items-center gap-1 text-sm">
-        {LAYERS.map(({ key, label, hint }) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={layers[key]}
-            onClick={() => onToggleLayer(key)}
-            className="pick min-h-9! px-2.5!"
-            title={hint}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="flex shrink-0 flex-wrap items-center gap-1 text-sm max-lg:order-1 max-lg:flex-col max-lg:flex-nowrap max-lg:items-stretch max-lg:gap-2">
+        <div className="rail lg:contents">
+          {LAYERS.map(({ key, label, hint }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={layers[key]}
+              onClick={() => onToggleLayer(key)}
+              className="pick px-2.5! lg:min-h-9!"
+              title={hint}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <select
           value={compareEnabled && compareMode !== mode ? compareMode : ""}
           onChange={(e) => {
@@ -495,7 +538,7 @@ export const CourtStage: React.FC<CourtStageProps> = ({
             if (picked) onChangeCompareMode(picked);
             if (compareEnabled !== Boolean(picked)) onToggleCompare();
           }}
-          className="field sm:ml-auto min-h-9! w-auto! py-1! text-sm!"
+          className="field py-1! lg:ml-auto lg:min-h-9! lg:w-auto! lg:text-sm!"
           aria-label="Compare with a second view"
         >
           <option value="">Compare with</option>
@@ -508,7 +551,7 @@ export const CourtStage: React.FC<CourtStageProps> = ({
       </div>
 
       {/* Playback */}
-      <div className="flex shrink-0 items-center gap-3">
+      <div className="flex shrink-0 items-center gap-3 max-lg:flex-wrap max-lg:gap-y-1 short:gap-x-1">
         <button
           type="button"
           onClick={onTogglePlay}
@@ -518,11 +561,11 @@ export const CourtStage: React.FC<CourtStageProps> = ({
         >
           {playing ? <Pause size={20} fill="currentColor" strokeWidth={0} /> : <Play size={20} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
         </button>
-        <div className="flex flex-none max-sm:hidden">
+        <div className="flex flex-none">
           <button
             type="button"
             onClick={() => onChangeTimelineIdx(ANCHOR_TIMELINE_IDX)}
-            className="flex h-11 w-9 items-center justify-center text-muted hover:text-ink"
+            className="flex h-11 w-9 max-lg:w-11 items-center justify-center text-muted hover:text-ink"
             title="Go to the call"
             aria-label="Go to the call"
           >
@@ -531,7 +574,7 @@ export const CourtStage: React.FC<CourtStageProps> = ({
           <button
             type="button"
             onClick={() => onChangeTimelineIdx(Math.max(0, timelineIdx - 1))}
-            className="flex h-11 w-9 items-center justify-center text-muted hover:text-ink"
+            className="flex h-11 w-9 max-lg:w-11 items-center justify-center text-muted hover:text-ink"
             title="Shortcut: left arrow"
             aria-label="Back 0.2 seconds"
           >
@@ -540,14 +583,14 @@ export const CourtStage: React.FC<CourtStageProps> = ({
           <button
             type="button"
             onClick={() => onChangeTimelineIdx(Math.min(TOTAL_TIMELINE_STEPS - 1, timelineIdx + 1))}
-            className="flex h-11 w-9 items-center justify-center text-muted hover:text-ink"
+            className="flex h-11 w-9 max-lg:w-11 items-center justify-center text-muted hover:text-ink"
             title="Shortcut: right arrow"
             aria-label="Forward 0.2 seconds"
           >
             <ChevronRight size={20} />
           </button>
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-lg:order-first max-lg:basis-[calc(100%-100px)]">
           <input
             type="range"
             min={0}
@@ -560,15 +603,15 @@ export const CourtStage: React.FC<CourtStageProps> = ({
             aria-valuetext={formatTimeOffset(timelineIdx)}
           />
           <div className="relative h-5 text-sm text-muted">
-            <span className="absolute left-0 max-sm:hidden">2 s before</span>
+            <span className="absolute left-0 max-sm:hidden short:hidden">2 s before</span>
             <span className="absolute left-[66.67%] -translate-x-1/2 whitespace-nowrap">The call</span>
-            <span className="absolute right-0 max-sm:hidden">1 s after</span>
+            <span className="absolute right-0 max-sm:hidden short:hidden">1 s after</span>
           </div>
         </div>
-        <span className="w-[88px] flex-none text-right font-semibold tabular-nums max-sm:hidden">
+        <span className="w-[88px] flex-none text-right font-semibold tabular-nums max-lg:order-first max-lg:w-20 max-lg:text-sm">
           {formatTimeOffset(timelineIdx)}
         </span>
-        <button type="button" onClick={onToggleSpeed} aria-pressed={speed === 0.5} className="pick flex-none">
+        <button type="button" onClick={onToggleSpeed} aria-pressed={speed === 0.5} className="pick flex-none max-lg:ml-auto short:px-2 short:text-sm">
           Half speed
         </button>
       </div>

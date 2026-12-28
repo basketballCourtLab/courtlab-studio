@@ -1,6 +1,27 @@
 @import "@fontsource-variable/archivo/wdth.css";
 @import "tailwindcss";
 
+/* A phone on its side. */
+@custom-variant short {
+  @media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+    @slot;
+  }
+}
+
+/* One column on the play page: any narrow screen that is not a phone on its side. */
+@custom-variant stack {
+  @media (max-width: 860px) and (orientation: portrait), (max-width: 860px) and (min-height: 501px) {
+    @slot;
+  }
+}
+
+/* Either of the two. */
+@custom-variant compact {
+  @media (max-width: 860px), (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+    @slot;
+  }
+}
+
 /* Page colors. Dark follows the system unless the reader picked a theme (lib/theme.ts). */
 :root {
   color-scheme: light;
@@ -68,8 +89,15 @@
     border-color: var(--rule);
   }
 
+  html {
+    background: var(--ground);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   body {
     margin: 0;
+    overflow-x: clip;
     background: var(--ground);
     color: var(--ink);
     font-family: var(--font-sans);
@@ -81,6 +109,16 @@
   button:not(:disabled),
   select {
     cursor: pointer;
+  }
+
+  /* No double-tap zoom delay on controls. */
+  a,
+  button,
+  select,
+  input,
+  textarea,
+  label {
+    touch-action: manipulation;
   }
 
   ::placeholder {
@@ -136,7 +174,14 @@
     white-space: nowrap;
   }
 
-  .btn:hover:not(:disabled) {
+  /* Hover styles stay stuck after a tap, so touchscreens do not get them. */
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) {
+      background: var(--selected);
+    }
+  }
+
+  .btn:active:not(:disabled) {
     background: var(--selected);
   }
 
@@ -152,8 +197,14 @@
     font-weight: 650;
   }
 
-  .btn-primary:hover:not(:disabled) {
+  .btn-primary:active:not(:disabled) {
     background: color-mix(in srgb, var(--action) 88%, var(--ground));
+  }
+
+  @media (hover: hover) {
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--action) 88%, var(--ground));
+    }
   }
 
   /* Tabs and toggles: the picked one gets a light tint. */
@@ -166,8 +217,10 @@
     white-space: nowrap;
   }
 
-  .pick:hover {
-    color: var(--ink);
+  @media (hover: hover) {
+    .pick:hover {
+      color: var(--ink);
+    }
   }
 
   .pick[aria-pressed="true"] {
@@ -189,6 +242,13 @@
     font-size: 15px;
   }
 
+  /* iOS zooms the page when a focused field has text under 16px. */
+  @media (max-width: 1023px) {
+    .field {
+      font-size: 16px;
+    }
+  }
+
   /* One bordered box whose rows are split by hairlines. */
   .group-box {
     display: flex;
@@ -204,8 +264,14 @@
     background: var(--surface);
   }
 
-  .group-box > button:hover {
+  .group-box > button:active {
     background: color-mix(in srgb, var(--selected) 55%, var(--surface));
+  }
+
+  @media (hover: hover) {
+    .group-box > button:hover {
+      background: color-mix(in srgb, var(--selected) 55%, var(--surface));
+    }
   }
 
   .group-box > button[aria-pressed="true"] {
@@ -246,6 +312,199 @@
   }
 }
 
+.play-court {
+  max-height: max(420px, 78vh);
+}
+
+/* Portrait phones: the court takes the height that the question and the answers leave.
+   svh keeps it still while the browser bar slides away. */
+@media (max-width: 860px) {
+  .play-grid {
+    gap: 14px;
+    padding-top: 16px;
+  }
+
+  .play-court {
+    max-height: max(240px, calc(100svh - 262px));
+  }
+
+  .play-court[data-revealed="true"] {
+    max-height: max(260px, calc(100svh - 412px));
+  }
+}
+
+/* Phones on their side: court on the right, everything else beside it. */
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+  .play-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "ask court" "call court";
+    gap: 12px 24px;
+    padding-top: 12px;
+  }
+
+  .play-court,
+  .play-court[data-revealed="true"] {
+    max-height: max(200px, calc(100svh - 122px));
+  }
+}
+
+/* Page gutters that clear a notch. */
+.page-x {
+  padding-right: max(20px, env(safe-area-inset-right));
+  padding-left: max(20px, env(safe-area-inset-left));
+}
+
+/* --- Studio below 1024px: one panel at a time, picked with the tabs --- */
+
+.studio-tabs {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .studio-shell {
+    display: grid;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "top" "body" "status" "tabs";
+  }
+
+  .studio-shell > header {
+    grid-area: top;
+    padding-top: calc(4px + env(safe-area-inset-top));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-left: max(16px, env(safe-area-inset-left));
+  }
+
+  .studio-shell > .studio-body {
+    grid-area: body;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .studio-body > * {
+    overscroll-behavior: contain;
+  }
+
+  .studio-shell > footer {
+    grid-area: status;
+  }
+
+  .studio-tabs {
+    display: flex;
+    grid-area: tabs;
+    gap: 4px;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--rule);
+    background: var(--surface);
+  }
+
+  .studio-tabs > button {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 48px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  /* A row of buttons that scrolls sideways and fades at the edges. */
+  .rail {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  }
+
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rail > * {
+    flex: none;
+  }
+
+  .rail > :focus-visible {
+    outline-offset: -3px;
+  }
+
+  .stage {
+    overflow-y: auto;
+    padding: 12px 16px;
+  }
+
+  /* Edge to edge, and never squeezed by the controls. */
+  .stage > .stage-court {
+    flex: none;
+    margin-inline: -16px;
+  }
+
+  .stage-court > svg {
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+  .studio-shell {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "tabs body" "tabs status";
+  }
+
+  .studio-tabs {
+    flex-direction: column;
+    width: calc(72px + env(safe-area-inset-left));
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
+    border-top: 0;
+    border-right: 1px solid var(--rule);
+  }
+
+  /* Court on the left stays put while the controls scroll. The last row takes the spare
+     height, so the tall court does not push the controls apart. */
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: repeat(5, auto) 1fr;
+    gap: 8px 16px;
+  }
+
+  .stage > * {
+    grid-column: 2;
+  }
+
+  .stage > .stage-court {
+    position: sticky;
+    top: 0;
+    grid-row: 1 / span 6;
+    grid-column: 1;
+    align-self: start;
+    margin-inline: 0;
+  }
+
+  .stage-court > svg {
+    max-height: calc(100dvh - 78px);
+    border-radius: 4px;
+  }
+
+  .stage .rail {
+    margin-left: 0;
+    padding-left: 0;
+    mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+  }
+}
+
 input[type="range"].studio-slider {
   appearance: none;
   height: 24px;
@@ -279,4 +538,23 @@ input[type="range"].studio-slider::-moz-range-thumb {
   border: 0;
   border-radius: 50%;
   background: var(--ink);
+}
+
+/* Bigger target and thumb for fingers. A vertical swipe over the slider still scrolls. */
+@media (max-width: 1023px), (pointer: coarse) {
+  input[type="range"].studio-slider {
+    height: 44px;
+    touch-action: pan-y;
+  }
+
+  input[type="range"].studio-slider::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+    margin-top: -11px;
+  }
+
+  input[type="range"].studio-slider::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+  }
 }

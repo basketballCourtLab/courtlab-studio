@@ -32,7 +32,7 @@ export const ReviewDrawer: React.FC<ReviewDrawerProps> = ({
         onKeyDown={(e) => e.key === "Escape" && onClose()}
         aria-modal="true"
         aria-labelledby="notes-title"
-        className="flex h-full w-full max-w-md flex-col border-l border-rule bg-surface text-[15px]"
+        className="flex h-full w-full max-w-md flex-col border-l border-rule bg-surface pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] text-[15px] max-sm:max-w-none max-sm:border-l-0"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-rule py-2 pr-2 pl-5">
@@ -55,7 +55,7 @@ export const ReviewDrawer: React.FC<ReviewDrawerProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[env(safe-area-inset-bottom)]">
           {reviews.length === 0 ? (
             <p className="py-16 text-center text-pretty text-muted">
               No notes yet. Compare two views of a play, then save what you see.
@@ -85,7 +85,7 @@ export const ReviewDrawer: React.FC<ReviewDrawerProps> = ({
                     </button>
                   </div>
                   {rev.question && <p className="text-sm text-muted">{rev.question}</p>}
-                  <p className="mt-1.5 whitespace-pre-wrap">{rev.note || "No text"}</p>
+                  <p className="mt-1.5 break-words whitespace-pre-wrap">{rev.note || "No text"}</p>
                   {snap && (snap.attack_width_a != null || snap.max_openness_a != null) && (
                     <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-4 text-sm tabular-nums">
                       <dt className="text-muted">Attack width</dt>
