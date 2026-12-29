@@ -74,6 +74,22 @@ export function deepestPoint(scene: SceneDetail): number {
   return Math.max(0, ...seen.map((p) => (p[0] + 14) * 100));
 }
 
+/** Half a court, or more when somebody stands beyond the half-court line. */
+export function courtDepth(scene: SceneDetail): number {
+  return Math.min(COURT_L, Math.max(COURT_L / 2, Math.ceil(deepestPoint(scene)) + 70));
+}
+
+/** Markings at the left end of a court lying down. Turned 180 degrees they are the right end. */
+export const COURT_END = {
+  key: { x: 0, y: 505, width: 580, height: 490 },
+  lines: "M580 570a180 180 0 0 1 0 360M3 90H299A675 675 0 0 1 299 1410H3M120 625H157.5a125 125 0 0 1 0 250H120",
+  board: "M120 660V840",
+  rim: { cx: 157.5, cy: 750, r: 23 },
+};
+
+export const LOGO_ORANGE = "M271.38 681.85A290 290 0 0 1 679.85 273.38L552.65 400.58A112 112 0 0 0 398.58 554.65Z";
+export const LOGO_MARK = "M752.62 342.15A290 290 0 0 1 344.15 750.62L471.35 623.42A112 112 0 0 0 625.42 469.35Z";
+
 const HOOP: XY = [-12.425, 0];
 
 export const LINE_COLOR: Record<ViewMode, string> = {

@@ -7,6 +7,7 @@ import { modeLabel } from "../lib/spacing";
 interface ReviewDrawerProps {
   open: boolean;
   reviews: ReviewRecord[];
+  readOnly: boolean;
   onClose: () => void;
   onJumpToScene: (sceneId: string) => void;
   onDeleteReview: (reviewId: string) => void;
@@ -23,6 +24,7 @@ const meters = (t: TranslateFn, a: number | null | undefined, b: number | null |
 export const ReviewDrawer: React.FC<ReviewDrawerProps> = ({
   open,
   reviews,
+  readOnly,
   onClose,
   onJumpToScene,
   onDeleteReview,
@@ -63,7 +65,7 @@ export const ReviewDrawer: React.FC<ReviewDrawerProps> = ({
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[env(safe-area-inset-bottom)]">
           {reviews.length === 0 ? (
-            <p className="py-16 text-center text-pretty text-muted">{t("review.empty")}</p>
+            <p className="py-16 text-center text-pretty text-muted">{t(readOnly ? "readOnly.notice" : "review.empty")}</p>
           ) : (
             reviews.map((rev) => {
               const snap = rev.metrics_snapshot;
@@ -79,14 +81,16 @@ export const ReviewDrawer: React.FC<ReviewDrawerProps> = ({
                         </span>
                       )}
                     </h3>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteReview(rev.id)}
-                      className="-mt-2.5 -mr-3 flex size-11 flex-none items-center justify-center text-muted hover:text-danger"
-                      aria-label={t("review.deleteAria")}
-                    >
-                      <Trash2 size={17} />
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteReview(rev.id)}
+                        className="-mt-2.5 -mr-3 flex size-11 flex-none items-center justify-center text-muted hover:text-danger"
+                        aria-label={t("review.deleteAria")}
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    )}
                   </div>
                   {rev.question && <p className="text-sm text-muted">{rev.question}</p>}
                   <p className="mt-1.5 break-words whitespace-pre-wrap">{rev.note || t("review.noText")}</p>

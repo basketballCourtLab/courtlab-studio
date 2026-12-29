@@ -1,13 +1,14 @@
 import React from "react";
 import type { ActionKey } from "../types/studio";
+import { COURT_END, LOGO_MARK, LOGO_ORANGE } from "../lib/court";
 
 /** Line markings of a full court, drawn lying down in centimeters (2800 x 1500). */
 const HALF = (
   <>
-    <rect x="0" y="505" width="580" height="490" fill="var(--color-court-key)" />
-    <path d="M580 570a180 180 0 0 1 0 360M3 90H299A675 675 0 0 1 299 1410H3M120 625H157.5a125 125 0 0 1 0 250H120" />
-    <path d="M120 660V840" strokeWidth="8" />
-    <circle cx="157.5" cy="750" r="23" strokeWidth="6" />
+    <rect {...COURT_END.key} fill="var(--color-court-key)" />
+    <path d={COURT_END.lines} />
+    <path d={COURT_END.board} strokeWidth="8" />
+    <circle {...COURT_END.rim} strokeWidth="6" />
   </>
 );
 
@@ -77,11 +78,11 @@ export const Logo: React.FC<{ size?: number; onCourt?: boolean }> = ({ size = 24
   <span className="inline-flex items-center gap-[9px]">
     <svg viewBox="270 270 484 484" width={size} height={size} aria-hidden="true" className="block flex-none">
       <path
-        d="M271.38 681.85A290 290 0 0 1 679.85 273.38L552.65 400.58A112 112 0 0 0 398.58 554.65Z"
+        d={LOGO_ORANGE}
         fill="var(--color-ball)"
       />
       <path
-        d="M752.62 342.15A290 290 0 0 1 344.15 750.62L471.35 623.42A112 112 0 0 0 625.42 469.35Z"
+        d={LOGO_MARK}
         fill={onCourt ? "var(--color-chalk)" : "var(--mark)"}
       />
     </svg>

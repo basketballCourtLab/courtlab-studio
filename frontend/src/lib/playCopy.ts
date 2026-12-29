@@ -39,14 +39,19 @@ export function situation(t: TranslateFn, meta: SceneMeta): string {
 export function outcomeText(t: TranslateFn, meta: SceneMeta): string | null {
   switch (meta.outcome) {
     case "FGM":
+    case "MADE_2PT":
       return t("outcome.FGM");
     case "FGM3":
+    case "MADE_3PT":
       return t("outcome.FGM3");
     case "FGX":
       return t("outcome.FGX");
     case "FGX3":
       return t("outcome.FGX3");
+    case "MISSED_SHOT":
+      return t("outcome.missed");
     case "TO":
+    case "TURNOVER":
       return t("outcome.TO");
     case "FOU":
       return meta.pts_scored
@@ -55,7 +60,7 @@ export function outcomeText(t: TranslateFn, meta: SceneMeta): string | null {
           })
         : t("outcome.FOU");
     default:
-      return null;
+      return meta.outcome || null; // a label we do not know, as it came
   }
 }
 
@@ -65,6 +70,7 @@ const DRIVE_END_KEYS: Record<string, TranslationKey> = {
   pullup: "aftermath.driveEnd.pullup",
   interiorPass: "aftermath.driveEnd.interiorPass",
   pullout: "aftermath.driveEnd.pullout",
+  stoppage: "aftermath.driveEnd.stoppage",
 };
 
 /** What came of it, using only what the event data records. */

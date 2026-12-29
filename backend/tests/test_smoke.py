@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
+from app.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.store import Store, anchor_similarity  # noqa: E402
 
@@ -16,6 +17,10 @@ SAMPLE = BACKEND.parent / "data" / "sample_scenes.json"
 @pytest.fixture
 def client(tmp_path):
     return TestClient(create_app(Store(SAMPLE, tmp_path / "reviews.json")))
+
+
+def limited_client(tmp_path, **limits):
+    return TestClient(create_app(Store(SAMPLE, tmp_path / "reviews.json", Settings(**limits))))
 
 
 def minimal_scene():
@@ -92,3 +97,62 @@ def test_reviews(client):
     assert [r.id for r in reloaded.list_reviews()] == [review["id"]]
     assert client.delete(f"/api/reviews/{review['id']}").status_code == 204
     assert client.get("/api/reviews").json() == []
+
+
+def test_upload_limit(tmp_path):
+    client = limited_client(tmp_path, max_upload_bytes=2000)
+    small = {"source_type": "video_json", "payload": {"version": 1, "scenes": []}}
+    assert client.post("/api/jobs", json=small).status_code == 201
+    assert client.post("/api/jobs", content=b"x" * 2001).status_code == 413
+    # A generator is sent chunked, without Content-Length.
+    assert client.post("/api/jobs", content=(b"x" * 500 for _ in range(5))).status_code == 413
+    assert client.get("/api/health").json()["job_count"] == 1
+
+
+def test_oldest_job_is_evicted(tmp_path):
+    client = limited_client(tmp_path, max_jobs=2)
+    body = {"source_type": "video_json", "payload": {"version": 1, "scenes": []}}
+    ids = [client.post("/api/jobs", json=body).json()["job_id"] for _ in range(3)]
+    assert [job["job_id"] for job in client.get("/api/jobs").json()] == [ids[2], ids[1]]
+    assert client.get(f"/api/jobs/{ids[0]}").status_code == 404
+
+
+def test_review_cap(tmp_path):
+    client = limited_client(tmp_path, max_reviews=1)
+    body = {"scene_id": "a/b/1", "mode": "drive", "step": 0}
+    first = client.post("/api/reviews", json=body).json()
+    full = client.post("/api/reviews", json=body)
+    assert full.status_code == 429 and "limit" in full.json()["detail"]
+    assert client.delete(f"/api/reviews/{first['id']}").status_code == 204
+    assert client.post("/api/reviews", json=body).status_code == 201
+    assert client.post("/api/reviews", json={**body, "note": "x" * 300_000}).status_code == 413
+
+
+def test_read_only(tmp_path, client):
+    assert client.get("/api/health").json()["read_only"] is False
+    locked = limited_client(tmp_path, read_only=True)
+    assert locked.get("/api/health").json()["read_only"] is True
+    assert locked.post("/api/jobs", json={}).status_code == 403
+    assert locked.post("/api/reviews", json={}).status_code == 403
+    assert locked.delete("/api/reviews/any").status_code == 403
+    assert locked.get("/api/scenes").status_code == 200
+
+
+def test_settings_from_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("COURTLAB_READ_ONLY", "true")
+    monkeypatch.setenv("COURTLAB_MAX_JOBS", "")
+    monkeypatch.setenv("COURTLAB_ALLOWED_ORIGINS", "https://play.example.com/, ")
+    settings = Settings.from_env()
+    assert settings == Settings(read_only=True, allowed_origins=("https://play.example.com",))
+
+    client = TestClient(create_app(Store(SAMPLE, tmp_path / "reviews.json", settings)))
+
+    def allowed(origin):
+        return client.get("/api/health", headers={"Origin": origin}).headers.get("Access-Control-Allow-Origin")
+
+    assert allowed("https://play.example.com") and allowed("http://localhost:5173")
+    assert allowed("https://evil.example.com") is None
+
+    monkeypatch.setenv("COURTLAB_MAX_JOBS", "many")
+    with pytest.raises(ValueError, match="COURTLAB_MAX_JOBS"):
+        Settings.from_env()

@@ -11,8 +11,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
+from .guard import WriteGuard
 from .routes import jobs, reviews, scenes, stats
-from .store import NotFoundError, Store
+from .store import LimitReachedError, NotFoundError, Store
 
 logger = logging.getLogger("courtlab")
 
@@ -23,10 +24,16 @@ TIMING_HEADER = "X-Process-Time-Ms"
 def create_app(store: Store | None = None) -> FastAPI:
     app = FastAPI(title="CourtLab Possession Studio API", version="1.0.0")
     app.state.store = store or Store()
+    settings = app.state.store.settings
 
-    # The API has no authentication, so only pages served from this machine may call it.
+    app.add_middleware(WriteGuard, settings=settings)
+
+    # The API has no authentication, so only pages served from this machine, or from an origin
+    # listed in COURTLAB_ALLOWED_ORIGINS, may call it from a browser. Added after the guard so
+    # its refusals carry CORS headers too.
     app.add_middleware(
         CORSMiddleware,
+        allow_origins=settings.allowed_origins,
         allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
         allow_methods=["*"],
         allow_headers=["*"],
@@ -48,6 +55,10 @@ def create_app(store: Store | None = None) -> FastAPI:
     @app.exception_handler(NotFoundError)
     async def not_found(_: Request, exc: NotFoundError):
         return JSONResponse({"detail": str(exc)}, status_code=404)
+
+    @app.exception_handler(LimitReachedError)
+    async def limit_reached(_: Request, exc: LimitReachedError):
+        return JSONResponse({"detail": str(exc)}, status_code=429)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_: Request, exc: RequestValidationError):

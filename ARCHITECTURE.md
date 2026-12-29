@@ -142,7 +142,8 @@ For any frame `players[0..9]` (each `[x, y] | null`):
 All responses MUST set header `X-Process-Time-Ms` for transparent latency tracking.
 
 1. **`GET /api/health`**
-   - Returns `{ status, dataset_source, is_synthetic, model_name, model_checkpoint, scene_count, job_count, review_count, benchmark, caveat }`
+   - Returns `{ status, dataset_source, is_synthetic, model_name, model_checkpoint, scene_count, job_count, review_count, benchmark, caveat, read_only }`
+   - `read_only` is `true` when `COURTLAB_READ_ONLY` is set. Clients treat a missing field as `false`.
 
 2. **`GET /api/filters`**
    - Returns `{ games: string[], teams: string[], actions: ["pass","drive","shot"], periods: int[], regions: string[], outcomes: string[], total_scenes: int }`
@@ -193,6 +194,7 @@ All responses MUST set header `X-Process-Time-Ms` for transparent latency tracki
    - If `scenes` is empty, creates job with `status: "review_pending"` (per `CONTRACT.md`: *"빈 결과는 검토 대기로 보낸다"*). Otherwise `status: "completed"`.
    - Returns `{ job_id, title, status, source_type, scene_count, created_at, expires_at, error }`.
    - `GET /api/jobs` lists all jobs; `GET /api/jobs/{job_id}` inspects one job (plus its `scene_ids`).
+   - Jobs live in memory for 24 hours. At `COURTLAB_MAX_JOBS` the oldest job is dropped to make room.
 
 9. **`GET /api/reviews`**, **`POST /api/reviews`**, **`DELETE /api/reviews/{review_id}`**, **`GET /api/reviews/export`**
    - Saves A/B tactical comparisons & coach memos (`review.json` compatible + A/B extension):
@@ -211,12 +213,34 @@ All responses MUST set header `X-Process-Time-Ms` for transparent latency tracki
      }
      ```
    - `GET /api/reviews/export` downloads standard `CONTRACT.md` v1 `review.json` format (`{ id, mode, step, note }` or list of reviews).
+   - `POST /api/reviews` answers `429` once `COURTLAB_MAX_REVIEWS` notes are stored. Existing notes are never dropped.
+
+### Deployment limits
+
+`backend/app/config.py` reads these once at startup. An invalid value stops the server from starting.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `COURTLAB_READ_ONLY` | `false` | Every API write answers `403` |
+| `COURTLAB_MAX_UPLOAD_BYTES` | `15728640` | Larger `POST /api/jobs` bodies answer `413`. Other writes have a fixed 256 KB limit |
+| `COURTLAB_MAX_JOBS` | `20` | Imported files kept in memory, oldest dropped first |
+| `COURTLAB_MAX_REVIEWS` | `200` | Stored notes, then `429` |
+| `COURTLAB_ALLOWED_ORIGINS` | empty | Comma-separated CORS origins, on top of `localhost` and `127.0.0.1` |
+
+`WriteGuard` (`backend/app/guard.py`) is ASGI middleware, so it refuses a write before FastAPI reads the body. It checks `Content-Length` and also counts the bytes that arrive, for chunked uploads. The API has no accounts: CORS limits which web pages may call it, not who. Public servers should be read-only.
+
+`COURTLAB_PUBLIC_URL` is a frontend build variable. It makes the `og:image` and `twitter:image` URLs absolute.
 
 ---
 
 ## 6. Frontend UX Requirements (Confluence `01~03` + `98580`)
 
-1. **Playbook theme:** Offense is drawn as O (the ball carrier in orange), defense as X. A pass is a dashed line, a drive a zigzag, a shot a double line. Colors live in `frontend/src/index.css` with a light and a dark set, the font is Archivo, and all UI copy is English. `/` is the public play page and `/studio` is the analyst studio described below.
+1. **Playbook theme:** Offense is drawn as O (the ball carrier in orange), defense as X. A pass is a dashed line, a drive a zigzag, a shot a double line. Colors live in `frontend/src/index.css` with a light and a dark set, the font is Archivo. `/` is the public play page and `/studio` is the analyst studio described below.
+   - **Languages:** `en` (default), `ko`, `es`, `ja`, `zh` in `frontend/src/lib/locales/`. The type of `en.ts` makes a missing key a build error. The choice is kept in `localStorage`. The API and the scene files keep their fixed Korean and English sentences (caveat, contrast reasons, denominator, methodology, regions, outcomes). `frontend/src/lib/serverCopy.ts` and `playCopy.ts` translate the known ones and show anything else as it came, so **when such a sentence changes in `backend/app/store.py` or the exporter, update the matching pattern there**.
+   - **Small screens:** `/` is one column in portrait and puts the court beside the answers in landscape (the `stack`, `short` and `compact` variants in `index.css`). Below 1024px `/studio` shows one panel at a time, picked with `StudioTabs`.
+   - **Session score:** `lib/session.ts` keeps correct calls, streak and best streak in `sessionStorage`. Only the first call on each play counts.
+   - **PNG card:** `lib/shareCard.ts` draws a 1080×1350 card on a `<canvas>` from the same geometry as the page (`lib/court.ts`), in the current theme and language. It includes the note that a model score is not the odds of scoring. Touch devices get `navigator.share`, others a download.
+   - **Read-only servers:** importing, saving and deleting are disabled, with a localized notice.
 2. **3-Minute Demo Flow:**
    - Top bar: CourtLab branding (`logo.svg`), dataset & `WM-03 B_rel512` status badge, **3-Minute Demo Timer**, **Fan Mode ("결과 가리기")** toggle, **JSON 업로드 (`scenes.json`/`video.json`)** button, **A/B 메모함** badge.
    - Left column (**Scene Explorer & Hooplark Spatial Map**): Game / Action (`pass|drive|shot`) / Period / Screen filter pills + compact interactive 28×15m spatial event map (click dot → open scene) + filterable possession list with transparent $N$ & missingness badges.

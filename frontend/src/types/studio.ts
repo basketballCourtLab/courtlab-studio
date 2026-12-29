@@ -32,6 +32,8 @@ export interface HealthResponse {
   review_count: number;
   benchmark?: BenchmarkMetrics | null;
   caveat?: string | null;
+  /** Missing on servers older than this field, which always accept writes. */
+  read_only?: boolean;
 }
 
 export interface FiltersResponse {

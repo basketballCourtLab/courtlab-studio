@@ -15,6 +15,7 @@ interface TopBarProps {
   onResetDemoTimer: () => void;
   fanMode: boolean;
   onToggleFanMode: () => void;
+  readOnly: boolean;
   onOpenImport: () => void;
   reviewCount: number;
   onOpenReviews: () => void;
@@ -36,6 +37,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onResetDemoTimer,
   fanMode,
   onToggleFanMode,
+  readOnly,
   onOpenImport,
   reviewCount,
   onOpenReviews,
@@ -131,6 +133,8 @@ export const TopBar: React.FC<TopBarProps> = ({
               onOpenImport();
               setMenuOpen(false);
             }}
+            disabled={readOnly}
+            title={readOnly ? t("readOnly.notice") : undefined}
             className="btn"
           >
             {t("studio.importJson")}

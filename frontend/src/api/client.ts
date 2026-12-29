@@ -14,6 +14,15 @@ import type {
 } from "../types/studio";
 import { normalizeScene } from "../lib/court";
 
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
 export interface LatencySnapshot {
   p95Ms: number | null;
   lastMs: number | null;
@@ -114,7 +123,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     } catch {
       // keep HTTP status
     }
-    throw new Error(detail);
+    throw new ApiError(res.status, detail);
   }
   if (res.status === 204) {
     return undefined as T;
@@ -185,7 +194,7 @@ export const api = {
     const serverHeader = res.headers.get("X-Process-Time-Ms");
     const serverMs = serverHeader ? Number.parseFloat(serverHeader) : null;
     recordLatency(clientMs, Number.isFinite(serverMs) ? serverMs : null);
-    if (!res.ok) throw new Error(`Export failed (HTTP ${res.status})`);
+    if (!res.ok) throw new ApiError(res.status, `HTTP ${res.status}`);
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

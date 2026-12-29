@@ -9,8 +9,9 @@ import type {
   SpatialEventPoint,
   StatsSummaryResponse,
 } from "../types/studio";
-import { useI18n, type TranslateFn, type TranslationKey } from "../lib/i18n";
+import { useI18n } from "../lib/i18n";
 import { quarterShort } from "../lib/playCopy";
+import { denominatorText, regionLabel } from "../lib/serverCopy";
 import { actionLabel, formatGameClock, formatMeters, formatPct } from "../lib/spacing";
 import { ActionGlyph } from "./Court";
 import { MiniCourtMap } from "./MiniCourtMap";
@@ -34,40 +35,7 @@ interface SceneExplorerProps {
   onClearJob: () => void;
 }
 
-const REGION_KEYS: Record<string, TranslationKey> = {
-  ra: "explorer.region.ra",
-  far: "explorer.region.far",
-  backcourt: "explorer.region.backcourt",
-  paint: "explorer.region.paint",
-  midrange: "explorer.region.midrange",
-  key: "explorer.region.key",
-  top: "explorer.region.top",
-  "left corner three": "explorer.region.leftCornerThree",
-  "right corner three": "explorer.region.rightCornerThree",
-  "left wing three": "explorer.region.leftWingThree",
-  "right wing three": "explorer.region.rightWingThree",
-  "top three": "explorer.region.topThree",
-  "left corner": "explorer.region.leftCorner",
-  "right corner": "explorer.region.rightCorner",
-  "left wing": "explorer.region.leftWing",
-  "right wing": "explorer.region.rightWing",
-  "left elbow": "explorer.region.leftElbow",
-  "right elbow": "explorer.region.rightElbow",
-  "left slot": "explorer.region.leftSlot",
-  "right slot": "explorer.region.rightSlot",
-  "low post": "explorer.region.lowPost",
-  "high post": "explorer.region.highPost",
-};
-
 const select = "field py-1.5! lg:min-h-10! lg:text-sm!";
-
-/** "left wing three" -> localized label, falling back to capitalized raw value. */
-function regionLabel(t: TranslateFn, region: string | null | undefined): string | null {
-  if (!region) return null;
-  const key = REGION_KEYS[region.toLowerCase()];
-  if (key) return t(key);
-  return region[0].toUpperCase() + region.slice(1);
-}
 
 export const SceneExplorer: React.FC<SceneExplorerProps> = ({
   active,
@@ -157,7 +125,7 @@ export const SceneExplorer: React.FC<SceneExplorerProps> = ({
               type="button"
               aria-pressed={(filters.action ?? "") === tab.value}
               onClick={() => onChangeFilters({ ...filters, action: tab.value })}
-              className="pick flex-1 truncate px-1! lg:min-h-10!"
+              className="pick flex-auto truncate px-1! lg:min-h-10!"
             >
               {tab.label}
             </button>
@@ -227,7 +195,7 @@ export const SceneExplorer: React.FC<SceneExplorerProps> = ({
           />
         </div>
 
-        <p className="text-[13px] text-muted tabular-nums" title={stats?.denominator_label}>
+        <p className="text-[13px] text-muted tabular-nums" title={stats ? denominatorText(t, stats) : undefined}>
           {stats?.avg_max_openness_m != null && `${t("explorer.avgOpen", { meters: formatMeters(stats.avg_max_openness_m, 1) })} `}
           {t("explorer.notSeen", { pct: formatPct(missingRate, 1) })}
         </p>

@@ -191,6 +191,7 @@ class Health(BaseModel):
     review_count: int
     benchmark: dict[str, Any]
     caveat: str | None
+    read_only: bool
 
 
 class FilterOptions(BaseModel):

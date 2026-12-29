@@ -108,6 +108,12 @@
     --font-sans: "Archivo Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   }
 
+  /* Korean breaks between words, not inside them. */
+  html:lang(ko) body {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
   body {
     margin: 0;
     overflow-x: clip;
@@ -156,6 +162,12 @@
     letter-spacing: -0.024em;
     line-height: 1.06;
     text-wrap: balance;
+  }
+
+  /* Hangul, kana and Han characters fill the whole line height. */
+  :is(html:lang(ko), html:lang(ja), html:lang(zh)) .heading {
+    letter-spacing: -0.01em;
+    line-height: 1.2;
   }
 
   .subheading {
@@ -337,12 +349,17 @@
     padding-top: 16px;
   }
 
+  /* Room for the line with the session score. */
+  .play-grid[data-scored="true"] {
+    --score-line: 24px;
+  }
+
   .play-court {
-    max-height: max(240px, calc(100svh - 262px));
+    max-height: calc(max(240px, 100svh - 262px) - var(--score-line, 0px));
   }
 
   .play-court[data-revealed="true"] {
-    max-height: max(260px, calc(100svh - 412px));
+    max-height: calc(max(260px, 100svh - 412px) - var(--score-line, 0px));
   }
 }
 

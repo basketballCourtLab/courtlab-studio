@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import {
   ACTION_ORDER,
+  type HealthResponse,
   type ReviewRecord,
   type SceneDetail,
   type SimilarMatch,
   type SpacingMetrics,
+  type StatsSummaryResponse,
   type ViewMode,
 } from "../types/studio";
 import { ALL_DEFAULT_DEMO_QUESTIONS, useI18n } from "../lib/i18n";
@@ -19,6 +21,7 @@ import {
 } from "../lib/spacing";
 import { landscape } from "../lib/court";
 import { didText, quarterShort } from "../lib/playCopy";
+import { caveatText, contrastText, denominatorText, methodologyText } from "../lib/serverCopy";
 import { Attacker, CourtFloor, Defender } from "./Court";
 
 interface TelemetryPanelProps {
@@ -48,6 +51,10 @@ interface TelemetryPanelProps {
   onExportReviews: () => void;
   recentReviews: ReviewRecord[];
   onOpenReviewDrawer: () => void;
+  stats: StatsSummaryResponse | null;
+  health: HealthResponse | null;
+  /** The plays come from an imported file, not from the server's own data. */
+  imported: boolean;
 }
 
 /** Closer than this, a defender can touch the ball. */
@@ -96,6 +103,9 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
   onExportReviews,
   recentReviews,
   onOpenReviewDrawer,
+  stats,
+  health,
+  imported,
 }) => {
   const { t } = useI18n();
   const defaultQuestion = t("telemetry.defaultQuestion");
@@ -108,6 +118,9 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
     setQuestion((prev) => (ALL_DEFAULT_DEMO_QUESTIONS.has(prev) ? defaultQuestion : prev));
   }, [defaultQuestion]);
 
+  const readOnly = health?.read_only ?? false;
+  // The server's caveat is about its own data.
+  const caveat = imported ? null : caveatText(t, health);
   const hideOutcome = fanMode && !fanRevealed;
   const canCompare = compareEnabled && compareMetrics !== null && !(hideOutcome && compareMode === "actual");
   const reference = canCompare ? compareMetrics : mode !== "actual" && !hideOutcome ? actualMetrics : null;
@@ -269,7 +282,11 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
                   <span className="block text-[15px] font-[650] tabular-nums">
                     {quarterShort(t, m.scene.meta.period)} {formatGameClock(m.scene.meta.game_clock)}
                   </span>
-                  <span className="block">{m.action ? didText(t, m.action) : t("telemetry.moveNotRecorded")}</span>
+                  <span className="block">
+                    {/* The reason names this play's own move, so it stays out while the result is hidden. */}
+                    {(!hideOutcome && contrastText(t, m)) ||
+                      (m.action ? didText(t, m.action) : t("telemetry.moveNotRecorded"))}
+                  </span>
                   <span className="block text-muted tabular-nums">
                     {t("telemetry.alike", { pct: Math.round(m.similarity * 100) })}
                     {m.scene.meta.game_id ? `, ${t("telemetry.alikeGame", { id: m.scene.meta.game_id })}` : ""}
@@ -316,7 +333,7 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
         </div>
         <label className="block text-sm text-muted">
           {t("telemetry.question")}
-          <textarea rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} className="field mt-1 block resize-y" />
+          <textarea rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} disabled={readOnly} className="field mt-1 block resize-y disabled:opacity-60" />
         </label>
         <label className="block text-sm text-muted">
           {t("telemetry.note")}
@@ -325,12 +342,14 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={t("telemetry.notePlaceholder")}
-            className="field mt-1 block resize-y"
+            disabled={readOnly}
+            className="field mt-1 block resize-y disabled:opacity-60"
           />
         </label>
+        {readOnly && <p className="text-sm font-semibold text-pretty">{t("readOnly.notice")}</p>}
         <button
           type="button"
-          disabled={!scene || saving}
+          disabled={!scene || saving || readOnly}
           onClick={() => void handleSave()}
           className="btn btn-primary min-h-12 w-full"
         >
@@ -349,6 +368,19 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
           </button>
         )}
       </section>
+
+      {stats && (
+        <details className="border-t border-rule pt-2 text-sm text-pretty text-muted">
+          <summary className="min-h-11 cursor-pointer leading-[44px] font-semibold text-ink">
+            {t("telemetry.about")}
+          </summary>
+          <div className="space-y-2.5 pb-2 break-words">
+            <p>{denominatorText(t, stats)}</p>
+            {stats.methodology_note && <p>{methodologyText(t, stats.methodology_note)}</p>}
+            {caveat && <p>{caveat}</p>}
+          </div>
+        </details>
+      )}
     </aside>
   );
 };

@@ -622,9 +622,9 @@ export const CourtStage: React.FC<CourtStageProps> = ({
             aria-valuetext={sliderTimeText}
           />
           <div className="relative h-5 text-sm text-muted">
-            <span className="absolute left-0 max-sm:hidden short:hidden">{t("time.twoBefore")}</span>
+            <span className="absolute left-0 max-sm:hidden short:hidden lg:max-xl:hidden">{t("time.twoBefore")}</span>
             <span className="absolute left-[66.67%] -translate-x-1/2 whitespace-nowrap">{t("time.call")}</span>
-            <span className="absolute right-0 max-sm:hidden short:hidden">{t("time.oneAfter")}</span>
+            <span className="absolute right-0 max-sm:hidden short:hidden lg:max-xl:hidden">{t("time.oneAfter")}</span>
           </div>
         </div>
         <span className="min-w-[88px] flex-none text-right font-semibold whitespace-nowrap tabular-nums max-lg:order-first max-lg:min-w-20 max-lg:text-sm">

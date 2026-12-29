@@ -4,6 +4,8 @@ WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . ./
+# Public address of the site, for absolute link-preview image URLs
+ARG COURTLAB_PUBLIC_URL=
 RUN npm run build
 
 FROM nginx:1.27-alpine

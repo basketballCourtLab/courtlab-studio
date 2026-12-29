@@ -16,6 +16,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
+from .config import Settings
 from .schemas import (
     ACTIONS,
     Action,
@@ -42,6 +43,10 @@ MIN_OBSERVED_PER_SIDE = 3
 
 
 class NotFoundError(LookupError):
+    pass
+
+
+class LimitReachedError(RuntimeError):
     pass
 
 
@@ -203,7 +208,13 @@ def _resolve_data_file() -> Path:
 
 
 class Store:
-    def __init__(self, data_file: Path | None = None, reviews_file: Path | None = None) -> None:
+    def __init__(
+        self,
+        data_file: Path | None = None,
+        reviews_file: Path | None = None,
+        settings: Settings | None = None,
+    ) -> None:
+        self.settings = settings or Settings.from_env()
         self.data_file = data_file or _resolve_data_file()
         self.reviews_file = reviews_file or Path(
             os.environ.get("COURTLAB_REVIEWS_FILE", DATA_DIR / "reviews_store.json")
@@ -389,7 +400,7 @@ class Store:
             )
         return {"total": len(points), "unlocated_count": len(scenes) - len(points), "points": points}
 
-    # Jobs (in memory, dropped after JOB_TTL)
+    # Jobs (in memory, dropped after JOB_TTL or when newer uploads need the room)
 
     def _purge_expired_jobs(self) -> None:
         now = datetime.now(UTC)
@@ -419,6 +430,8 @@ class Store:
         )
         with self._lock:
             self._purge_expired_jobs()
+            while len(self._jobs) >= self.settings.max_jobs:
+                del self._jobs[next(iter(self._jobs))]  # dicts keep insertion order: oldest first
             self._jobs[job.job_id] = (job, scenes)
         return job
 
@@ -463,6 +476,11 @@ class Store:
             **request.model_dump(), id=f"rev_{uuid.uuid4().hex[:12]}", created_at=datetime.now(UTC)
         )
         with self._lock:
+            if len(self._reviews) >= self.settings.max_reviews:
+                raise LimitReachedError(
+                    f"This server already stores {len(self._reviews)} notes, which is its limit. "
+                    "Delete a note before saving a new one."
+                )
             self._commit_reviews({**self._reviews, review.id: review})
         return review
 

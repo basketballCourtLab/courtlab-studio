@@ -23,6 +23,7 @@ def health(store: StoreDep):
         "review_count": len(store.list_reviews()),
         "benchmark": info.get("benchmark") or {},
         "caveat": info.get("caveat"),
+        "read_only": store.settings.read_only,
     }
 
 

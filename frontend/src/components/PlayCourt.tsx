@@ -5,7 +5,7 @@ import {
   COURT_W,
   LINE_COLOR,
   ballSlot,
-  deepestPoint,
+  courtDepth,
   futurePath,
   moveLine,
   polyline,
@@ -17,11 +17,6 @@ import { Attacker, CourtFloor, Defender } from "./Court";
 
 const HALF = COURT_L / 2;
 const APRON = 50;
-
-/** Half a court, or more when somebody stands beyond the half-court line. */
-function courtDepth(scene: SceneDetail): number {
-  return Math.min(COURT_L, Math.max(HALF, Math.ceil(deepestPoint(scene)) + 70));
-}
 
 interface PlayCourtProps {
   scene: SceneDetail | null;

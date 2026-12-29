@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, Copy, ImageDown, X } from "lucide-react";
 import { api } from "./api/client";
 import { passReceiver } from "./lib/court";
 import { useI18n } from "./lib/i18n";
 import { aftermath, didText, quarterShort, saidText, situation } from "./lib/playCopy";
+import { useSessionScore, type SessionScore } from "./lib/session";
+import { saveCard } from "./lib/shareCard";
 import {
   ANCHOR_TIMELINE_IDX,
   TOTAL_TIMELINE_STEPS,
@@ -21,6 +24,7 @@ import {
 import { ActionGlyph, Logo } from "./components/Court";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { PlayCourt } from "./components/PlayCourt";
+import { ScoreBadge } from "./components/ScoreBadge";
 
 const FRAME_MS = 200; // tracking runs at 5 frames a second
 const LAST_IDX = TOTAL_TIMELINE_STEPS - 1;
@@ -83,13 +87,46 @@ const ViewRow: React.FC<{ view: ViewMode; score?: number; on: boolean; onPick: (
   );
 };
 
-const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onNext }) => {
+/** Label on wide screens, icon on phones, where three labels would need a second row. */
+const ShareButton: React.FC<{
+  label: string;
+  icon: React.ReactNode;
+  state: "idle" | "busy" | "done" | "failed";
+  onClick: () => void;
+}> = ({ label, icon, state, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={state === "busy"}
+    title={label}
+    className="btn min-h-12 flex-[1_1_140px] border-muted font-semibold compact:w-12 compact:flex-none compact:px-0"
+  >
+    <span className="hidden compact:block" aria-hidden="true">
+      {state === "done" ? <Check size={20} /> : state === "failed" ? <X size={20} className="text-danger" /> : icon}
+    </span>
+    <span aria-live="polite" className="compact:sr-only">
+      {label}
+    </span>
+  </button>
+);
+
+interface PlayProps {
+  scene: SceneDetail;
+  score: SessionScore;
+  /** Where the data comes from, printed on the saved card. */
+  source: string;
+  onCall: (playId: string, right: boolean) => void;
+  onNext: () => void;
+}
+
+const Play: React.FC<PlayProps> = ({ scene, score, source, onCall, onNext }) => {
   const { t } = useI18n();
   const action = scene.action as ActionKey;
   const [guess, setGuess] = useState<ActionKey | null>(null);
   const [view, setView] = useState<ViewMode>("actual");
   const [timelineIdx, setTimelineIdx] = useState(ANCHOR_TIMELINE_IDX);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [copyState, setCopyState] = useState<"idle" | "done" | "failed">("idle");
+  const [cardState, setCardState] = useState<"idle" | "busy" | "done" | "failed">("idle");
   const timer = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const court = useRef<HTMLDivElement>(null);
@@ -119,6 +156,7 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
 
   const call = (picked: ActionKey) => {
     setGuess(picked);
+    onCall(scene.id, picked === action);
     show("actual");
   };
 
@@ -140,18 +178,38 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
     ].join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      setCopyState("copied");
+      setCopyState("done");
     } catch {
       setCopyState("failed");
     }
   };
 
   const copyLabel =
-    copyState === "copied"
+    copyState === "done"
       ? t("play.copied")
       : copyState === "failed"
         ? t("play.copyFailed")
         : t("play.copyMyCall");
+
+  const save = async () => {
+    if (!guess) return;
+    setCardState("busy");
+    try {
+      setCardState((await saveCard(t, scene, guess, source)) ? "done" : "idle");
+    } catch {
+      setCardState("failed");
+    }
+  };
+
+  const cardLabel = t(
+    cardState === "busy"
+      ? "play.savingCard"
+      : cardState === "done"
+        ? "play.cardSaved"
+        : cardState === "failed"
+          ? "play.cardFailed"
+          : "play.saveCard"
+  );
 
   const shotClock = scene.meta.shot_clock;
   const lineNote =
@@ -162,8 +220,9 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
         : null;
 
   return (
-    <main className="play-grid">
+    <main className="play-grid" data-scored={score.total > 0}>
       <div style={{ gridArea: "ask" }}>
+        <ScoreBadge score={score} className="mb-1 hidden stack:flex" />
         <h1
           ref={heading}
           tabIndex={-1}
@@ -251,16 +310,11 @@ const Play: React.FC<{ scene: SceneDetail; onNext: () => void }> = ({ scene, onN
               {lineNote && ` ${lineNote}`}
             </p>
             <div className="mt-6 flex flex-wrap gap-2.5 compact:mt-3">
-              <button type="button" onClick={onNext} className="btn btn-primary min-h-12 flex-[1_1_140px]">
+              <button type="button" onClick={onNext} className="btn btn-primary min-h-12 flex-[1_1_100%] compact:flex-[1_1_140px]">
                 {t("play.nextPlay")}
               </button>
-              <button
-                type="button"
-                onClick={() => void copy()}
-                className="btn min-h-12 flex-[1_1_140px] border-muted font-semibold"
-              >
-                <span aria-live="polite">{copyLabel}</span>
-              </button>
+              <ShareButton label={cardLabel} icon={<ImageDown size={20} />} state={cardState} onClick={() => void save()} />
+              <ShareButton label={copyLabel} icon={<Copy size={20} />} state={copyState} onClick={() => void copy()} />
             </div>
           </>
         )}
@@ -280,6 +334,7 @@ export const PlayPage: React.FC = () => {
   const [others, setOthers] = useState<SceneDetail[]>([]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const { score, record } = useSessionScore();
 
   useEffect(() => {
     document.title = t("title.play");
@@ -344,6 +399,7 @@ export const PlayPage: React.FC = () => {
   }, []);
 
   const synthetic = health?.is_synthetic ?? false;
+  const dataSource = synthetic ? t("play.footerSample") : t("play.footerReal");
   const games = new Set(plays.map((s) => s.meta.game_id).filter(Boolean)).size;
   const error = health?.benchmark?.top_ade_m;
   const navLink = "whitespace-nowrap leading-[44px] hover:text-muted";
@@ -359,12 +415,13 @@ export const PlayPage: React.FC = () => {
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="border-b border-rule bg-surface">
-        <header className={`${wrap} flex min-h-14 flex-wrap items-center justify-between gap-x-4 sm:min-h-16 sm:gap-x-6 short:min-h-12`}>
+        <header className={`${wrap} flex min-h-14 flex-wrap items-center justify-between gap-x-2 sm:min-h-16 sm:gap-x-6 short:min-h-12 short:gap-x-4`}>
           <a href="/" className="flex min-h-11 items-center" aria-label={t("nav.logoAria")}>
             <Logo />
           </a>
-          <nav aria-label={t("nav.main")} className="flex items-center gap-6 font-[550] max-sm:gap-3 max-sm:text-[14px]">
-            <a href="#more" className={`${navLink} max-sm:hidden`}>
+          <ScoreBadge score={score} className="mr-auto hidden short:flex min-[861px]:flex" />
+          <nav aria-label={t("nav.main")} className="flex items-center gap-6 font-[550] max-sm:gap-2.5 max-sm:text-[13px] short:gap-4">
+            <a href="#more" className={`${navLink} max-sm:hidden short:hidden`}>
               {t("nav.plays")}
             </a>
             <a href="#method" className={navLink}>
@@ -388,7 +445,14 @@ export const PlayPage: React.FC = () => {
             </button>
           </main>
         ) : scene ? (
-          <Play key={scene.id} scene={scene} onNext={() => nextIds[0] && open(nextIds[0])} />
+          <Play
+            key={scene.id}
+            scene={scene}
+            score={score}
+            source={dataSource}
+            onCall={record}
+            onNext={() => nextIds[0] && open(nextIds[0])}
+          />
         ) : (
           <main className="play-grid" aria-busy="true">
             <div style={{ gridArea: "ask" }}>
@@ -501,7 +565,7 @@ export const PlayPage: React.FC = () => {
       <footer className="bg-court-run pb-[env(safe-area-inset-bottom)] text-chalk">
         <div className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6 text-sm`}>
           <Logo size={20} onCourt />
-          <span>{synthetic ? t("play.footerSample") : t("play.footerReal")}</span>
+          <span>{dataSource}</span>
         </div>
       </footer>
     </div>

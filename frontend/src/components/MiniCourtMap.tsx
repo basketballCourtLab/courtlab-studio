@@ -78,7 +78,7 @@ export const MiniCourtMap: React.FC<MiniCourtMapProps> = ({ points, selectedScen
           );
         })}
       </svg>
-      <div className="mt-1.5 flex h-5 items-center justify-between gap-3 text-[13px] text-muted tabular-nums">
+      <div className="mt-1.5 flex min-h-5 items-center justify-between gap-3 text-[13px] text-muted tabular-nums">
         {hovered ? (
           <>
             <span className="truncate">
@@ -89,7 +89,7 @@ export const MiniCourtMap: React.FC<MiniCourtMapProps> = ({ points, selectedScen
             <span className="flex-none">{t("minimap.open", { meters: formatMeters(hovered.max_openness_m, 1) })}</span>
           </>
         ) : fanMode ? (
-          <span className="truncate">{t("minimap.hiddenHint")}</span>
+          <span className="text-pretty">{t("minimap.hiddenHint")}</span>
         ) : (
           (["pass", "drive", "shot"] as const).map((a) => (
             <span key={a} className="inline-flex items-center gap-1.5">

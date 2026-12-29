@@ -32,6 +32,11 @@ export const StatusBar: React.FC<StatusBarProps> = ({ health, stats, latency, ac
     <footer className="flex min-h-8 shrink-0 flex-wrap items-center justify-between gap-x-5 border-t border-rule bg-surface px-5 py-1 text-[13px] text-muted tabular-nums max-lg:min-h-7 max-lg:px-4 max-lg:py-0.5 max-lg:text-xs short:hidden short:has-[[role=alert]]:flex">
       <div className="flex min-w-0 flex-wrap items-center gap-x-5 max-lg:w-full max-lg:justify-between max-lg:gap-x-3">
         <span className="max-lg:min-w-0 max-lg:flex-1 max-lg:truncate">{source}</span>
+        {health?.read_only && (
+          <span className="font-semibold whitespace-nowrap text-ink" title={t("readOnly.notice")}>
+            {t("readOnly.badge")}
+          </span>
+        )}
         <span>{t("status.playsCount", { count: stats?.total_scenes ?? health?.scene_count ?? "–" })}</span>
         <span className={missingRate !== null && missingRate > 0.08 ? "font-semibold text-warn" : ""}>
           {t("status.notSeen", { pct: formatPct(missingRate, 1) })}

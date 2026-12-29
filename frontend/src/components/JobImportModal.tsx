@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { api } from "../api/client";
 import { useI18n } from "../lib/i18n";
+import { errorText } from "../lib/serverCopy";
 import type { JobRecord, JobSourceType } from "../types/studio";
 
 interface JobImportModalProps {
@@ -97,7 +98,7 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
         onJobLoaded(created);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("import.errFailed"));
+      setError(errorText(t, e, "import.errFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -201,7 +202,7 @@ export const JobImportModal: React.FC<JobImportModalProps> = ({
           />
 
           {error && (
-            <p role="alert" className="font-semibold text-danger">
+            <p role="alert" className="font-semibold break-words text-danger">
               {error}
             </p>
           )}

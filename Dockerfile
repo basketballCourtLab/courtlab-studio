@@ -4,6 +4,8 @@ WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+# Public address of the site, for absolute link-preview image URLs
+ARG COURTLAB_PUBLIC_URL=
 RUN npm run build
 
 FROM python:3.13-slim AS runtime

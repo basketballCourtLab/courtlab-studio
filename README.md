@@ -36,7 +36,7 @@ basketballCourtLab/
 | 영역 | 기술 스택 | 비고 |
 |---|---|---|
 | **Backend (`backend/`)** | **Python 3.13**, **FastAPI**, **Uvicorn**, **Pydantic v2**, `pytest` + `httpx` | 웹 런타임에 PyTorch/GPU 의존성 없음 (추론 완료된 `CONTRACT v1` 번들 서빙, 응답 <5ms) |
-| **Frontend (`frontend/`)** | **React 19**, **TypeScript 5.8**, **Vite 6**, **Tailwind CSS v4**, **Lucide React**, **Pure SVG 28×15m FIBA 코트** | 경량 SPA 번들(`~96 KB` gzip), 영어 UI, 라이트/다크 테마, 작전판 O/X 표기, 단축키(`Space/←/→/1-4/F`) |
+| **Frontend (`frontend/`)** | **React 19**, **TypeScript 5.8**, **Vite 6**, **Tailwind CSS v4**, **Lucide React**, **Pure SVG 28×15m FIBA 코트** | 경량 SPA(페이지당 JS `~105–125 KB` gzip), 5개 언어 UI(`en` 기본·`ko`·`es`·`ja`·`zh`), 모바일 반응형, 라이트/다크 테마, 작전판 O/X 표기, 단축키(`Space/←/→/1-4/F`) |
 | **AI 연동 (`contracts/`)** | **`WM-03 B_rel512`** (`13.57M`, CV ADE `0.3296m`, 주체 예측 `58.4%`) | `courtlab-ai`에서 GPU 추출 → `sync_from_courtlab_ai.py` 검증 → `data/manifest.json` 기록 |
 | **배포 / 개발환경** | **Docker** (단일/분리 Dockerfile + `docker-compose.yml`), **GitHub Codespaces** (`.devcontainer`), **GitHub Actions CI** | Render / Fly.io / Cloud Run / Railway에 루트 `Dockerfile`로 바로 배포 가능 |
 
@@ -60,8 +60,13 @@ npm ci && npm run dev
 
 | 경로 | 화면 |
 |---|---|
-| `/` | 플레이 페이지: 장면을 보고 pass·drive·shoot를 고른 뒤 실제 결과와 모델 경로를 비교 (`/?play=<scene id>`로 특정 장면 열기) |
+| `/` | 플레이 페이지: 장면을 보고 pass·drive·shoot를 고른 뒤 실제 결과와 모델 경로를 비교 (`/?play=<scene id>`로 특정 장면 열기). 세션 정답 수·연속 정답, 결과 복사, PNG 카드 저장 |
 | `/studio` | 분석용 스튜디오: 필터, A/B 비교, 레이어, 메모, JSON 가져오기 |
+
+- **모바일:** 플레이 페이지는 세로 화면에서 질문·코트·선택지를 한 열로, 가로 화면에서 코트를 오른쪽에 배치합니다. 스튜디오는 1024px 미만에서 하단(가로 화면은 왼쪽) 탭(`StudioTabs`)으로 플레이·코트·수치 패널을 하나씩 보여 줍니다.
+- **언어:** 기본은 영어이며, 고른 언어는 브라우저(`localStorage`)에 저장됩니다. 번역은 `frontend/src/lib/locales/`에 있고, 백엔드·데이터의 고정 문구는 `frontend/src/lib/serverCopy.ts`가 번역합니다. 모르는 문구는 원문 그대로 표시합니다.
+- **세션 기록:** 정답 수·연속 정답·최고 연속은 브라우저 탭(`sessionStorage`)에만 저장되며, 같은 플레이는 첫 선택만 집계합니다.
+- **PNG 카드:** 선택 후 `Save card`로 코트·내 선택·실제 결과·모델 1순위를 담은 1080×1350 이미지를 만듭니다. 터치 기기에서는 공유 시트를, 그 외에는 다운로드를 사용합니다.
 
 ### Docker Compose (백엔드·프론트엔드 컨테이너 분리)
 
@@ -74,6 +79,28 @@ docker compose up --build
 ```bash
 docker build -t courtlab-studio .
 docker run -p 8000:8000 courtlab-studio
+```
+
+### 공개 배포 준비
+
+API에는 로그인이 없습니다. 누구나 접속하는 서버라면 **`COURTLAB_READ_ONLY=1`을 권장**합니다. 쓰기를 열어 두면 방문자가 서로의 메모와 가져온 파일을 보거나 지울 수 있습니다.
+
+| 환경 변수 | 기본값 | 동작 |
+|---|---|---|
+| `COURTLAB_READ_ONLY` | `false` | `1`/`true`이면 모든 쓰기 요청을 `403`으로 거부. `GET /api/health`의 `read_only`로 UI가 메모·가져오기를 비활성화 |
+| `COURTLAB_MAX_UPLOAD_BYTES` | `15728640` (15 MB) | `POST /api/jobs` 본문 상한. 초과하면 파싱 전에 `413` (그 외 쓰기 요청은 256 KB 고정) |
+| `COURTLAB_MAX_JOBS` | `20` | 메모리에 두는 가져오기 수. 가득 차면 가장 오래된 것부터 제거 |
+| `COURTLAB_MAX_REVIEWS` | `200` | 저장 메모 수. 가득 차면 새 메모를 `429`로 거부 (기존 메모는 유지) |
+| `COURTLAB_ALLOWED_ORIGINS` | 없음 | API를 호출할 다른 출처, 쉼표로 구분 (예: `https://play.example.com`). `localhost`/`127.0.0.1`은 항상 허용 |
+
+- 잘못된 값이면 서버가 시작되지 않습니다.
+- 가져온 파일은 JSON 크기보다 메모리를 훨씬 많이 차지합니다. 메모리가 작은 서버에서는 업로드 크기와 가져오기 수를 함께 낮추세요.
+- `COURTLAB_MAX_UPLOAD_BYTES`를 16 MB보다 크게 잡으면 `frontend/nginx.conf`의 `client_max_body_size`도 올려야 합니다.
+- 링크 미리보기 이미지(`og.png`)는 절대 주소가 필요하므로 빌드할 때 사이트 주소를 넘깁니다.
+
+```bash
+docker build --build-arg COURTLAB_PUBLIC_URL=https://play.example.com -t courtlab-studio .
+docker run -p 8000:8000 -e COURTLAB_READ_ONLY=1 courtlab-studio
 ```
 
 ### GitHub Codespaces

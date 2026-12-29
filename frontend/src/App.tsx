@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, subscribeLatency, type LatencySnapshot } from "./api/client";
 import { useI18n } from "./lib/i18n";
+import { errorText } from "./lib/serverCopy";
 import {
   ANCHOR_TIMELINE_IDX,
   TOTAL_TIMELINE_STEPS,
@@ -131,8 +132,7 @@ export const App: React.FC = () => {
       api.getFilters().then(setFiltersMeta),
       api.listReviews().then((list) => setReviews(Array.isArray(list) ? list : [])),
     ]).catch((err) => {
-      const msg = err instanceof Error ? err.message : t("error.noAnswer");
-      setErrorMsg(t("error.studioLoad", { msg }));
+      setErrorMsg(t("error.studioLoad", { msg: errorText(t, err, "error.noAnswer") }));
     });
   }, [t]);
 
@@ -168,7 +168,7 @@ export const App: React.FC = () => {
       })
       .catch((err) => {
         if (seq !== listReqSeq.current) return;
-        setErrorMsg(err instanceof Error ? err.message : t("error.listLoad"));
+        setErrorMsg(errorText(t, err, "error.listLoad"));
       })
       .finally(() => {
         if (seq === listReqSeq.current) setListLoading(false);
@@ -199,7 +199,7 @@ export const App: React.FC = () => {
       })
       .catch((err) => {
         if (dSeq !== detailReqSeq.current) return;
-        setErrorMsg(err instanceof Error ? err.message : t("error.playLoad"));
+        setErrorMsg(errorText(t, err, "error.playLoad"));
       })
       .finally(() => {
         if (dSeq === detailReqSeq.current) setDetailLoading(false);
@@ -340,6 +340,7 @@ export const App: React.FC = () => {
     );
   }, [sceneDetail, compareMode, timelineIdx]);
 
+  const readOnly = health?.read_only ?? false;
   const currentFutureStep = timelineIdxToFutureStep(timelineIdx);
 
   const handleToggleLayer = (key: keyof LayerToggles) => {
@@ -433,7 +434,7 @@ export const App: React.FC = () => {
       setReviews((prev) => [saved, ...prev]);
       showToast(t("toast.noteSaved"));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t("toast.noteSaveFailed"), "err");
+      showToast(errorText(t, err, "toast.noteSaveFailed"), "err");
     }
   };
 
@@ -443,7 +444,7 @@ export const App: React.FC = () => {
       setReviews((prev) => prev.filter((r) => r.id !== reviewId));
       showToast(t("toast.noteDeleted"));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t("toast.noteDeleteFailed"), "err");
+      showToast(errorText(t, err, "toast.noteDeleteFailed"), "err");
     }
   };
 
@@ -451,9 +452,7 @@ export const App: React.FC = () => {
     api
       .downloadReviewsExport()
       .then(() => showToast(t("toast.exporting")))
-      .catch((err) =>
-        showToast(err instanceof Error ? err.message : t("toast.exportFailed"), "err")
-      );
+      .catch((err) => showToast(errorText(t, err, "toast.exportFailed"), "err"));
   };
 
   return (
@@ -470,6 +469,7 @@ export const App: React.FC = () => {
         }}
         fanMode={fanMode}
         onToggleFanMode={handleToggleFanMode}
+        readOnly={readOnly}
         onOpenImport={() => setImportOpen(true)}
         reviewCount={reviews.length}
         onOpenReviews={() => setReviewDrawerOpen(true)}
@@ -561,6 +561,9 @@ export const App: React.FC = () => {
           onExportReviews={handleExportReviews}
           recentReviews={reviews}
           onOpenReviewDrawer={() => setReviewDrawerOpen(true)}
+          stats={stats}
+          health={health}
+          imported={Boolean(filters.job_id)}
         />
       </div>
 
@@ -584,6 +587,7 @@ export const App: React.FC = () => {
       <ReviewDrawer
         open={reviewDrawerOpen}
         reviews={reviews}
+        readOnly={readOnly}
         onClose={() => setReviewDrawerOpen(false)}
         onJumpToScene={openScene}
         onDeleteReview={handleDeleteReview}
