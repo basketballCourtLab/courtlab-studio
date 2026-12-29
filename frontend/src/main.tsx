@@ -3,9 +3,10 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { initTheme } from "./lib/theme";
 import { I18nProvider } from "./lib/i18n";
+import { isStudioPath } from "./lib/paths";
 
 // Two pages, so the path is enough: no router.
-const isStudio = window.location.pathname.replace(/\/+$/, "") === "/studio";
+const isStudio = isStudioPath();
 const Page = isStudio
   ? lazy(() => import("./App"))
   : lazy(() => import("./PlayPage").then((m) => ({ default: m.PlayPage })));

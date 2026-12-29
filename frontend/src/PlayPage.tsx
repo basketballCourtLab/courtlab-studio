@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Check, Copy, ImageDown, X } from "lucide-react";
 import { api } from "./api/client";
 import { passReceiver } from "./lib/court";
+import { appPath } from "./lib/paths";
 import { useI18n } from "./lib/i18n";
 import { aftermath, didText, quarterShort, saidText, situation } from "./lib/playCopy";
 import { useSessionScore, type SessionScore } from "./lib/session";
@@ -56,7 +57,7 @@ function loadDetail(id: string): Promise<SceneDetail> {
 }
 
 const playInUrl = () => new URLSearchParams(window.location.search).get("play");
-const playUrl = (id: string) => `/?play=${encodeURIComponent(id)}`;
+const playUrl = (id: string) => appPath(`?play=${encodeURIComponent(id)}`);
 
 // --- One play -----------------------------------------------------------------
 
@@ -416,7 +417,7 @@ export const PlayPage: React.FC = () => {
     <div className="flex min-h-dvh flex-col">
       <div className="border-b border-rule bg-surface">
         <header className={`${wrap} flex min-h-14 flex-wrap items-center justify-between gap-x-2 sm:min-h-16 sm:gap-x-6 short:min-h-12 short:gap-x-4`}>
-          <a href="/" className="flex min-h-11 items-center" aria-label={t("nav.logoAria")}>
+          <a href={appPath("")} className="flex min-h-11 items-center" aria-label={t("nav.logoAria")}>
             <Logo />
           </a>
           <ScoreBadge score={score} className="mr-auto hidden short:flex min-[861px]:flex" />
@@ -427,7 +428,7 @@ export const PlayPage: React.FC = () => {
             <a href="#method" className={navLink}>
               {t("nav.howItWorks")}
             </a>
-            <a href="/studio" className={navLink}>
+            <a href={appPath("studio")} className={navLink}>
               {t("nav.studio")}
             </a>
             <LanguageSwitcher variant="header" />

@@ -13,6 +13,10 @@ import type {
   StatsSummaryResponse,
 } from "../types/studio";
 import { normalizeScene } from "../lib/court";
+import { createStaticApi } from "./staticStore";
+
+const STATIC_MODE = import.meta.env.VITE_STATIC_MODE === "1";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
 
 export class ApiError extends Error {
   constructor(
@@ -131,26 +135,26 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-export const api = {
-  getHealth: () => requestJson<HealthResponse>("/api/health"),
+const httpApi = {
+  getHealth: () => requestJson<HealthResponse>(`${API_BASE}/api/health`),
 
   getFilters: (jobId?: string) => {
     const qs = jobId ? `?job_id=${encodeURIComponent(jobId)}` : "";
-    return requestJson<FiltersResponse>(`/api/filters${qs}`);
+    return requestJson<FiltersResponse>(`${API_BASE}/api/filters${qs}`);
   },
 
   getScenes: (params: SceneFilterParams = {}) =>
-    requestJson<SceneListResponse>(`/api/scenes${buildFilterQuery({ limit: 250, ...params })}`),
+    requestJson<SceneListResponse>(`${API_BASE}/api/scenes${buildFilterQuery({ limit: 250, ...params })}`),
 
   getSceneDetail: (sceneId: string, jobId?: string) => {
     const qs = jobId ? `?job_id=${encodeURIComponent(jobId)}` : "";
-    return requestJson<SceneDetail>(`/api/scenes/${encodeSceneIdPath(sceneId)}${qs}`).then(normalizeScene);
+    return requestJson<SceneDetail>(`${API_BASE}/api/scenes/${encodeSceneIdPath(sceneId)}${qs}`).then(normalizeScene);
   },
 
   getSimilarScenes: (sceneId: string, topK = 3, preferContrast = true, jobId?: string) => {
     const jobPart = jobId ? `&job_id=${encodeURIComponent(jobId)}` : "";
     return requestJson<SimilarResponse>(
-      `/api/scenes/${encodeSceneIdPath(sceneId)}/similar?top_k=${topK}&prefer_contrast=${preferContrast}${jobPart}`
+      `${API_BASE}/api/scenes/${encodeSceneIdPath(sceneId)}/similar?top_k=${topK}&prefer_contrast=${preferContrast}${jobPart}`
     ).then((res) => ({
       ...res,
       matches: res.matches.map((m) => ({ ...m, scene: normalizeScene(m.scene) })),
@@ -158,38 +162,38 @@ export const api = {
   },
 
   getStatsSummary: (params: SceneFilterParams = {}) =>
-    requestJson<StatsSummaryResponse>(`/api/stats/summary${buildFilterQuery(params)}`),
+    requestJson<StatsSummaryResponse>(`${API_BASE}/api/stats/summary${buildFilterQuery(params)}`),
 
   getSpatialEvents: (params: SceneFilterParams = {}) =>
-    requestJson<SpatialEventsResponse>(`/api/stats/events${buildFilterQuery(params)}`),
+    requestJson<SpatialEventsResponse>(`${API_BASE}/api/stats/events${buildFilterQuery(params)}`),
 
-  listJobs: () => requestJson<JobRecord[]>("/api/jobs"),
+  listJobs: () => requestJson<JobRecord[]>(`${API_BASE}/api/jobs`),
 
   getJob: (jobId: string) =>
-    requestJson<JobRecord>(`/api/jobs/${encodeURIComponent(jobId)}`),
+    requestJson<JobRecord>(`${API_BASE}/api/jobs/${encodeURIComponent(jobId)}`),
 
   createJob: (body: JobCreatePayload) =>
-    requestJson<JobRecord>("/api/jobs", {
+    requestJson<JobRecord>(`${API_BASE}/api/jobs`, {
       method: "POST",
       body: JSON.stringify(body),
     }),
 
-  listReviews: () => requestJson<ReviewRecord[]>("/api/reviews"),
+  listReviews: () => requestJson<ReviewRecord[]>(`${API_BASE}/api/reviews`),
 
   createReview: (body: ReviewCreatePayload) =>
-    requestJson<ReviewRecord>("/api/reviews", {
+    requestJson<ReviewRecord>(`${API_BASE}/api/reviews`, {
       method: "POST",
       body: JSON.stringify(body),
     }),
 
   deleteReview: (reviewId: string) =>
-    requestJson<void>(`/api/reviews/${encodeURIComponent(reviewId)}`, {
+    requestJson<void>(`${API_BASE}/api/reviews/${encodeURIComponent(reviewId)}`, {
       method: "DELETE",
     }),
 
   async downloadReviewsExport(): Promise<void> {
     const t0 = performance.now();
-    const res = await fetch("/api/reviews/export");
+    const res = await fetch(`${API_BASE}/api/reviews/export`);
     const clientMs = performance.now() - t0;
     const serverHeader = res.headers.get("X-Process-Time-Ms");
     const serverMs = serverHeader ? Number.parseFloat(serverHeader) : null;
@@ -206,3 +210,5 @@ export const api = {
     URL.revokeObjectURL(url);
   },
 };
+
+export const api = STATIC_MODE ? createStaticApi(recordLatency) : httpApi;

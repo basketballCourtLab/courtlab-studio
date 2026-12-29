@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Ellipsis, Moon, NotebookPen, Pause, Play, RotateCcw, Sun } from "lucide-react";
 import type { HealthResponse } from "../types/studio";
 import { useI18n } from "../lib/i18n";
+import { appPath } from "../lib/paths";
 import { currentTheme, setTheme } from "../lib/theme";
 import { Logo } from "./Court";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -64,7 +65,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="fixed inset-0 -z-10 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden="true" />
       )}
       <div className="flex min-w-0 items-center gap-5 max-lg:gap-3">
-        <a href="/" className="flex min-h-11 items-center" aria-label={t("studio.logoAria")}>
+        <a href={appPath("")} className="flex min-h-11 items-center" aria-label={t("studio.logoAria")}>
           <Logo size={22} />
         </a>
         <span className={`font-medium text-muted whitespace-nowrap ${demoRunning ? "max-lg:hidden" : ""}`}>
