@@ -3,6 +3,8 @@
 5v5 농구 공격권 전술 탐색 및 행동 조건부(`pass` · `drive` · `shot`) 1초 전개 비교 웹 서비스·배포 저장소입니다.  
 AI 학습·평가 전담 저장소 [`basketballCourtLab/courtlab-ai`](https://github.com/basketballCourtLab/courtlab-ai)와 `CONTRACT v1` 스키마 경계로 분리·연동됩니다.
 
+- **Live Demo (GitHub Pages):** [Play Page](https://basketballcourtlab.github.io/courtlab-studio/) · [Possession Studio](https://basketballcourtlab.github.io/courtlab-studio/studio)
+
 ---
 
 ## 1. 조직 저장소 & 워크스페이스 구조
@@ -25,6 +27,7 @@ basketballCourtLab/
     │   └── sync_from_courtlab_ai.py     # CONTRACT v1 검증 + data/manifest.json 갱신 (CI 연동)
     ├── .devcontainer/devcontainer.json  # GitHub Codespaces 원클릭 개발 환경 (Python 3.13 + Node 22)
     ├── .github/workflows/ci.yml         # 데이터 계약 검증 + 백엔드 테스트 + 프론트 빌드 CI
+    ├── .github/workflows/pages.yml      # GitHub Pages 정적 빌드·자동 배포 워크플로우
     ├── Dockerfile                       # 단일 컨테이너 풀스택 프로덕션 배포용
     └── docker-compose.yml               # 백엔드(:8000) / 프론트엔드(:5173) 분리 컨테이너 구성
 ```
@@ -102,6 +105,13 @@ API에는 로그인이 없습니다. 누구나 접속하는 서버라면 **`COUR
 docker build --build-arg COURTLAB_PUBLIC_URL=https://play.example.com -t courtlab-studio .
 docker run -p 8000:8000 -e COURTLAB_READ_ONLY=1 courtlab-studio
 ```
+
+### GitHub Pages 정적 배포 (서버리스 데모)
+
+`main` 브랜치에 푸시하면 [`.github/workflows/pages.yml`](.github/workflows/pages.yml)이 `VITE_STATIC_MODE=1`과 `VITE_BASE_PATH=/courtlab-studio/`로 프론트엔드를 빌드하고 `data/acb_b_rel512_scenes.json`을 정적 번들로 함께 올려 자동 배포합니다.
+
+- **배포 URL:** `https://basketballcourtlab.github.io/courtlab-studio/` (스튜디오: `/studio`)
+- 정적 모드에서는 백엔드 없이 브라우저에서 필터·공간 지표·유사 사례를 계산하며, 메모는 각 브라우저의 `localStorage`, JSON 가져오기는 메모리에서 동작합니다.
 
 ### GitHub Codespaces
 
