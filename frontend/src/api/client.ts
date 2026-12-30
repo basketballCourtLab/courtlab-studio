@@ -1,214 +1,155 @@
 import type {
-  FiltersResponse,
-  HealthResponse,
-  JobCreatePayload,
-  JobRecord,
-  ReviewCreatePayload,
-  ReviewRecord,
-  SceneDetail,
-  SceneFilterParams,
-  SceneListResponse,
-  SimilarResponse,
-  SpatialEventsResponse,
-  StatsSummaryResponse,
-} from "../types/studio";
-import { normalizeScene } from "../lib/court";
-import { createStaticApi } from "./staticStore";
+  DemoListResponse,
+  DemoSummary,
+  ErrorResponse,
+  Job,
+  JobListResponse,
+  LoginInput,
+  Note,
+  NoteInput,
+  NoteListResponse,
+  Result,
+  User,
+} from "../types/api";
 
-const STATIC_MODE = import.meta.env.VITE_STATIC_MODE === "1";
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+const API_PREFIX = "/api";
 
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string
-  ) {
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string, message: string) {
     super(message);
+    this.name = "ApiClientError";
+    this.status = status;
+    this.code = code;
   }
 }
 
-export interface LatencySnapshot {
-  p95Ms: number | null;
-  lastMs: number | null;
-  lastServerMs: number | null;
-  sampleCount: number;
-}
+async function parseError(res: Response): Promise<ApiClientError> {
+  let code = `http_${res.status}`;
+  let message = `요청을 처리하지 못했습니다 (HTTP ${res.status}).`;
 
-const latencySamples: number[] = [];
-const MAX_SAMPLES = 100;
-let lastMs: number | null = null;
-let lastServerMs: number | null = null;
-
-type LatencyListener = (snapshot: LatencySnapshot) => void;
-const listeners = new Set<LatencyListener>();
-
-export function getLatencySnapshot(): LatencySnapshot {
-  let p95Ms: number | null = null;
-  if (latencySamples.length > 0) {
-    const sorted = [...latencySamples].sort((a, b) => a - b);
-    const idx = Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1);
-    p95Ms = sorted[idx];
+  try {
+    const body = (await res.json()) as Partial<ErrorResponse> | null;
+    if (body && typeof body === "object" && body.error) {
+      if (typeof body.error.code === "string" && body.error.code.length > 0) {
+        code = body.error.code;
+      }
+      if (typeof body.error.message === "string" && body.error.message.length > 0) {
+        message = body.error.message;
+      }
+    }
+  } catch {
+    // Response body was not valid JSON; keep fallback status/message.
   }
-  return {
-    p95Ms,
-    lastMs,
-    lastServerMs,
-    sampleCount: latencySamples.length,
-  };
+
+  return new ApiClientError(res.status, code, message);
 }
 
-export function subscribeLatency(listener: LatencyListener): () => void {
-  listeners.add(listener);
-  listener(getLatencySnapshot());
-  return () => {
-    listeners.delete(listener);
-  };
-}
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
+  const headers = new Headers(init?.headers);
 
-function recordLatency(clientMs: number, serverMs: number | null) {
-  lastMs = clientMs;
-  lastServerMs = serverMs;
-  latencySamples.push(clientMs);
-  if (latencySamples.length > MAX_SAMPLES) {
-    latencySamples.shift();
+  if (!isFormData && init?.body !== undefined && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
-  const snap = getLatencySnapshot();
-  for (const l of listeners) l(snap);
-}
 
-/** Encode each `/` segment separately so FastAPI `:path` routes receive valid nested scene IDs. */
-export function encodeSceneIdPath(sceneId: string): string {
-  return sceneId
-    .split("/")
-    .map((seg) => encodeURIComponent(seg))
-    .join("/");
-}
-
-function buildFilterQuery(params: SceneFilterParams): string {
-  const qs = new URLSearchParams();
-  if (params.game_id) qs.set("game_id", params.game_id);
-  if (params.off_team_id) qs.set("off_team_id", params.off_team_id);
-  if (params.action) qs.set("action", params.action);
-  if (params.period !== undefined && params.period !== "") qs.set("period", String(params.period));
-  if (params.has_screen !== undefined && params.has_screen !== null) {
-    qs.set("has_screen", String(params.has_screen));
-  }
-  if (params.region) qs.set("region", params.region);
-  if (params.outcome) qs.set("outcome", params.outcome);
-  if (params.job_id) qs.set("job_id", params.job_id);
-  if (params.sort_by && params.sort_by !== "default") qs.set("sort_by", params.sort_by);
-  if (params.limit !== undefined) qs.set("limit", String(params.limit));
-  if (params.offset !== undefined) qs.set("offset", String(params.offset));
-  const str = qs.toString();
-  return str ? `?${str}` : "";
-}
-
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const t0 = performance.now();
-  const res = await fetch(url, {
+  const res = await fetch(`${API_PREFIX}${path}`, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
+    credentials: "include",
+    headers,
   });
-  const clientMs = performance.now() - t0;
-  const serverHeader = res.headers.get("X-Process-Time-Ms");
-  const serverMs = serverHeader ? Number.parseFloat(serverHeader) : null;
-  recordLatency(clientMs, Number.isFinite(serverMs) ? serverMs : null);
 
   if (!res.ok) {
-    let detail = `HTTP ${res.status}`;
-    try {
-      const errBody = await res.json();
-      if (typeof errBody?.detail === "string") detail = errBody.detail;
-      else if (errBody?.detail) detail = JSON.stringify(errBody.detail);
-      else if (typeof errBody?.error === "string") detail = errBody.error;
-    } catch {
-      // keep HTTP status
-    }
-    throw new ApiError(res.status, detail);
+    throw await parseError(res);
   }
+
   if (res.status === 204) {
     return undefined as T;
   }
-  return (await res.json()) as T;
+
+  const text = await res.text();
+  if (!text) {
+    return undefined as T;
+  }
+  return JSON.parse(text) as T;
 }
 
-const httpApi = {
-  getHealth: () => requestJson<HealthResponse>(`${API_BASE}/api/health`),
-
-  getFilters: (jobId?: string) => {
-    const qs = jobId ? `?job_id=${encodeURIComponent(jobId)}` : "";
-    return requestJson<FiltersResponse>(`${API_BASE}/api/filters${qs}`);
+export const api = {
+  me(): Promise<User> {
+    return request<User>("/auth/me", { method: "GET" });
   },
 
-  getScenes: (params: SceneFilterParams = {}) =>
-    requestJson<SceneListResponse>(`${API_BASE}/api/scenes${buildFilterQuery({ limit: 250, ...params })}`),
-
-  getSceneDetail: (sceneId: string, jobId?: string) => {
-    const qs = jobId ? `?job_id=${encodeURIComponent(jobId)}` : "";
-    return requestJson<SceneDetail>(`${API_BASE}/api/scenes/${encodeSceneIdPath(sceneId)}${qs}`).then(normalizeScene);
-  },
-
-  getSimilarScenes: (sceneId: string, topK = 3, preferContrast = true, jobId?: string) => {
-    const jobPart = jobId ? `&job_id=${encodeURIComponent(jobId)}` : "";
-    return requestJson<SimilarResponse>(
-      `${API_BASE}/api/scenes/${encodeSceneIdPath(sceneId)}/similar?top_k=${topK}&prefer_contrast=${preferContrast}${jobPart}`
-    ).then((res) => ({
-      ...res,
-      matches: res.matches.map((m) => ({ ...m, scene: normalizeScene(m.scene) })),
-    }));
-  },
-
-  getStatsSummary: (params: SceneFilterParams = {}) =>
-    requestJson<StatsSummaryResponse>(`${API_BASE}/api/stats/summary${buildFilterQuery(params)}`),
-
-  getSpatialEvents: (params: SceneFilterParams = {}) =>
-    requestJson<SpatialEventsResponse>(`${API_BASE}/api/stats/events${buildFilterQuery(params)}`),
-
-  listJobs: () => requestJson<JobRecord[]>(`${API_BASE}/api/jobs`),
-
-  getJob: (jobId: string) =>
-    requestJson<JobRecord>(`${API_BASE}/api/jobs/${encodeURIComponent(jobId)}`),
-
-  createJob: (body: JobCreatePayload) =>
-    requestJson<JobRecord>(`${API_BASE}/api/jobs`, {
+  login(input: LoginInput): Promise<User> {
+    return request<User>("/auth/login", {
       method: "POST",
-      body: JSON.stringify(body),
-    }),
+      body: JSON.stringify(input),
+    });
+  },
 
-  listReviews: () => requestJson<ReviewRecord[]>(`${API_BASE}/api/reviews`),
+  logout(): Promise<void> {
+    return request<void>("/auth/logout", { method: "POST" });
+  },
 
-  createReview: (body: ReviewCreatePayload) =>
-    requestJson<ReviewRecord>(`${API_BASE}/api/reviews`, {
+  async listJobs(): Promise<Job[]> {
+    const data = await request<JobListResponse>("/jobs", { method: "GET" });
+    return data.items;
+  },
+
+  createJob(file: File, title?: string): Promise<Job> {
+    const form = new FormData();
+    form.append("video", file);
+    if (title !== undefined && title.trim().length > 0) {
+      form.append("title", title.trim());
+    }
+    return request<Job>("/jobs", {
       method: "POST",
-      body: JSON.stringify(body),
-    }),
+      body: form,
+    });
+  },
 
-  deleteReview: (reviewId: string) =>
-    requestJson<void>(`${API_BASE}/api/reviews/${encodeURIComponent(reviewId)}`, {
-      method: "DELETE",
-    }),
+  getJob(jobId: string): Promise<Job> {
+    return request<Job>(`/jobs/${encodeURIComponent(jobId)}`, { method: "GET" });
+  },
 
-  async downloadReviewsExport(): Promise<void> {
-    const t0 = performance.now();
-    const res = await fetch(`${API_BASE}/api/reviews/export`);
-    const clientMs = performance.now() - t0;
-    const serverHeader = res.headers.get("X-Process-Time-Ms");
-    const serverMs = serverHeader ? Number.parseFloat(serverHeader) : null;
-    recordLatency(clientMs, Number.isFinite(serverMs) ? serverMs : null);
-    if (!res.ok) throw new ApiError(res.status, `HTTP ${res.status}`);
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "review.json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+  getJobResult(jobId: string): Promise<Result> {
+    return request<Result>(`/jobs/${encodeURIComponent(jobId)}/result`, {
+      method: "GET",
+    });
+  },
+
+  async listNotes(jobId: string): Promise<Note[]> {
+    const data = await request<NoteListResponse>(
+      `/jobs/${encodeURIComponent(jobId)}/notes`,
+      { method: "GET" }
+    );
+    return data.items;
+  },
+
+  createNote(jobId: string, input: NoteInput): Promise<Note> {
+    return request<Note>(`/jobs/${encodeURIComponent(jobId)}/notes`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+
+  async listDemos(): Promise<DemoSummary[]> {
+    const data = await request<DemoListResponse>("/demos", { method: "GET" });
+    return data.items;
+  },
+
+  getDemoResult(demoId: string): Promise<Result> {
+    return request<Result>(`/demos/${encodeURIComponent(demoId)}/result`, {
+      method: "GET",
+    });
+  },
+
+  async listDemoNotes(demoId: string): Promise<Note[]> {
+    const data = await request<NoteListResponse>(
+      `/demos/${encodeURIComponent(demoId)}/notes`,
+      { method: "GET" }
+    );
+    return data.items;
   },
 };
-
-export const api = STATIC_MODE ? createStaticApi(recordLatency) : httpApi;

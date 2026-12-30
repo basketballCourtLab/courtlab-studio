@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "id": "nba-2015-xmas-cle-gsw",
+      "title": "2015 크리스마스 · CLE @ GSW",
+      "matchup": "CLE @ GSW",
+      "game_date": "2015-12-25",
+      "quarter_label": "Q4 · 03:41",
+      "summary": "4쿼터 승부처, 르브론이 톱에서 커리와의 매치업을 만든 뒤 직접 림을 공략하는 포제션",
+      "highlight_tag": "아이솔레이션 · 림 어택",
+      "data_source": "nba_sportvu_demo",
+      "source_attribution": "2015–16 NBA SportVU Open Tracking",
+      "duration_ms": 14600,
+      "scene_count": 2,
+      "note_count": 3,
+      "has_video": true
+    },
+    {
+      "id": "nba-2016-gsw-cle",
+      "title": "73승 워리어스 원정 · GSW @ CLE",
+      "matchup": "GSW @ CLE",
+      "game_date": "2016-01-18",
+      "quarter_label": "Q1 · 07:47",
+      "summary": "반스-그린-커리-보것을 거쳐 반대쪽 코너의 반스로 마무리되는 볼 무브먼트",
+      "highlight_tag": "스페이싱 · 볼 무브먼트",
+      "data_source": "nba_sportvu_demo",
+      "source_attribution": "2015–16 NBA SportVU Open Tracking",
+      "duration_ms": 15600,
+      "scene_count": 2,
+      "note_count": 3,
+      "has_video": true
+    },
+    {
+      "id": "nba-2015-xmas-sas-hou",
+      "title": "2015 크리스마스 · SAS @ HOU",
+      "matchup": "SAS @ HOU",
+      "game_date": "2015-12-25",
+      "quarter_label": "Q1 · 06:36",
+      "summary": "파커·던컨·알드리지를 거쳐 약측의 대니 그린에게 연결되는 스퍼스 모션 오펜스",
+      "highlight_tag": "모션 오펜스 · 약측 전환",
+      "data_source": "nba_sportvu_demo",
+      "source_attribution": "2015–16 NBA SportVU Open Tracking",
+      "duration_ms": 15600,
+      "scene_count": 2,
+      "note_count": 3,
+      "has_video": true
+    },
+    {
+      "id": "nba-2015-xmas-lac-lal",
+      "title": "코비 마지막 크리스마스 · LAC @ LAL",
+      "matchup": "LAC @ LAL",
+      "game_date": "2015-12-25",
+      "quarter_label": "Q3 · 06:33",
+      "summary": "코비가 히버트와 주고받은 뒤 중앙을 파고들어 베이스라인의 낸스를 살리는 포제션",
+      "highlight_tag": "투맨 게임 · 킥아웃",
+      "data_source": "nba_sportvu_demo",
+      "source_attribution": "2015–16 NBA SportVU Open Tracking",
+      "duration_ms": 15600,
+      "scene_count": 2,
+      "note_count": 3,
+      "has_video": true
+    }
+  ]
+}

@@ -6,13 +6,11 @@ services:
     ports:
       - "8000:8000"
     environment:
-      COURTLAB_DATA_FILE: /app/data/acb_b_rel512_scenes.json
-      # Passed through from the shell or a .env file when set (see README, public deployment).
-      COURTLAB_READ_ONLY:
-      COURTLAB_MAX_UPLOAD_BYTES:
-      COURTLAB_MAX_JOBS:
-      COURTLAB_MAX_REVIEWS:
-      COURTLAB_ALLOWED_ORIGINS:
+      COURTLAB_DB_PATH: /app/data/courtlab.db
+      COURTLAB_STORAGE_DIR: /app/data/storage
+      COURTLAB_WORKER_MODE: ${COURTLAB_WORKER_MODE:-mock}
+      COURTLAB_MAX_UPLOAD_BYTES: ${COURTLAB_MAX_UPLOAD_BYTES:-100000000}
+      COURTLAB_ALLOWED_ORIGINS: ${COURTLAB_ALLOWED_ORIGINS:-}
     volumes:
       - ./data:/app/data
 

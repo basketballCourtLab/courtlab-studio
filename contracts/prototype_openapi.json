@@ -1,0 +1,1565 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CourtLab Prototype API",
+    "version": "1.0.0",
+    "description": "Proposed full-stack integration contract. Relative paths are same origin. Prototype access is scoped to the signed-in session. See FULLSTACK_HANDOFF.md for the implementation and review rules."
+  },
+  "security": [
+    {
+      "sessionCookie": []
+    }
+  ],
+  "paths": {
+    "/jobs": {
+      "get": {
+    "operationId": "listJobs",
+    "summary": "List this user’s recent jobs",
+    "description": "Return up to 50 items in descending created_at order.",
+    "responses": {
+     "200": {
+      "description": "Recent jobs",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Job"
+           },
+           "minItems": 0,
+           "maxItems": 50
+          }
+         }
+        },
+        "example": {
+         "items": [
+          {
+           "id": "demo-job-01",
+           "title": "합성 농구 예시",
+           "state": "ready",
+           "result_available": true,
+           "created_at": "2026-12-30T06:00:00Z",
+           "updated_at": "2026-12-30T06:00:00Z",
+           "error": null
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      },
+      "post": {
+    "operationId": "createJob",
+    "summary": "Upload a single clip and queue it for analysis",
+    "description": "Save the original video and queue an analysis job. Duration and frame-rate errors discovered during decode are reflected in the failed job state.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "video"
+        ],
+        "properties": {
+         "video": {
+          "type": "string",
+          "format": "binary",
+          "description": "MP4 (H.264 target; validate by decoding). Maximum 100,000,000 bytes and 30 seconds."
+         },
+         "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Queued job",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        },
+        "example": {
+         "id": "demo-job-01",
+         "title": "합성 농구 예시",
+         "state": "queued",
+         "result_available": false,
+         "created_at": "2026-12-30T06:00:00Z",
+         "updated_at": "2026-12-30T06:00:00Z",
+         "error": null
+        }
+       }
+      },
+      "headers": {
+       "Location": {
+        "schema": {
+         "type": "string"
+        },
+        "example": "/jobs/demo-job-01"
+       }
+      }
+     },
+     "400": {
+      "description": "Missing video or invalid metadata",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "invalid_request",
+          "message": "영상과 파일 정보를 확인해 주세요."
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Upload too large",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "file_too_large",
+          "message": "최대 100 MB 파일까지 업로드할 수 있습니다."
+         }
+        }
+       }
+      }
+     },
+     "415": {
+      "description": "Unsupported upload format",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unsupported_media",
+          "message": "MP4 형식으로 업로드해 주세요."
+         }
+        }
+       }
+      }
+     }
+    }
+      }
+    },
+    "/jobs/{job_id}": {
+      "parameters": [
+    {
+     "name": "job_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     }
+    }
+      ],
+      "get": {
+    "operationId": "getJob",
+    "summary": "Read analysis state",
+    "responses": {
+     "200": {
+      "description": "Current state",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        },
+        "example": {
+         "id": "demo-job-01",
+         "title": "합성 농구 예시",
+         "state": "ready",
+         "result_available": true,
+         "created_at": "2026-12-30T06:00:00Z",
+         "updated_at": "2026-12-30T06:00:00Z",
+         "error": null
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      }
+    },
+    "/jobs/{job_id}/result": {
+      "parameters": [
+    {
+     "name": "job_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     }
+    }
+      ],
+      "get": {
+    "operationId": "getJobResult",
+    "summary": "Read completed observations and scene review flags",
+    "responses": {
+     "200": {
+      "description": "Completed result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Result"
+        },
+        "examples": {
+         "synthetic": {
+          "summary": "Synthetic API result fixture",
+          "externalValue": "./courtlab_job_result.example.json"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "result_pending for queued/processing. no_result for failed.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "result_pending",
+          "message": "분석 결과를 준비하고 있습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      }
+    },
+    "/jobs/{job_id}/notes": {
+      "parameters": [
+    {
+     "name": "job_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     }
+    }
+      ],
+      "get": {
+    "operationId": "listNotes",
+    "summary": "Read saved scene notes",
+    "responses": {
+     "200": {
+      "description": "Notes in ascending created_at order",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "items"
+         ],
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Note"
+           },
+           "minItems": 0
+          }
+         }
+        },
+        "example": {
+         "items": [
+          {
+           "id": "demo-note-01",
+           "job_id": "demo-job-01",
+           "scene_id": "scene-01",
+           "t_ms": 400,
+           "text": "반대편 공격수의 위치와 가까운 수비수 간격을 다음 훈련에서 확인.",
+           "created_at": "2026-12-30T06:00:00Z"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      },
+      "post": {
+    "operationId": "createNote",
+    "summary": "Save a note at a clip timestamp",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NoteInput"
+       },
+       "example": {
+        "scene_id": "scene-01",
+        "t_ms": 400,
+        "text": "반대편 공격수의 위치와 가까운 수비수 간격을 다음 훈련에서 확인."
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Saved note",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Note"
+        },
+        "example": {
+         "id": "demo-note-01",
+         "job_id": "demo-job-01",
+         "scene_id": "scene-01",
+         "t_ms": 400,
+         "text": "반대편 공격수의 위치와 가까운 수비수 간격을 다음 훈련에서 확인.",
+         "created_at": "2026-12-30T06:00:00Z"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Text, scene, or timestamp invalid",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "invalid_request",
+          "message": "장면과 재생 위치, 메모를 확인해 주세요."
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Result is pending",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "result_pending",
+          "message": "분석 결과를 준비하고 있습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      }
+    },
+    "/demos": {
+     "get": {
+      "operationId": "listDemos",
+      "summary": "List public demos",
+      "description": "Public and read-only. No session is required.",
+      "security": [],
+      "responses": {
+       "200": {
+        "description": "Available demos",
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/DemoListResponse"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "/demos/{demo_id}/result": {
+     "parameters": [
+      {
+       "name": "demo_id",
+       "in": "path",
+       "required": true,
+       "schema": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+       }
+      }
+     ],
+     "get": {
+      "operationId": "getDemoResult",
+      "summary": "Read a public demo result",
+      "description": "Public and read-only. clip.playback_url is null when the preview video is unavailable.",
+      "security": [],
+      "responses": {
+       "200": {
+        "description": "Demo result",
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/Result"
+          }
+         }
+        }
+       },
+       "404": {
+        "description": "Demo not found",
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "example": {
+           "error": {
+            "code": "not_found",
+            "message": "데모를 찾을 수 없습니다."
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "/demos/{demo_id}/notes": {
+     "parameters": [
+      {
+       "name": "demo_id",
+       "in": "path",
+       "required": true,
+       "schema": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+       }
+      }
+     ],
+     "get": {
+      "operationId": "listDemoNotes",
+      "summary": "Read bundled demo notes",
+      "description": "Public and read-only. Visitor notes are never sent to the server. Note.job_id carries the job_id of the demo result.",
+      "security": [],
+      "responses": {
+       "200": {
+        "description": "Demo notes",
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/NoteListResponse"
+          }
+         }
+        }
+       },
+       "404": {
+        "description": "Demo not found",
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "example": {
+           "error": {
+            "code": "not_found",
+            "message": "데모를 찾을 수 없습니다."
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "/demos/{demo_id}/video": {
+     "parameters": [
+      {
+       "name": "demo_id",
+       "in": "path",
+       "required": true,
+       "schema": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+       }
+      }
+     ],
+     "get": {
+      "operationId": "getDemoVideo",
+      "summary": "Stream the demo preview video",
+      "description": "Public and read-only. Supports a single HTTP byte range for seeking.",
+      "security": [],
+      "responses": {
+       "200": {
+        "description": "Full preview video",
+        "headers": {
+         "Accept-Ranges": {
+          "description": "bytes",
+          "schema": {
+           "type": "string"
+          }
+         }
+        },
+        "content": {
+         "video/mp4": {
+          "schema": {
+           "type": "string",
+           "format": "binary"
+          }
+         }
+        }
+       },
+       "206": {
+        "description": "Requested byte range",
+        "headers": {
+         "Accept-Ranges": {
+          "description": "bytes",
+          "schema": {
+           "type": "string"
+          }
+         },
+         "Content-Range": {
+          "description": "bytes start-end/total",
+          "schema": {
+           "type": "string"
+          }
+         }
+        },
+        "content": {
+         "video/mp4": {
+          "schema": {
+           "type": "string",
+           "format": "binary"
+          }
+         }
+        }
+       },
+       "404": {
+        "description": "Demo or its preview video not found",
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "example": {
+           "error": {
+            "code": "not_found",
+            "message": "영상을 찾을 수 없습니다."
+           }
+          }
+         }
+        }
+       },
+       "416": {
+        "description": "Requested range cannot be satisfied",
+        "headers": {
+         "Content-Range": {
+          "description": "bytes */total",
+          "schema": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "parameters": [
+       {
+        "name": "Range",
+        "in": "header",
+        "required": false,
+        "schema": {
+         "type": "string"
+        },
+        "example": "bytes=0-1023"
+       }
+      ]
+     }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+    "type": "apiKey",
+    "in": "cookie",
+    "name": "courtlab_session"
+      }
+    },
+    "schemas": {
+      "Error": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "error"
+    ],
+    "properties": {
+     "error": {
+      "$ref": "#/components/schemas/ErrorDetails"
+     }
+    }
+      },
+      "Job": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "title",
+     "state",
+     "result_available",
+     "created_at",
+     "updated_at",
+     "error"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "queued",
+       "processing",
+       "ready",
+       "review_required",
+       "failed"
+      ]
+     },
+     "result_available": {
+      "type": "boolean"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ErrorDetails"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+      },
+      "Note": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "job_id",
+     "scene_id",
+     "t_ms",
+     "text",
+     "created_at"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     },
+     "job_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     },
+     "scene_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     },
+     "t_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+      },
+      "NoteInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "scene_id",
+     "t_ms",
+     "text"
+    ],
+    "properties": {
+     "scene_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     },
+     "t_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+     }
+    }
+      },
+      "Player": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "label",
+     "role"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "attack",
+       "defense"
+      ]
+     }
+    }
+      },
+      "Frame": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "t_ms",
+     "review_state",
+     "issues",
+     "positions",
+     "metrics"
+    ],
+    "properties": {
+     "t_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000
+     },
+     "review_state": {
+      "type": "string",
+      "enum": [
+       "ready",
+       "review_required"
+      ]
+     },
+     "issues": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "missing_players",
+        "unstable_tracks",
+        "uncalibrated",
+        "quality_unreviewed"
+       ]
+      },
+      "minItems": 0
+     },
+     "positions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "player_id",
+        "xy_m"
+       ],
+       "properties": {
+        "player_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "xy_m": {
+         "anyOf": [
+          {
+           "type": "array",
+           "minItems": 2,
+           "maxItems": 2,
+           "prefixItems": [
+            {
+             "type": "number",
+             "minimum": -14,
+             "maximum": 14
+            },
+            {
+             "type": "number",
+             "minimum": -7.5,
+             "maximum": 7.5
+            }
+           ],
+           "items": false
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      "minItems": 10,
+      "maxItems": 10
+     },
+     "metrics": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "attack_width_m",
+         "defense_width_m",
+         "attack_mean_nearest_defender_m"
+        ],
+        "properties": {
+         "attack_width_m": {
+          "type": "number",
+          "minimum": 0
+         },
+         "defense_width_m": {
+          "type": "number",
+          "minimum": 0
+         },
+         "attack_mean_nearest_defender_m": {
+          "type": "number",
+          "minimum": 0
+         }
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "ball_xy_m": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/XYCoord"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Optional ball position. Null or absent when unobserved or unverified."
+     }
+    }
+      },
+      "Prediction": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "label",
+     "model_version",
+     "anchor_ms",
+     "step_ms",
+     "paths"
+    ],
+    "properties": {
+     "label": {
+      "const": "experimental"
+     },
+     "model_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "anchor_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000
+     },
+     "step_ms": {
+      "const": 200
+     },
+     "paths": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "action",
+        "positions_m"
+       ],
+       "properties": {
+        "action": {
+         "type": "string",
+         "enum": [
+          "pass",
+          "drive",
+          "shot"
+         ]
+        },
+        "positions_m": {
+         "type": "array",
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "minItems": 2,
+           "maxItems": 2,
+           "prefixItems": [
+            {
+             "type": "number",
+             "minimum": -14,
+             "maximum": 14
+            },
+            {
+             "type": "number",
+             "minimum": -7.5,
+             "maximum": 7.5
+            }
+           ],
+           "items": false
+          },
+          "minItems": 10,
+          "maxItems": 10
+         },
+         "minItems": 5,
+         "maxItems": 5
+        }
+       }
+      },
+      "minItems": 1,
+      "maxItems": 3
+     }
+    }
+      },
+      "Scene": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "title",
+     "start_ms",
+     "end_ms",
+     "review_state",
+     "issues",
+     "frames",
+     "prediction"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "start_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000
+     },
+     "end_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000
+     },
+     "review_state": {
+      "type": "string",
+      "enum": [
+       "ready",
+       "review_required"
+      ]
+     },
+     "issues": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "missing_players",
+        "unstable_tracks",
+        "uncalibrated",
+        "quality_unreviewed"
+       ]
+      },
+      "minItems": 0
+     },
+     "frames": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Frame"
+      },
+      "minItems": 1,
+      "maxItems": 150
+     },
+     "prediction": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Prediction"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+      },
+      "Result": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema_version",
+     "job_id",
+     "data_source",
+     "clip",
+     "sampling",
+     "players",
+     "scenes"
+    ],
+    "properties": {
+     "schema_version": {
+      "const": 1
+     },
+     "job_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "user_video",
+       "nba_sportvu_demo",
+       "open_dataset_demo"
+      ]
+     },
+     "clip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "title",
+       "duration_ms",
+       "playback_url"
+      ],
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+       },
+       "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "duration_ms": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 30000
+       },
+       "playback_url": {
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "uri"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     },
+     "sampling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "interval_ms",
+       "court"
+      ],
+      "properties": {
+       "interval_ms": {
+        "const": 200
+       },
+       "court": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "length_m",
+         "width_m",
+         "origin",
+         "x_axis",
+         "y_axis"
+        ],
+        "properties": {
+         "length_m": {
+          "const": 28
+         },
+         "width_m": {
+          "const": 15
+         },
+         "origin": {
+          "const": "center"
+         },
+         "x_axis": {
+          "const": "length"
+         },
+         "y_axis": {
+          "const": "width"
+         }
+        }
+       }
+      }
+     },
+     "players": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/Player"
+        },
+        "minItems": 10,
+        "maxItems": 10
+       },
+       {
+        "type": "array",
+        "maxItems": 0
+       }
+      ],
+      "description": "Ten role slots for scenes. May be empty when no scene can be reviewed."
+     },
+     "scenes": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Scene"
+      },
+      "minItems": 0
+     },
+     "pipeline_meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PipelineMeta"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+      },
+      "ErrorDetails": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "code",
+     "message"
+    ],
+    "properties": {
+     "code": {
+      "type": "string",
+      "enum": [
+       "invalid_request",
+       "unauthenticated",
+       "not_found",
+       "result_pending",
+       "no_result",
+       "file_too_large",
+       "unsupported_media",
+       "unprocessable_video",
+       "analysis_failed"
+      ]
+     },
+     "message": {
+      "type": "string"
+     }
+    }
+      },
+      "XYCoord": {
+       "type": "array",
+       "description": "[x, y] in metres from court centre.",
+       "minItems": 2,
+       "maxItems": 2,
+       "prefixItems": [
+        {
+         "type": "number",
+         "minimum": -14,
+         "maximum": 14
+        },
+        {
+         "type": "number",
+         "minimum": -7.5,
+         "maximum": 7.5
+        }
+       ],
+       "items": false
+      },
+      "PipelineMeta": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "baseline_version"
+       ],
+       "properties": {
+        "baseline_version": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 64
+        },
+        "post_link_applied": {
+         "type": "boolean",
+         "default": false
+        },
+        "ball_status": {
+         "type": "string",
+         "enum": [
+          "verified",
+          "unverified_hidden",
+          "not_available"
+         ],
+         "default": "unverified_hidden",
+         "description": "Draw ball_xy_m only when verified."
+        },
+        "source_attribution": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 240
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null
+        },
+        "caveat": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 400
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null
+        }
+       }
+      },
+      "NoteListResponse": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "items"
+       ],
+       "properties": {
+        "items": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Note"
+         }
+        }
+       }
+      },
+      "DemoSummary": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "id",
+        "title",
+        "matchup",
+        "game_date",
+        "quarter_label",
+        "summary",
+        "highlight_tag",
+        "data_source",
+        "source_attribution",
+        "duration_ms",
+        "scene_count",
+        "note_count"
+       ],
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "title": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "matchup": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 64
+        },
+        "game_date": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 32
+        },
+        "quarter_label": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 64
+        },
+        "summary": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 240
+        },
+        "highlight_tag": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 64
+        },
+        "data_source": {
+         "type": "string",
+         "enum": [
+          "synthetic",
+          "user_video",
+          "nba_sportvu_demo",
+          "open_dataset_demo"
+         ]
+        },
+        "source_attribution": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 240
+        },
+        "duration_ms": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 30000
+        },
+        "scene_count": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 50
+        },
+        "note_count": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 200
+        },
+        "has_video": {
+         "type": "boolean",
+         "default": false
+        }
+       }
+      },
+      "DemoListResponse": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "items"
+       ],
+       "properties": {
+        "items": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/DemoSummary"
+         }
+        }
+       }
+      }
+    }
+  }
+}

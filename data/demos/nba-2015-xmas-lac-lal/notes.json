@@ -1,0 +1,26 @@
+[
+  {
+    "id": "note-nba-2015-xmas-lac-lal-01",
+    "job_id": "nba-2015-xmas-lac-lal",
+    "scene_id": "scene-01",
+    "t_ms": 6600,
+    "text": "코비가 코너에서 볼을 잡았고 음바아무테가 1.0m 거리에서 압박합니다. 반대편의 윌리엄스는 3.8m로 가장 여유 있는 선수입니다.",
+    "created_at": "2026-01-01T00:00:00Z"
+  },
+  {
+    "id": "note-nba-2015-xmas-lac-lal-02",
+    "job_id": "nba-2015-xmas-lac-lal",
+    "scene_id": "scene-02",
+    "t_ms": 11600,
+    "text": "히버트에게 볼을 돌려받은 코비가 중앙으로 들어오자 최근접 수비가 디안드레 조던(0.9m)으로 바뀌었습니다. 빅맨이 림에서 끌려 나온 장면입니다.",
+    "created_at": "2026-01-01T00:00:00Z"
+  },
+  {
+    "id": "note-nba-2015-xmas-lac-lal-03",
+    "job_id": "nba-2015-xmas-lac-lal",
+    "scene_id": "scene-02",
+    "t_ms": 12800,
+    "text": "코비 쪽에 수비가 모인 사이 베이스라인의 낸스가 3.0m 간격으로 볼을 받습니다. 수비 폭은 4.5m로 공격 폭 10.2m의 절반에도 못 미칩니다.",
+    "created_at": "2026-01-01T00:00:00Z"
+  }
+]

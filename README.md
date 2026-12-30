@@ -1,142 +1,181 @@
-# CourtLab • Possession Studio (`courtlab-studio`)
+# CourtLab Studio (`courtlab-studio`)
 
-5v5 농구 공격권 전술 탐색 및 행동 조건부(`pass` · `drive` · `shot`) 1초 전개 비교 웹 서비스·배포 저장소입니다.  
-AI 학습·평가 전담 저장소 [`basketballCourtLab/courtlab-ai`](https://github.com/basketballCourtLab/courtlab-ai)와 `CONTRACT v1` 스키마 경계로 분리·연동됩니다.
+코치용 농구 경기 영상 분석 프로토타입입니다. 첫 화면에서 두 가지를 함께 제공합니다.
 
-- **Live Demo (GitHub Pages):** [Play Page](https://basketballcourtlab.github.io/courtlab-studio/) · [Possession Studio](https://basketballcourtlab.github.io/courtlab-studio/studio)
+- **NBA 경기 데모 (로그인 불필요):** 2015–16 NBA 유명 경기 4개의 포제션을 SportVU 트래킹 좌표로 미리 처리해, 영상 프리뷰와 2D 코트, 예시 메모를 바로 볼 수 있습니다. 로그인 카드와 같은 화면에 있습니다.
+- **코치 작업 공간 (로그인):** 경기 영상(`.mp4`, 최대 30초·100 MB)을 업로드하면 **영상 재생 + 2D FIBA 코트 동기화 + 시점 메모**를 한 화면에서 검토할 수 있습니다.
 
----
+> 기본 분석 모드는 `mock`입니다. 업로드한 영상의 형식과 길이는 실제로 검사하지만 선수 좌표는 **합성 데이터**입니다. 실제 분석에는 외부 `courtlab-ai` 명령을 연결하세요([환경 변수](#5-환경-변수) 참고).
 
-## 1. 조직 저장소 & 워크스페이스 구조
+### WM-09 기준
 
-```text
-basketballCourtLab/
-├── courtlab-ai/                         # [AI 전담] 모델 학습·평가·비전 추적 (WM-01/02/03, vision.py)
-└── courtlab-studio/                     # [본 저장소] 웹 백엔드·프론트엔드·배포 데이터·Docker/Codespaces
-    ├── backend/                         # FastAPI REST API + 공간 지표 + Job/Review 서비스 (+ Dockerfile)
-    ├── frontend/                        # React 19 + TypeScript + Vite + Tailwind v4 SPA (+ Dockerfile/Nginx)
-    ├── contracts/                       # courtlab-ai ↔ courtlab-studio JSON 스키마 및 연동 규약
-    │   ├── scene_v1.schema.json
-    │   └── AI_INTEGRATION.md
-    ├── data/                            # 배포용 익명화 장면 번들 (원시 트래킹·*.pt 제외)
-    │   ├── manifest.json                # 출처 커밋·모델·SHA-256 무결성 매니페스트
-    │   ├── acb_b_rel512_scenes.json     # 실측 WM-03 B_rel512 210장면 (pass 70 / drive 70 / shot 70)
-    │   └── sample_scenes.json           # 합성 픽스처 12장면 (CI/스모크 테스트용)
-    ├── scripts/
-    │   ├── export_wm03_scenes.py        # gpu-server에서 WM-03 체크포인트로 장면 번들 추출
-    │   └── sync_from_courtlab_ai.py     # CONTRACT v1 검증 + data/manifest.json 갱신 (CI 연동)
-    ├── .devcontainer/devcontainer.json  # GitHub Codespaces 원클릭 개발 환경 (Python 3.13 + Node 22)
-    ├── .github/workflows/ci.yml         # 데이터 계약 검증 + 백엔드 테스트 + 프론트 빌드 CI
-    ├── .github/workflows/pages.yml      # GitHub Pages 정적 빌드·자동 배포 워크플로우
-    ├── Dockerfile                       # 단일 컨테이너 풀스택 프로덕션 배포용
-    └── docker-compose.yml               # 백엔드(:8000) / 프론트엔드(:5173) 분리 컨테이너 구성
-```
+`basketballCourtLab/courtlab-ai`의 WM-09 결론에 따라 **서비스 기본값을 유지**합니다.
+
+- 선수가 가려진 구간은 위치를 추정해 채우지 않고 `review_required`와 `metrics: null`로 표시합니다.
+- 검증되지 않은 공 좌표는 `ball_status: "unverified_hidden"`으로 두고 화면에 그리지 않습니다.
+- Transformer 사후 연결은 선택 옵션이며 기본으로 꺼져 있습니다.
+
+NBA 데모의 좌표는 SportVU 측정값이며 WM-09 비전 모델의 출력이 아닙니다. 업로드 영상의 분석 성능을 보여 주는 자료로 쓰지 마세요.
+
+구조는 [ARCHITECTURE.md](ARCHITECTURE.md), AI 워커 연동은 [contracts/AI_INTEGRATION.md](contracts/AI_INTEGRATION.md)를 참고하세요.
 
 ---
 
-## 2. 기술 스택
+## 1. 실행 방법
 
-| 영역 | 기술 스택 | 비고 |
-|---|---|---|
-| **Backend (`backend/`)** | **Python 3.13**, **FastAPI**, **Uvicorn**, **Pydantic v2**, `pytest` + `httpx` | 웹 런타임에 PyTorch/GPU 의존성 없음 (추론 완료된 `CONTRACT v1` 번들 서빙, 응답 <5ms) |
-| **Frontend (`frontend/`)** | **React 19**, **TypeScript 5.8**, **Vite 6**, **Tailwind CSS v4**, **Lucide React**, **Pure SVG 28×15m FIBA 코트** | 경량 SPA(페이지당 JS `~105–125 KB` gzip), 5개 언어 UI(`en` 기본·`ko`·`es`·`ja`·`zh`), 모바일 반응형, 라이트/다크 테마, 작전판 O/X 표기, 단축키(`Space/←/→/1-4/F`) |
-| **AI 연동 (`contracts/`)** | **`WM-03 B_rel512`** (`13.57M`, CV ADE `0.3296m`, 주체 예측 `58.4%`) | `courtlab-ai`에서 GPU 추출 → `sync_from_courtlab_ai.py` 검증 → `data/manifest.json` 기록 |
-| **배포 / 개발환경** | **Docker** (단일/분리 Dockerfile + `docker-compose.yml`), **GitHub Codespaces** (`.devcontainer`), **GitHub Actions CI** | Render / Fly.io / Cloud Run / Railway에 루트 `Dockerfile`로 바로 배포 가능 |
+### 로컬 개발
 
----
-
-## 3. 실행 방법
-
-### 로컬 개발 (백엔드 / 프론트엔드 분리 실행)
+Python 3.13, Node.js 22, ffmpeg(`ffprobe` 포함)가 필요합니다. 터미널 두 개에서 각각 실행하세요.
 
 ```bash
-# 1) Backend (http://127.0.0.1:8000)
+# 1) Backend: http://127.0.0.1:8000
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
+```
 
-# 2) Frontend (http://localhost:5173, /api -> :8000 프록시)
+```bash
+# 2) Frontend: http://localhost:5173 (/api는 :8000으로 프록시)
 cd frontend
 npm ci && npm run dev
 ```
 
-| 경로 | 화면 |
-|---|---|
-| `/` | 플레이 페이지: 장면을 보고 pass·drive·shoot를 고른 뒤 실제 결과와 모델 경로를 비교 (`/?play=<scene id>`로 특정 장면 열기). 세션 정답 수·연속 정답, 결과 복사, PNG 카드 저장 |
-| `/studio` | 분석용 스튜디오: 필터, A/B 비교, 레이어, 메모, JSON 가져오기 |
-
-- **모바일:** 플레이 페이지는 세로 화면에서 질문·코트·선택지를 한 열로, 가로 화면에서 코트를 오른쪽에 배치합니다. 스튜디오는 1024px 미만에서 하단(가로 화면은 왼쪽) 탭(`StudioTabs`)으로 플레이·코트·수치 패널을 하나씩 보여 줍니다.
-- **언어:** 기본은 영어이며, 고른 언어는 브라우저(`localStorage`)에 저장됩니다. 번역은 `frontend/src/lib/locales/`에 있고, 백엔드·데이터의 고정 문구는 `frontend/src/lib/serverCopy.ts`가 번역합니다. 모르는 문구는 원문 그대로 표시합니다.
-- **세션 기록:** 정답 수·연속 정답·최고 연속은 브라우저 탭(`sessionStorage`)에만 저장되며, 같은 플레이는 첫 선택만 집계합니다.
-- **PNG 카드:** 선택 후 `Save card`로 코트·내 선택·실제 결과·모델 1순위를 담은 1080×1350 이미지를 만듭니다. 터치 기기에서는 공유 시트를, 그 외에는 다운로드를 사용합니다.
-
-### Docker Compose (백엔드·프론트엔드 컨테이너 분리)
+### Docker Compose
 
 ```bash
 docker compose up --build
 ```
 
-### 단일 컨테이너 프로덕션 배포
+웹은 `http://localhost:5173`, API는 `http://localhost:8000`에서 열립니다.
+
+### 단일 컨테이너
 
 ```bash
 docker build -t courtlab-studio .
 docker run -p 8000:8000 courtlab-studio
 ```
 
-### 공개 배포 준비
+웹과 API가 모두 `http://localhost:8000`에서 열립니다.
 
-API에는 로그인이 없습니다. 누구나 접속하는 서버라면 **`COURTLAB_READ_ONLY=1`을 권장**합니다. 쓰기를 열어 두면 방문자가 서로의 메모와 가져온 파일을 보거나 지울 수 있습니다.
+### 검사
 
-| 환경 변수 | 기본값 | 동작 |
+```bash
+# 저장소 루트에서, 백엔드 가상환경을 켠 상태로
+PYTHONPATH=backend pytest backend/tests -v
+(cd frontend && npx tsc --noEmit && npm run build)
+```
+
+---
+
+## 2. 데모 코치 계정
+
+서버가 시작될 때 아래 계정이 없으면 자동으로 만듭니다.
+
+| 이메일 | 비밀번호 | 비고 |
 |---|---|---|
-| `COURTLAB_READ_ONLY` | `false` | `1`/`true`이면 모든 쓰기 요청을 `403`으로 거부. `GET /api/health`의 `read_only`로 UI가 메모·가져오기를 비활성화 |
-| `COURTLAB_MAX_UPLOAD_BYTES` | `15728640` (15 MB) | `POST /api/jobs` 본문 상한. 초과하면 파싱 전에 `413` (그 외 쓰기 요청은 256 KB 고정) |
-| `COURTLAB_MAX_JOBS` | `20` | 메모리에 두는 가져오기 수. 가득 차면 가장 오래된 것부터 제거 |
-| `COURTLAB_MAX_REVIEWS` | `200` | 저장 메모 수. 가득 차면 새 메모를 `429`로 거부 (기존 메모는 유지) |
-| `COURTLAB_ALLOWED_ORIGINS` | 없음 | API를 호출할 다른 출처, 쉼표로 구분 (예: `https://play.example.com`). `localhost`/`127.0.0.1`은 항상 허용 |
+| `coach@courtlab.local` | `courtlab-demo` | 기본 데모 코치 (합성 샘플 Job 포함) |
+| `coach-b@courtlab.local` | `courtlab-demo` | 계정 간 데이터 격리 확인용 |
 
-- 잘못된 값이면 서버가 시작되지 않습니다.
-- 가져온 파일은 JSON 크기보다 메모리를 훨씬 많이 차지합니다. 메모리가 작은 서버에서는 업로드 크기와 가져오기 수를 함께 낮추세요.
-- `COURTLAB_MAX_UPLOAD_BYTES`를 16 MB보다 크게 잡으면 `frontend/nginx.conf`의 `client_max_body_size`도 올려야 합니다.
-- 링크 미리보기 이미지(`og.png`)는 절대 주소가 필요하므로 빌드할 때 사이트 주소를 넘깁니다.
-
-```bash
-docker build --build-arg COURTLAB_PUBLIC_URL=https://play.example.com -t courtlab-studio .
-docker run -p 8000:8000 -e COURTLAB_READ_ONLY=1 courtlab-studio
-```
-
-### GitHub Pages 정적 배포 (서버리스 데모)
-
-`main` 브랜치에 푸시하면 [`.github/workflows/pages.yml`](.github/workflows/pages.yml)이 `VITE_STATIC_MODE=1`과 `VITE_BASE_PATH=/courtlab-studio/`로 프론트엔드를 빌드하고 `data/acb_b_rel512_scenes.json`을 정적 번들로 함께 올려 자동 배포합니다.
-
-- **배포 URL:** `https://basketballcourtlab.github.io/courtlab-studio/` (스튜디오: `/studio`)
-- 정적 모드에서는 백엔드 없이 브라우저에서 필터·공간 지표·유사 사례를 계산하며, 메모는 각 브라우저의 `localStorage`, JSON 가져오기는 메모리에서 동작합니다.
-
-### GitHub Codespaces
-
-저장소에서 **Code → Codespaces → Create codespace on main**을 누르면 `.devcontainer/devcontainer.json`이 Python 3.13 + Node 22 환경과 의존성을 자동 설치하고 포트 `8000`(API)과 `5173`(UI)을 포워딩합니다.
+비밀번호가 공개되어 있으므로 실제 경기 영상을 다루는 공개 서버에서는 이 계정을 그대로 쓰지 마세요.
 
 ---
 
-## 4. `courtlab-ai` 새 모델 데이터 반영
+## 3. NBA 데모 데이터
 
-자세한 연동 규약은 [contracts/AI_INTEGRATION.md](contracts/AI_INTEGRATION.md)와 [ARCHITECTURE.md](ARCHITECTURE.md)를 참고하세요.
+### 출처
+
+2015–16 NBA SportVU 공개 트래킹 아카이브 [`linouk23/NBA-Player-Movements`](https://github.com/linouk23/NBA-Player-Movements)에서 경기마다 포제션 하나를 골랐습니다.
+
+| 데모 ID | 경기 |
+|---|---|
+| `nba-2015-xmas-cle-gsw` | 2015 크리스마스 · CLE @ GSW |
+| `nba-2016-gsw-cle` | 73승 워리어스 원정 · GSW @ CLE |
+| `nba-2015-xmas-sas-hou` | 2015 크리스마스 · SAS @ HOU |
+| `nba-2015-xmas-lac-lal` | 코비 마지막 크리스마스 · LAC @ LAL |
+
+`scripts/build_nba_demos.py`가 25 Hz 원본을 5 Hz(200 ms)로 줄이고, `94×50 ft` 코트 좌표를 FIBA `28×15 m`로 정규화합니다. 저작권 보호를 위해 중계 영상은 포함하지 않으며, 대신 같은 좌표로 **25fps 프리뷰 MP4**를 렌더링합니다.
+
+### 다시 만들기
+
+ffmpeg와 `.7z`를 풀 수 있는 `tar`가 필요합니다. 영상 렌더링은 macOS의 Arial Bold 글꼴을 사용하므로 macOS에서 실행하세요.
 
 ```bash
-# 1) 새 장면 JSON 검증 및 data/manifest.json 갱신
-python scripts/sync_from_courtlab_ai.py \
-  --input /path/to/exported_scenes.json \
-  --target data/acb_b_rel512_scenes.json \
-  --ai-commit <courtlab-ai-sha>
+python3 -m venv /tmp/courtlab-demo-render-venv
+/tmp/courtlab-demo-render-venv/bin/pip install pillow
+/tmp/courtlab-demo-render-venv/bin/python -I scripts/build_nba_demos.py
+```
 
-# 2) 매니페스트 및 스키마 무결성 검사 (CI 동일)
-python scripts/sync_from_courtlab_ai.py --verify
+- 결과는 `data/demos/`에 `catalog.json`, `{id}/result.json`, `{id}/notes.json`, `videos/{id}.mp4`로 저장됩니다.
+- 원본 아카이브는 저장소 밖 `/tmp/nba-sportvu-cache`에 보관됩니다. `--cache`로 위치를 바꿀 수 있습니다.
+- `--skip-video`를 붙이면 JSON만 다시 만듭니다.
+- 데모는 서버가 시작될 때 읽으므로 다시 만든 뒤 백엔드를 재시작하세요.
+
+### 라이선스를 확보한 영상으로 교체
+
+영상을 `{데모 ID}.mp4`로 저장하고 해당 디렉터리를 `COURTLAB_DEMO_VIDEOS_DIR`로 지정합니다. 파일이 없는 데모는 기본 프리뷰를 사용합니다. 시간 보정 기능은 없으므로 영상의 시작 시점과 길이를 데모 포제션에 맞춰 잘라 두어야 합니다.
+
+```bash
+COURTLAB_DEMO_VIDEOS_DIR=/path/to/licensed-clips uvicorn app.main:app --port 8000
 ```
 
 ---
 
-## 5. 데이터·보안 원칙
+## 4. API 엔드포인트
 
-- 원시 SkillCorner 트래킹 아카이브(`*.jsonl.gz`), 모델 체크포인트(`*.pt`), 원본 영상(`*.mp4`), 인증 정보는 `.gitignore`로 영구 차단합니다.
-- `data/acb_b_rel512_scenes.json`은 비공개 조직 저장소 내 배포용 익명화 2D 좌표·예측 번들이며, 모델의 행동 점수는 이벤트 0.2초 전 관측 기반 분류 점수로서 득점 확률·승률·최선의 선택 추천으로 해석하지 않습니다.
+데모와 Job API의 스펙은 [`contracts/prototype_openapi.json`](contracts/prototype_openapi.json)에 있습니다.
+
+### 공개 데모 API (비로그인, 읽기 전용)
+
+| 메서드 & 경로 | 설명 |
+|---|---|
+| `GET /api/demos` | 데모 경기 목록 |
+| `GET /api/demos/{id}/result` | 2D 코트 트래킹 결과(`Result` 스키마) |
+| `GET /api/demos/{id}/notes` | 예시 전술 메모 |
+| `GET /api/demos/{id}/video` | 프리뷰 영상 스트리밍 (HTTP `Range` 지원) |
+
+데모 화면에서 직접 쓴 메모는 서버로 보내지 않으며 새로고침하면 사라집니다.
+
+### 인증 코치 API (세션 쿠키 필요)
+
+| 메서드 & 경로 | 설명 |
+|---|---|
+| `POST /api/auth/login` | 로그인, 세션 쿠키 발급 (로그인 전 호출 가능) |
+| `POST /api/auth/logout` · `GET /api/auth/me` | 로그아웃 / 현재 사용자 조회 |
+| `GET /api/jobs` · `POST /api/jobs` | 내 분석 Job 목록 조회 / `.mp4` 업로드 및 분석 요청 |
+| `GET /api/jobs/{id}` | Job 상태 조회 |
+| `GET /api/jobs/{id}/result` | 분석 결과(`Result` 스키마) 조회 |
+| `GET /api/jobs/{id}/notes` · `POST /api/jobs/{id}/notes` | 시점 메모 조회 / 작성 |
+| `GET /api/jobs/{id}/video` | 업로드 영상 스트리밍 (HTTP `Range` 지원) |
+
+다른 코치의 Job에 접근하면 존재하지 않는 Job과 똑같이 `404`를 반환합니다.
+
+### 서버 상태
+
+| 메서드 & 경로 | 설명 |
+|---|---|
+| `GET /api/health` | 서버 상태, 워커 모드, WM-09 기준과 사후 연결 설정, 불러온 데모 수 (비로그인) |
+
+---
+
+## 5. 환경 변수
+
+| 환경 변수 | 기본값 | 설명 |
+|---|---|---|
+| `COURTLAB_WORKER_MODE` | `mock` | 분석 워커 모드 (`mock` 또는 외부 CLI 연동용 `command`) |
+| `COURTLAB_WORKER_COMMAND` | 없음 | `command` 모드에서 실행할 명령 템플릿 (`{video}`, `{output}`, `{post_link}` 치환). 비어 있으면 `mock`으로 동작 |
+| `COURTLAB_WM09_POST_LINK` | `false` | 외부 분석 명령에 WM-09 사후 연결(`--post-link`)을 요청. `mock` 모드에는 영향 없음 |
+| `COURTLAB_DEMO_DIR` | `data/demos` | 공개 NBA 데모 데이터 디렉터리 |
+| `COURTLAB_DEMO_VIDEOS_DIR` | 없음 | 데모 영상을 먼저 찾을 디렉터리 (`{데모 ID}.mp4`) |
+| `COURTLAB_DEMO_VIDEO_PATH` | 없음 | 로그인 후 보이는 합성 샘플 Job에 연결할 `.mp4` 파일 경로 (NBA 데모와 무관) |
+| `COURTLAB_FIXTURE_PATH` | `data/fixtures/demo_job_result.json` | 합성 샘플 Job의 결과 파일 |
+| `COURTLAB_DB_PATH` | `data/courtlab.db` | SQLite 데이터베이스 파일 경로 |
+| `COURTLAB_STORAGE_DIR` | `data/storage` | 업로드 영상과 분석 결과 저장 디렉터리 |
+| `COURTLAB_MAX_UPLOAD_BYTES` | `100000000` (100 MB) | 최대 업로드 바이트 (`frontend/nginx.conf`의 한도는 `105m`) |
+| `COURTLAB_MAX_DURATION_MS` | `30000` | 최대 영상 길이(ms). 결과 스키마의 상한도 30초이므로 더 늘릴 수 없음 |
+| `COURTLAB_SESSION_TTL_HOURS` | `168` | 로그인 유지 시간 |
+| `COURTLAB_COOKIE_SECURE` | `false` | 세션 쿠키를 HTTPS로만 전송. HTTPS로 배포할 때 `true`로 설정 |
+| `COURTLAB_ALLOWED_ORIGINS` | 없음 | 추가로 허용할 CORS 출처(쉼표 구분) |
+| `COURTLAB_PUBLIC_URL` | 없음 | 프런트엔드 **빌드** 변수. 링크 미리보기 이미지의 절대 URL에 사용 |
+
+`docker-compose.yml`은 일부 변수만 컨테이너에 전달합니다. `COURTLAB_DEMO_VIDEOS_DIR`처럼 목록에 없는 변수는 `environment`에 추가하고, 필요한 디렉터리는 볼륨으로 연결하세요.

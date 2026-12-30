@@ -1,5 +1,5 @@
 import React from "react";
-import type { ActionKey } from "../types/studio";
+import type { PredictionAction } from "../types/api";
 import { COURT_END, LOGO_MARK, LOGO_ORANGE } from "../lib/court";
 
 /** Line markings of a full court, drawn lying down in centimeters (2800 x 1500). */
@@ -41,13 +41,38 @@ export const Defender: React.FC<{ r: number; width?: number }> = ({ r, width = r
   <path d={xPath(r)} fill="none" stroke="var(--color-defense)" strokeWidth={width} strokeLinecap="round" />
 );
 
-const GLYPH: Record<ActionKey, string> = {
+/** Defender with room for a number: the X arms stop at a center disc. */
+export const NumberedDefender: React.FC<{
+  /** Arm start, on both axes. */
+  a: number;
+  /** Arm end, on both axes. */
+  b: number;
+  armStroke: number;
+  discR: number;
+}> = ({ a, b, armStroke, discR }) => (
+  <>
+    <path
+      d={`M${-b} ${-b}L${-a} ${-a}M${a} ${a}L${b} ${b}M${b} ${-b}L${a} ${-a}M${-a} ${a}L${-b} ${b}`}
+      fill="none"
+      stroke="var(--color-defense)"
+      strokeWidth={armStroke}
+      strokeLinecap="round"
+    />
+    <circle r={discR} fill="var(--color-court-run)" stroke="var(--color-defense)" strokeWidth={5} />
+  </>
+);
+
+/** "#30 Curry" -> "30", "30" -> "30", "1번" -> "1" */
+export const tokenLabel = (label: string): string =>
+  label.match(/\d{1,2}/)?.[0] ?? Array.from(label.trim()).slice(0, 2).join("");
+
+const GLYPH: Record<PredictionAction, string> = {
   pass: "M3 12H56M49 5 58 12 49 19",
   drive: "M3 12 9 5 17 19 25 5 33 19 41 5 47 12H58M50 5 59 12 50 19",
   shot: "M3 8.5H53M3 15.5H53M49 3 60 12 49 21",
 };
 
-export const ActionGlyph: React.FC<{ action: ActionKey; width?: number; title?: string }> = ({
+export const ActionGlyph: React.FC<{ action: PredictionAction; width?: number; title?: string }> = ({
   action,
   width = 56,
   title,

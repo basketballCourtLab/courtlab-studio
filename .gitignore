@@ -24,12 +24,18 @@ frontend/dist/
 *.safetensors
 *.jsonl.gz
 *.mp4
+!data/demos/videos/*.mp4
 *.mov
 *.7z
 data/raw/
 data/uploads/
+data/storage/
+data/courtlab.db*
 data/reviews_store.json
 data/jobs_store.json
+*.db
+*.db-wal
+*.db-shm
 
 # OS / Editor
 .DS_Store

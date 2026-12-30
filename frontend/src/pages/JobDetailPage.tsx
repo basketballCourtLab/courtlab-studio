@@ -1,0 +1,437 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
+import { api, ApiClientError } from "../api/client";
+import { AppHeader } from "../components/AppHeader";
+import { MetricsAndReviewPanel } from "../components/MetricsAndReviewPanel";
+import { NotesPanel } from "../components/NotesPanel";
+import { SyncStage } from "../components/SyncStage";
+import { buildJobUrl, navigate } from "../lib/router";
+import { findSceneAtTime, JOB_STATE_META } from "../lib/sync";
+import type {
+  Job,
+  Note,
+  PredictionAction,
+  Result,
+  Scene,
+  User,
+} from "../types/api";
+
+export interface JobDetailPageProps {
+  jobId: string;
+  initialSceneId: string | null;
+  initialTMs: number | null;
+  user: User;
+  onLogout: () => void;
+  onUnauthenticated: () => void;
+}
+
+const POLL_INTERVAL_MS = 2000;
+
+export const JobDetailPage: React.FC<JobDetailPageProps> = ({
+  jobId,
+  initialSceneId,
+  initialTMs,
+  user,
+  onLogout,
+  onUnauthenticated,
+}) => {
+  const [job, setJob] = useState<Job | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
+  const [currentMs, setCurrentMs] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<0.5 | 1>(1);
+  const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+  const [showPrediction, setShowPrediction] = useState(false);
+  const [predictionAction, setPredictionAction] = useState<PredictionAction>("pass");
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [seekRequest, setSeekRequest] = useState<{ tMs: number; nonce: number } | null>(
+    null
+  );
+
+  const initializedResultJobIdRef = useRef<string | null>(null);
+
+  const loadJob = useCallback(async (): Promise<Job | null> => {
+    try {
+      const data = await api.getJob(jobId);
+      setJob(data);
+      setNotFound(false);
+      setError(null);
+      return data;
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
+          onUnauthenticated();
+          return null;
+        }
+        if (err.status === 404) {
+          setNotFound(true);
+          setJob(null);
+          return null;
+        }
+        setError(err.message || `작업 정보를 불러오지 못했습니다 (HTTP ${err.status}).`);
+      } else {
+        setError("네트워크 오류로 작업 정보를 불러오지 못했습니다.");
+      }
+      return null;
+    }
+  }, [jobId, onUnauthenticated]);
+
+  // Initial load when jobId changes
+  useEffect(() => {
+    let cancelled = false;
+    initializedResultJobIdRef.current = null;
+    setLoading(true);
+    setJob(null);
+    setResult(null);
+    setNotes([]);
+    setNotFound(false);
+    setError(null);
+    setPlaying(false);
+    setActiveNoteId(null);
+    setSelectedPlayerId(null);
+    setShowPrediction(false);
+
+    void (async () => {
+      await loadJob();
+      if (!cancelled) {
+        setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [jobId, loadJob]);
+
+  // Poll while queued or processing
+  const isPending = job?.state === "queued" || job?.state === "processing";
+  useEffect(() => {
+    if (!isPending) return;
+    const timer = window.setInterval(() => {
+      void loadJob();
+    }, POLL_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [isPending, loadJob]);
+
+  // Load result + notes once result_available is true
+  useEffect(() => {
+    if (!job?.result_available) return;
+    if (initializedResultJobIdRef.current === job.id) return;
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [resData, noteItems] = await Promise.all([
+          api.getJobResult(job.id),
+          api.listNotes(job.id),
+        ]);
+        if (cancelled) return;
+
+        initializedResultJobIdRef.current = job.id;
+        setResult(resData);
+        setNotes(noteItems);
+
+        // Deep-link & initial selection
+        let chosenScene: Scene | null = null;
+        if (initialSceneId) {
+          chosenScene = resData.scenes.find((s) => s.id === initialSceneId) ?? null;
+        }
+        if (!chosenScene && initialTMs !== null) {
+          chosenScene = findSceneAtTime(resData.scenes, initialTMs);
+        }
+        if (!chosenScene && resData.scenes.length > 0) {
+          chosenScene = resData.scenes[0];
+        }
+
+        setActiveSceneId(chosenScene?.id ?? null);
+
+        if (initialTMs !== null) {
+          const clamped = Math.max(
+            0,
+            Math.min(resData.clip.duration_ms, Math.round(initialTMs))
+          );
+          setCurrentMs(clamped);
+          setSeekRequest({ tMs: clamped, nonce: Date.now() });
+        } else {
+          const startMs = chosenScene?.start_ms ?? 0;
+          setCurrentMs(startMs);
+          if (startMs > 0) {
+            setSeekRequest({ tMs: startMs, nonce: Date.now() });
+          }
+        }
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof ApiClientError && err.status === 401) {
+          onUnauthenticated();
+          return;
+        }
+        if (err instanceof ApiClientError) {
+          setError(err.message || "분석 결과를 불러오지 못했습니다.");
+        } else {
+          setError("네트워크 오류로 분석 결과를 불러오지 못했습니다.");
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [job?.id, job?.result_available, initialSceneId, initialTMs, onUnauthenticated]);
+
+  const activeScene = useMemo(() => {
+    if (!result || result.scenes.length === 0) return null;
+    if (activeSceneId) {
+      const found = result.scenes.find((s) => s.id === activeSceneId);
+      if (found) return found;
+    }
+    return result.scenes[0] ?? null;
+  }, [result, activeSceneId]);
+
+  const handleTimeChange = useCallback(
+    (tMs: number, options?: { fromVideo?: boolean }) => {
+      const maxMs = result?.clip.duration_ms ?? 0;
+      const clamped = Math.max(0, Math.min(maxMs, Math.round(tMs)));
+      setCurrentMs(clamped);
+
+      if (!options?.fromVideo) {
+        setSeekRequest({ tMs: clamped, nonce: Date.now() });
+      }
+
+      if (result && result.scenes.length > 0) {
+        const matched = findSceneAtTime(result.scenes, clamped);
+        if (matched) {
+          setActiveSceneId(matched.id);
+        }
+      }
+    },
+    [result]
+  );
+
+  const handleTogglePlay = useCallback(() => {
+    setPlaying((prev) => !prev);
+  }, []);
+
+  const handleToggleSpeed = useCallback(() => {
+    setSpeed((prev) => (prev === 1 ? 0.5 : 1));
+  }, []);
+
+  const handleSelectScene = useCallback(
+    (scene: Scene) => {
+      setPlaying(false);
+      setActiveSceneId(scene.id);
+      setActiveNoteId(null);
+      setCurrentMs(scene.start_ms);
+      setSeekRequest({ tMs: scene.start_ms, nonce: Date.now() });
+      navigate(buildJobUrl(jobId, { sceneId: scene.id, tMs: scene.start_ms }), {
+        replace: true,
+      });
+    },
+    [jobId]
+  );
+
+  const handleSelectNote = useCallback(
+    (note: Note) => {
+      setPlaying(false);
+      setActiveSceneId(note.scene_id);
+      setCurrentMs(note.t_ms);
+      setActiveNoteId(note.id);
+      setSeekRequest({ tMs: note.t_ms, nonce: Date.now() });
+      navigate(buildJobUrl(jobId, { sceneId: note.scene_id, tMs: note.t_ms }), {
+        replace: true,
+      });
+    },
+    [jobId]
+  );
+
+  const handleNoteCreated = useCallback(
+    (note: Note) => {
+      setNotes((prev) => [...prev, note]);
+      setActiveNoteId(note.id);
+      navigate(buildJobUrl(jobId, { sceneId: note.scene_id, tMs: note.t_ms }), {
+        replace: true,
+      });
+    },
+    [jobId]
+  );
+
+  // Keyboard shortcuts: Space (play/pause), ArrowLeft (-200ms), ArrowRight (+200ms)
+  useEffect(() => {
+    if (!result) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target;
+      if (
+        target instanceof Element &&
+        target.closest(
+          'input, textarea, select, button, a, [role="button"], [contenteditable]'
+        )
+      ) {
+        return;
+      }
+
+      if (e.code === "Space" || e.key === " ") {
+        e.preventDefault();
+        setPlaying((prev) => !prev);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        handleTimeChange(currentMs - 200);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        handleTimeChange(currentMs + 200);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [result, currentMs, handleTimeChange]);
+
+  const noteTimestampsMs = useMemo(() => notes.map((n) => n.t_ms), [notes]);
+
+  const headerTitle = result?.clip.title ?? job?.title;
+
+  return (
+    <div className="min-h-screen bg-ground">
+      <AppHeader
+        user={user}
+        backToJobs
+        title={headerTitle}
+        onLogout={onLogout}
+      />
+
+      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 rounded border border-rule bg-surface py-16 text-sm text-muted">
+            <Loader2 className="h-5 w-5 animate-spin text-action" aria-hidden="true" />
+            <span>분석 작업을 불러오는 중…</span>
+          </div>
+        ) : notFound ? (
+          <section className="mx-auto max-w-lg rounded border border-rule bg-surface p-6 text-center">
+            <AlertCircle className="mx-auto h-8 w-8 text-muted" aria-hidden="true" />
+            <h1 className="heading mt-3 text-lg text-ink">
+              분석 작업을 찾을 수 없거나 접근 권한이 없습니다
+            </h1>
+            <p className="mt-1.5 text-sm text-muted">
+              삭제된 작업이거나 다른 계정에 속한 분석 작업일 수 있습니다.
+            </p>
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                className="btn btn-primary"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>작업 목록으로 돌아가기</span>
+              </button>
+            </div>
+          </section>
+        ) : error && !result ? (
+          <section className="mx-auto max-w-lg rounded border border-danger/40 bg-surface p-6 text-center">
+            <AlertCircle className="mx-auto h-8 w-8 text-danger" aria-hidden="true" />
+            <h1 className="heading mt-3 text-lg text-ink">작업을 불러오지 못했습니다</h1>
+            <p className="mt-1.5 text-sm text-danger">{error}</p>
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                className="btn"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>작업 목록으로</span>
+              </button>
+            </div>
+          </section>
+        ) : job && isPending ? (
+          <section className="mx-auto max-w-lg rounded border border-rule bg-surface p-6 text-center">
+            <Loader2 className="mx-auto h-8 w-8 animate-spin text-action" aria-hidden="true" />
+            <h1 className="heading mt-3 text-lg text-ink">{job.title}</h1>
+            <p className="mt-1.5 text-sm text-muted">
+              현재 상태:{" "}
+              <span className="font-semibold text-ink">
+                {JOB_STATE_META[job.state]?.label ?? job.state}
+              </span>
+            </p>
+            <p className="mt-2 text-xs text-muted">
+              영상 분석이 완료되면 자동으로 결과 화면이 열립니다. (2초마다 상태 확인 중)
+            </p>
+          </section>
+        ) : job && job.state === "failed" ? (
+          <section className="mx-auto max-w-lg rounded border border-danger/40 bg-surface p-6 text-center">
+            <AlertCircle className="mx-auto h-8 w-8 text-danger" aria-hidden="true" />
+            <h1 className="heading mt-3 text-lg text-ink">영상 분석에 실패했습니다</h1>
+            <p className="mt-2 text-sm text-danger">
+              {job.error?.message ?? "알 수 없는 오류로 분석을 완료하지 못했습니다."}
+            </p>
+            {job.error?.code && (
+              <p className="mt-1 text-xs text-muted">
+                오류 코드: <code className="rounded bg-ground px-1.5 py-0.5">{job.error.code}</code>
+              </p>
+            )}
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                className="btn btn-primary"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>목록으로 돌아가 다시 업로드</span>
+              </button>
+            </div>
+          </section>
+        ) : result ? (
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+            <SyncStage
+              result={result}
+              scene={activeScene}
+              currentMs={currentMs}
+              playing={playing}
+              speed={speed}
+              selectedPlayerId={selectedPlayerId}
+              showPrediction={showPrediction}
+              predictionAction={predictionAction}
+              onTimeChange={handleTimeChange}
+              onTogglePlay={handleTogglePlay}
+              onToggleSpeed={handleToggleSpeed}
+              onSelectPlayer={setSelectedPlayerId}
+              onTogglePrediction={() => setShowPrediction((prev) => !prev)}
+              onChangePredictionAction={setPredictionAction}
+              seekRequest={seekRequest}
+              noteTimestampsMs={noteTimestampsMs}
+            />
+
+            <div className="space-y-4">
+              <MetricsAndReviewPanel
+                result={result}
+                scene={activeScene}
+                currentMs={currentMs}
+                onSelectScene={handleSelectScene}
+                selectedPlayerId={selectedPlayerId}
+                onSelectPlayer={setSelectedPlayerId}
+              />
+
+              <NotesPanel
+                jobId={jobId}
+                scenes={result.scenes}
+                activeScene={activeScene}
+                currentMs={currentMs}
+                notes={notes}
+                activeNoteId={activeNoteId}
+                onNoteCreated={handleNoteCreated}
+                onSelectNote={handleSelectNote}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center gap-2 rounded border border-rule bg-surface py-16 text-sm text-muted">
+            <Loader2 className="h-5 w-5 animate-spin text-action" aria-hidden="true" />
+            <span>분석 결과를 불러오는 중…</span>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+};

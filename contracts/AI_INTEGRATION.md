@@ -1,54 +1,65 @@
-# `courtlab-ai` ↔ `courtlab-studio` 연동 규약
+# `courtlab-ai` ↔ `courtlab-studio` 연동 규약 (Prototype API v1)
 
-`basketballCourtLab` 조직은 **모델 연구·학습 저장소**와 **웹 서비스·배포 저장소**를 분리해 팀원 간 충돌 없이 병렬 개발합니다.
+본 문서는 `basketballCourtLab/courtlab-ai`의 공식 인계 문서(`FULLSTACK_HANDOFF.md`, `courtlab_openapi.json`)와 **WM-09**(커밋 `4f45d36`) 실험 결론을 기준으로 백엔드 분석 워커와 웹 프로토타입 간의 계약 경계를 정의합니다.
 
-## 1. 저장소 역할 경계
+## 1. 계약 기준 파일
+- [contracts/prototype_openapi.json](prototype_openapi.json) — OpenAPI 3.1.0 명세 (`CourtLab Prototype API v1.0.0`)
+- [data/fixtures/demo_job_result.json](../data/fixtures/demo_job_result.json) — 정상 장면(`scene-01`) + 누락 검토 장면(`scene-02`) 합성 결과 픽스처
 
-| 저장소 | 담당 범위 | 포함되는 자산 | 포함 금지 자산 |
-|---|---|---|---|
-| **`basketballCourtLab/courtlab-ai`** | AI 모델 연구·학습·평가·비전 추적 (`world_model.py`, `wm03.py`, `vision.py`) | 학습/평가/추적 코드, `CONTRACT.md`, 실험 리포트 (`WM02/WM03`) | 웹 백엔드/프론트 코드, 원시 트래킹, `*.pt` |
-| **`basketballCourtLab/courtlab-studio`** *(본 저장소)* | 웹 백엔드(FastAPI), 프론트엔드(React), 배포 데이터 번들, Docker/Codespaces/CI | `backend/`, `frontend/`, `contracts/`, 검증된 배포용 `data/*.json`, `data/manifest.json`, Docker/CI | 원시 `*.jsonl.gz`, 체크포인트 `*.pt`, 원본 영상 `*.mp4`, 인증 키 |
+## 2. 워커 연동 모드 (`COURTLAB_WORKER_MODE`)
+`backend/app/worker.py`의 `JobWorker`는 두 가지 실행 모드를 지원합니다.
 
-## 2. 데이터 인계 파이프라인 (Offline Artifact Handoff)
+| 모드 | 환경변수 | 동작 |
+|---|---|---|
+| `mock` *(기본값)* | `COURTLAB_WORKER_MODE=mock` | 업로드된 MP4를 `ffprobe`로 디코딩·길이(≤30초) 검증한 뒤 OpenAPI `Result` 규격의 합성 결과를 생성해 전체 업로드·동기화·메모 플로우를 즉시 시연 |
+| `command` | `COURTLAB_WORKER_MODE=command`<br>`COURTLAB_WORKER_COMMAND="..."` | 외부 `courtlab-ai` 비전·추적 명령에 `{video}` / `{output}` 경로를 전달해 실행하고, 출력 JSON을 `app.schemas.Result`로 엄격 검증 후 저장 |
 
-웹 서비스 런타임에는 **PyTorch / GPU 의존성을 두지 않으며**, `courtlab-ai`가 GPU 서버(`knsw`)에서 추론해 내보낸 **`CONTRACT v1` 호환 JSON 번들**을 경계로 연동합니다.
+## 3. 상태 전이 및 표시 불변식
+- 상태: `queued → processing → ready | review_required | failed`
+- `ready`: 표시 가능한 장면이 1개 이상 (`review_required` 장면 포함 가능)
+- `review_required`: 결과 JSON은 존재하나 표시 가능한 장면이 0개
+- `failed`: `unprocessable_video`(디코딩 불가·30초 초과) 또는 `analysis_failed`, 결과 조회 시 `409 no_result`
+- 시간 동기화: 원본 클립 0 기준 정수 밀리초(`t_ms`), 현재 시간 이하의 마지막 관측 프레임과 200 ms 초과 차이면 관측 없음 처리
+- `metrics === null`이면 프론트엔드에서 임의 추정값을 계산하지 않고 공백(`–`)으로 표시
+- `prediction` 기본값은 `null`이며 존재할 때도 사용자가 명시적으로 켠 경우에만 점선으로 구분 표시
 
-```
-[basketballCourtLab/courtlab-ai] (GPU 서버 knsw)
-  ├── wm03.py / world_model.py  ──▶  scripts/export_wm03_scenes.py  ──▶  acb_b_rel512_scenes.json
-  └── vision.py + world_model.py --video  ────────────────────────────▶  video.json
-                                                                              │
-                                               scripts/sync_from_courtlab_ai.py (스키마 검증 + SHA-256)
-                                                                              ▼
-[basketballCourtLab/courtlab-studio]
-  ├── data/manifest.json                (출처 커밋, 모델 버전, 체크포인트명, 해시 기록)
-  ├── data/acb_b_rel512_scenes.json     (배포 기본 데이터 번들)
-  ├── POST /api/jobs                    (실시간 scenes.json / video.json 업로드 및 검토 대기 큐)
-  └── GET /api/reviews/export           (review.json 내보내기 → 코치 피드백 환류)
-```
+## 4. WM-09 반영 기준 (`courtlab-ai@4f45d36`)
+**결론: 서비스 기본값을 유지합니다.** 실험에서 개선된 항목은 있었지만 채택 기준을 충족하지 못했습니다.
 
-## 3. 모델 업데이트 시 연동 절차
+| 항목 | 결과 | Studio 적용 |
+|---|---|---|
+| Transformer 오프라인 사후 연결 | SportsMOT A/B에서 IDF1 개선 | 선택 옵션, 기본 꺼짐 |
+| 고해상도 타일 공 검출 | China 영상의 작은 공 검출에 도움, 지연 222–334 ms | 기본 경로에 미적용 |
+| 10명 전원 2초 연속 관측 | 0/351건 | 누락 선수를 추정해 채우지 않고 `missing_players`로 검토 표시 |
+| 경기 간 공 검출 채택 기준 | 미충족 | 업로드 영상의 공은 `unverified_hidden`으로 숨김 |
 
-1. `courtlab-ai`에서 새 모델(예: `WM-03` 후속 또는 `WM-04`) 학습이 완료되면 `gpu-server`에서 장면 번들을 추출합니다:
-   ```bash
-   python scripts/export_wm03_scenes.py \
-     --source ~/courtlab-runs/wm-full-01/data \
-     --checkpoint ~/courtlab-runs/wm-03/<NEW_CKPT>.pt \
-     --run-meta ~/courtlab-runs/wm-03/<NEW_META>.json \
-     --output /tmp/new_scenes.json
-   ```
-2. 본 저장소(`courtlab-studio`)에서 검증·동기화 스크립트를 실행합니다:
-   ```bash
-   python scripts/sync_from_courtlab_ai.py \
-     --input /tmp/new_scenes.json \
-     --target data/acb_b_rel512_scenes.json \
-     --ai-commit <courtlab-ai-git-sha>
-   ```
-3. `sync_from_courtlab_ai.py`가 `contracts/scene_v1.schema.json` 핵심 불변식(좌표 finite/null, `paths` 3×5×10×2, `actual` 1 또는 6프레임)을 검증하고 `data/manifest.json`의 SHA-256과 메타데이터를 자동 갱신합니다.
-4. PR 생성 시 `.github/workflows/ci.yml`이 백엔드 테스트·프론트 빌드·데이터 매니페스트 무결성을 자동 검증합니다.
+### 사후 연결 옵션 (`COURTLAB_WM09_POST_LINK`)
+- 기본값은 `false`이며 `Settings.wm09_post_link`로 읽습니다.
+- `COURTLAB_WORKER_MODE=command`의 외부 분석 명령을 위한 옵션입니다. Studio는 사후 연결을 직접 수행하지 않으며 `mock` 모드 결과에는 영향이 없습니다.
+- 외부 명령은 서버 프로세스의 환경변수를 상속하므로 이 값을 직접 읽어 적용 여부를 결정합니다.
+- `pipeline_meta.post_link_applied`에는 설정값이 아니라 **실제 적용 여부**를 기록합니다.
 
-## 4. 향후 실시간 추론 서버 확장 포인트
+### 추가된 선택 필드
+기존 결과 JSON은 아래 필드가 없어도 유효합니다.
 
-추후 영상 업로드(`video.json` 자동 생성)나 실시간 경로 편집 추론이 필요해지면:
-- `courtlab-ai`의 추론 워커(`vision.py` + `wm03.py`)를 별도 GPU 워커 서비스로 띄우고,
-- `courtlab-studio/backend/app/routes/jobs.py`의 `POST /api/jobs`가 해당 워커에 비동기 작업을 위임한 뒤 완료된 `video.json`을 저장하는 구조로 확장할 수 있습니다 (`job_id` 인터페이스가 이미 준비되어 있음).
+- `Result.pipeline_meta`: `baseline_version`(필수, 업로드 기본값 `wm09-service-default`), `post_link_applied`, `ball_status`, `source_attribution`, `caveat`
+- `Frame.ball_xy_m`: 코트 중심 원점의 `[x, y]` 미터 좌표 또는 `null`
+- 공은 `ball_status`가 `verified`이고 `ball_xy_m`이 있을 때만 그립니다. `pipeline_meta`가 없으면 미검증으로 취급합니다.
+
+스키마는 `ball_status`와 `ball_xy_m`의 조합을 검사하지 않습니다. 워커는 미검증 공 좌표를 `null`로 내보내야 합니다.
+
+## 5. 데이터 출처 분리
+
+| | `user_video` | `nba_sportvu_demo` |
+|---|---|---|
+| 경로 | `/api/jobs/**` | `/api/demos/**` |
+| 접근 | 세션 인증, 소유자만 조회 | 비로그인 공개, `GET` 전용 |
+| 좌표 | 업로드 영상 분석 결과 (`mock` 모드는 합성 좌표) | 2015–16 NBA SportVU 선수·공 좌표, 25 Hz → 5 Hz(200 ms) |
+| `ball_status` | `unverified_hidden` | `verified` |
+| 영상 | 사용자가 올린 원본 MP4 | 좌표로 미리 렌더링한 중계 시점 프리뷰 MP4 (실제 중계 영상 아님) |
+| 메모 | DB에 저장 | 제공 메모는 읽기 전용, 체험 메모는 서버에 전송하지 않음 |
+
+- SportVU 좌표는 WM-09 비전 모델의 출력이 아니므로 데모 화면을 업로드 분석 성능의 근거로 제시하지 않습니다.
+- 데모 데이터는 `COURTLAB_DEMO_DIR`(기본 `data/demos`)에서 읽습니다. `COURTLAB_DEMO_VIDEOS_DIR`을 지정하면 MP4 디렉터리만 바꿀 수 있습니다.
+- 프리뷰 MP4가 없으면 `has_video`는 `false`, `clip.playback_url`은 `null`이며 좌표와 지표는 그대로 제공합니다.
+- 영상 응답은 HTTP Range를 지원합니다(`200`, `206`, `416`). 없는 데모는 `404 not_found`입니다.

@@ -7,18 +7,8 @@ on:
     branches: [main]
 
 jobs:
-  data-contract:
-    name: Validate CONTRACT v1 data & manifest
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - run: python scripts/sync_from_courtlab_ai.py --verify
-
-  backend:
-    name: Backend FastAPI smoke tests
+  contract:
+    name: Validate OpenAPI, fixture & NBA demo contracts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +16,58 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r backend/requirements.txt
-      - run: pytest backend/tests/test_smoke.py -v
+      - name: Validate OpenAPI JSON, Result fixture and NBA demos
+        run: |
+          PYTHONPATH=backend python - <<'PY'
+          import json
+          from pathlib import Path
+
+          from app.schemas import DemoListResponse, Note, Result
+
+
+          def load(path):
+              print(f"Checking {path}", flush=True)
+              return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+          load("contracts/prototype_openapi.json")
+          Result.model_validate(load("data/fixtures/demo_job_result.json"))
+
+          demos = Path("data/demos")
+          catalog = DemoListResponse.model_validate(load(demos / "catalog.json"))
+          if not catalog.items:
+              raise SystemExit("data/demos/catalog.json must list at least one demo")
+
+          for item in catalog.items:
+              Result.model_validate(load(demos / item.id / "result.json"))
+
+              notes = load(demos / item.id / "notes.json")
+              if isinstance(notes, dict):
+                  notes = notes["items"]
+              if not isinstance(notes, list):
+                  raise SystemExit(f"{item.id}: notes.json must contain a list of notes")
+              for note in notes:
+                  Note.model_validate(note)
+
+              video = demos / "videos" / f"{item.id}.mp4"
+              if item.has_video and not video.is_file():
+                  raise SystemExit(f"{item.id}: has_video is true but {video} is missing")
+
+          print(f"Contract validation passed ({len(catalog.items)} demos).")
+          PY
+
+  backend:
+    name: Backend FastAPI tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pip install -r backend/requirements.txt
+      - run: PYTHONPATH=backend pytest backend/tests -v
 
   frontend:
     name: Frontend TypeScript & Vite build
@@ -39,4 +80,4 @@ jobs:
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
       - working-directory: frontend
-        run: npm ci && npm run build
+        run: npm ci && npx tsc --noEmit && npm run build
