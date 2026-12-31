@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d1524"/>
+      <stop offset="100%" stop-color="#060911"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="200" y1="720" x2="760" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="52%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="300" y1="820" x2="830" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0891b2"/>
+      <stop offset="52%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#a5f3fc"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <path d="M 271.38,681.85 A 290,290 0 0,1 679.85,273.38 L 552.65,400.58 A 112,112 0 0,0 398.58,554.65 Z" fill="url(#orange)"/>
+  <path d="M 752.62,342.15 A 290,290 0 0,1 344.15,750.62 L 471.35,623.42 A 112,112 0 0,0 625.42,469.35 Z" fill="url(#cyan)"/>
+</svg>

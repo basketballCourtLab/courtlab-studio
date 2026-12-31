@@ -1,0 +1,711 @@
+{
+  "schema_version": 1,
+  "job_id": "demo-job-01",
+  "data_source": "synthetic",
+  "clip": {
+    "id": "demo-clip-01",
+    "title": "합성 농구 예시",
+    "duration_ms": 2400,
+    "playback_url": null
+  },
+  "sampling": {
+    "interval_ms": 200,
+    "court": {
+      "length_m": 28,
+      "width_m": 15,
+      "origin": "center",
+      "x_axis": "length",
+      "y_axis": "width"
+    }
+  },
+  "players": [
+    {
+      "id": "p01",
+      "label": "1번",
+      "role": "attack"
+    },
+    {
+      "id": "p02",
+      "label": "2번",
+      "role": "attack"
+    },
+    {
+      "id": "p03",
+      "label": "3번",
+      "role": "attack"
+    },
+    {
+      "id": "p04",
+      "label": "4번",
+      "role": "attack"
+    },
+    {
+      "id": "p05",
+      "label": "5번",
+      "role": "attack"
+    },
+    {
+      "id": "p06",
+      "label": "1번",
+      "role": "defense"
+    },
+    {
+      "id": "p07",
+      "label": "2번",
+      "role": "defense"
+    },
+    {
+      "id": "p08",
+      "label": "3번",
+      "role": "defense"
+    },
+    {
+      "id": "p09",
+      "label": "4번",
+      "role": "defense"
+    },
+    {
+      "id": "p10",
+      "label": "5번",
+      "role": "defense"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-01",
+      "title": "팀 간격 비교",
+      "start_ms": 0,
+      "end_ms": 1200,
+      "review_state": "ready",
+      "issues": [],
+      "frames": [
+    {
+     "t_ms": 0,
+     "review_state": "ready",
+     "issues": [],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-4, -2]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4, -5]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [8, -2]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 4]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-2, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [3, 4]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -4]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": [9, -1]
+      },
+      {
+       "player_id": "p10",
+       "xy_m": [10, 2]
+      }
+     ],
+     "metrics": {
+      "attack_width_m": 10,
+      "defense_width_m": 8,
+      "attack_mean_nearest_defender_m": 1.813
+     }
+    },
+    {
+     "t_ms": 200,
+     "review_state": "ready",
+     "issues": [],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-3.69, -1.82]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4.07, -4.96]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [7.93, -1.92]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 3.96]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-1.93, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [2.93, 4.04]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -3.92]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": [9.07, -1.04]
+      },
+      {
+       "player_id": "p10",
+       "xy_m": [9.93, 2]
+      }
+     ],
+     "metrics": {
+      "attack_width_m": 9.96,
+      "defense_width_m": 7.96,
+      "attack_mean_nearest_defender_m": 1.744
+     }
+    },
+    {
+     "t_ms": 400,
+     "review_state": "ready",
+     "issues": [],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-3.38, -1.64]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4.14, -4.92]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [7.86, -1.84]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 3.92]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-1.86, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [2.86, 4.08]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -3.84]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": [9.14, -1.08]
+      },
+      {
+       "player_id": "p10",
+       "xy_m": [9.86, 2]
+      }
+     ],
+     "metrics": {
+      "attack_width_m": 9.92,
+      "defense_width_m": 7.92,
+      "attack_mean_nearest_defender_m": 1.686
+     }
+    },
+    {
+     "t_ms": 600,
+     "review_state": "ready",
+     "issues": [],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-3.07, -1.46]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4.21, -4.88]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [7.79, -1.76]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 3.88]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-1.79, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [2.79, 4.12]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -3.76]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": [9.21, -1.12]
+      },
+      {
+       "player_id": "p10",
+       "xy_m": [9.79, 2]
+      }
+     ],
+     "metrics": {
+      "attack_width_m": 9.88,
+      "defense_width_m": 7.88,
+      "attack_mean_nearest_defender_m": 1.641
+     }
+    },
+    {
+     "t_ms": 800,
+     "review_state": "ready",
+     "issues": [],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-2.76, -1.28]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4.28, -4.84]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [7.72, -1.68]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 3.84]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-1.72, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [2.72, 4.16]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -3.68]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": [9.28, -1.16]
+      },
+      {
+       "player_id": "p10",
+       "xy_m": [9.72, 2]
+      }
+     ],
+     "metrics": {
+      "attack_width_m": 9.84,
+      "defense_width_m": 7.84,
+      "attack_mean_nearest_defender_m": 1.61
+     }
+    },
+    {
+     "t_ms": 1000,
+     "review_state": "ready",
+     "issues": [],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-2.45, -1.1]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4.35, -4.8]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [7.65, -1.6]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 3.8]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-1.65, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [2.65, 4.2]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -3.6]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": [9.35, -1.2]
+      },
+      {
+       "player_id": "p10",
+       "xy_m": [9.65, 2]
+      }
+     ],
+     "metrics": {
+      "attack_width_m": 9.8,
+      "defense_width_m": 7.8,
+      "attack_mean_nearest_defender_m": 1.597
+     }
+    }
+      ],
+      "prediction": null
+    },
+    {
+      "id": "scene-02",
+      "title": "수비 선수 가림",
+      "start_ms": 1200,
+      "end_ms": 2400,
+      "review_state": "review_required",
+      "issues": [
+    "missing_players"
+      ],
+      "frames": [
+    {
+     "t_ms": 1200,
+     "review_state": "review_required",
+     "issues": [
+      "missing_players"
+     ],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-4, -2]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4, -5]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [8, -2]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 4]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-2, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [3, 4]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -4]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": null
+      },
+      {
+       "player_id": "p10",
+       "xy_m": null
+      }
+     ],
+     "metrics": null
+    },
+    {
+     "t_ms": 1400,
+     "review_state": "review_required",
+     "issues": [
+      "missing_players"
+     ],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-3.69, -1.82]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4.07, -4.96]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [7.93, -1.92]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 3.96]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-1.93, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [2.93, 4.04]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -3.92]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": null
+      },
+      {
+       "player_id": "p10",
+       "xy_m": null
+      }
+     ],
+     "metrics": null
+    },
+    {
+     "t_ms": 1600,
+     "review_state": "review_required",
+     "issues": [
+      "missing_players"
+     ],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-3.38, -1.64]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4.14, -4.92]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [7.86, -1.84]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 3.92]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-1.86, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [2.86, 4.08]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -3.84]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": null
+      },
+      {
+       "player_id": "p10",
+       "xy_m": null
+      }
+     ],
+     "metrics": null
+    },
+    {
+     "t_ms": 1800,
+     "review_state": "review_required",
+     "issues": [
+      "missing_players"
+     ],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-3.07, -1.46]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4.21, -4.88]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [7.79, -1.76]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 3.88]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-1.79, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [2.79, 4.12]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -3.76]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": null
+      },
+      {
+       "player_id": "p10",
+       "xy_m": null
+      }
+     ],
+     "metrics": null
+    },
+    {
+     "t_ms": 2000,
+     "review_state": "review_required",
+     "issues": [
+      "missing_players"
+     ],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-2.76, -1.28]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4.28, -4.84]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [7.72, -1.68]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 3.84]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-1.72, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [2.72, 4.16]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -3.68]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": null
+      },
+      {
+       "player_id": "p10",
+       "xy_m": null
+      }
+     ],
+     "metrics": null
+    },
+    {
+     "t_ms": 2200,
+     "review_state": "review_required",
+     "issues": [
+      "missing_players"
+     ],
+     "positions": [
+      {
+       "player_id": "p01",
+       "xy_m": [-2.45, -1.1]
+      },
+      {
+       "player_id": "p02",
+       "xy_m": [1, 5]
+      },
+      {
+       "player_id": "p03",
+       "xy_m": [4.35, -4.8]
+      },
+      {
+       "player_id": "p04",
+       "xy_m": [7.65, -1.6]
+      },
+      {
+       "player_id": "p05",
+       "xy_m": [10, 3.8]
+      },
+      {
+       "player_id": "p06",
+       "xy_m": [-1.65, -2]
+      },
+      {
+       "player_id": "p07",
+       "xy_m": [2.65, 4.2]
+      },
+      {
+       "player_id": "p08",
+       "xy_m": [5, -3.6]
+      },
+      {
+       "player_id": "p09",
+       "xy_m": null
+      },
+      {
+       "player_id": "p10",
+       "xy_m": null
+      }
+     ],
+     "metrics": null
+    }
+      ],
+      "prediction": null
+    }
+  ]
+}

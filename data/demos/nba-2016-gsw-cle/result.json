@@ -1,0 +1,7464 @@
+{
+  "schema_version": 1,
+  "job_id": "nba-2016-gsw-cle",
+  "data_source": "nba_sportvu_demo",
+  "clip": {
+    "id": "clip-nba-2016-gsw-cle",
+    "title": "73승 워리어스 원정 · GSW @ CLE",
+    "duration_ms": 15600,
+    "playback_url": null
+  },
+  "sampling": {
+    "interval_ms": 200,
+    "court": {
+      "length_m": 28,
+      "width_m": 15,
+      "origin": "center",
+      "x_axis": "length",
+      "y_axis": "width"
+    }
+  },
+  "pipeline_meta": {
+    "baseline_version": "sportvu-15-16-preprocessed",
+    "post_link_applied": false,
+    "ball_status": "verified",
+    "source_attribution": "2015–16 NBA SportVU Open Tracking Archive (linouk23/NBA-Player-Movements)",
+    "caveat": "선수와 공은 SportVU 실측 좌표입니다. 영상은 이 좌표로 만든 프리뷰이며 중계 화면이 아닙니다. What-if 경로는 실측 위치와 속도에서 출발한 규칙 기반 가상 시나리오입니다."
+  },
+  "players": [
+    {
+      "id": "p01",
+      "label": "12 Bogut",
+      "role": "attack"
+    },
+    {
+      "id": "p02",
+      "label": "30 Curry",
+      "role": "attack"
+    },
+    {
+      "id": "p03",
+      "label": "11 Thompson",
+      "role": "attack"
+    },
+    {
+      "id": "p04",
+      "label": "23 Green",
+      "role": "attack"
+    },
+    {
+      "id": "p05",
+      "label": "40 Barnes",
+      "role": "attack"
+    },
+    {
+      "id": "p06",
+      "label": "23 James",
+      "role": "defense"
+    },
+    {
+      "id": "p07",
+      "label": "5 Smith",
+      "role": "defense"
+    },
+    {
+      "id": "p08",
+      "label": "0 Love",
+      "role": "defense"
+    },
+    {
+      "id": "p09",
+      "label": "2 Irving",
+      "role": "defense"
+    },
+    {
+      "id": "p10",
+      "label": "20 Mozgov",
+      "role": "defense"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-01",
+      "title": "전개 · 그린-커리 연계",
+      "start_ms": 0,
+      "end_ms": 9200,
+      "review_state": "ready",
+      "issues": [],
+      "frames": [
+        {
+          "t_ms": 0,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                1.021,
+                -3.805
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                1.77,
+                5.792
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                5.287,
+                -6.706
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -7.584,
+                -0.302
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -6.156,
+                0.282
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                6.577,
+                -1.159
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                6.45,
+                -5.248
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                1.259,
+                -0.753
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                4.667,
+                3.602
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                3.546,
+                0.432
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -5.73,
+            -0.254
+          ],
+          "metrics": {
+            "attack_width_m": 12.498,
+            "defense_width_m": 8.85,
+            "attack_mean_nearest_defender_m": 4.98
+          }
+        },
+        {
+          "t_ms": 200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                1.706,
+                -3.872
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                2.596,
+                5.923
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                5.791,
+                -6.737
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -6.869,
+                -0.355
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -5.476,
+                0.095
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                7.002,
+                -1.394
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.047,
+                -5.405
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                1.834,
+                -0.653
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                5.24,
+                3.743
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                3.254,
+                0.369
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -5.271,
+            -0.246
+          ],
+          "metrics": {
+            "attack_width_m": 12.66,
+            "defense_width_m": 9.148,
+            "attack_mean_nearest_defender_m": 4.907
+          }
+        },
+        {
+          "t_ms": 400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                2.355,
+                -3.939
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                3.408,
+                6.054
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                6.233,
+                -6.706
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -6.171,
+                -0.36
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -4.79,
+                -0.142
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                7.346,
+                -1.636
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.521,
+                -5.445
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                2.322,
+                -0.614
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                5.763,
+                3.895
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                2.983,
+                0.27
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -4.642,
+            -0.344
+          ],
+          "metrics": {
+            "attack_width_m": 12.76,
+            "defense_width_m": 9.34,
+            "attack_mean_nearest_defender_m": 4.789
+          }
+        },
+        {
+          "t_ms": 600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                2.975,
+                -3.982
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                4.216,
+                6.182
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                6.64,
+                -6.736
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -5.486,
+                -0.314
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -4.147,
+                -0.332
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                7.626,
+                -1.891
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.862,
+                -5.452
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                2.709,
+                -0.593
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                6.254,
+                4.069
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                2.761,
+                0.114
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -3.807,
+            -0.735
+          ],
+          "metrics": {
+            "attack_width_m": 12.918,
+            "defense_width_m": 9.521,
+            "attack_mean_nearest_defender_m": 4.634
+          }
+        },
+        {
+          "t_ms": 800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                3.589,
+                -4.017
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                5.007,
+                6.285
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                6.996,
+                -6.743
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -4.797,
+                -0.237
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -3.525,
+                -0.377
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                7.835,
+                -2.145
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.141,
+                -5.51
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                3.044,
+                -0.496
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                6.73,
+                4.22
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                2.601,
+                -0.063
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -2.929,
+            -0.43
+          ],
+          "metrics": {
+            "attack_width_m": 13.028,
+            "defense_width_m": 9.73,
+            "attack_mean_nearest_defender_m": 4.294
+          }
+        },
+        {
+          "t_ms": 1000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                4.175,
+                -4.029
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                5.771,
+                6.376
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.316,
+                -6.746
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -4.135,
+                -0.19
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -2.97,
+                -0.242
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                7.993,
+                -2.372
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.327,
+                -5.529
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                3.359,
+                -0.329
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.172,
+                4.352
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                2.496,
+                -0.234
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -2.701,
+            0.034
+          ],
+          "metrics": {
+            "attack_width_m": 13.122,
+            "defense_width_m": 9.881,
+            "attack_mean_nearest_defender_m": 3.986
+          }
+        },
+        {
+          "t_ms": 1200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                4.74,
+                -4.023
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                6.493,
+                6.452
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.548,
+                -6.669
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -3.488,
+                -0.14
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -2.437,
+                -0.01
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                8.109,
+                -2.541
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.458,
+                -5.537
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                3.636,
+                -0.163
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.564,
+                4.475
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                2.475,
+                -0.256
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -2.396,
+            0.423
+          ],
+          "metrics": {
+            "attack_width_m": 13.121,
+            "defense_width_m": 10.012,
+            "attack_mean_nearest_defender_m": 3.653
+          }
+        },
+        {
+          "t_ms": 1400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                5.315,
+                -4.076
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                7.19,
+                6.475
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.728,
+                -6.613
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -2.876,
+                -0.09
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -1.926,
+                0.328
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                8.202,
+                -2.636
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.509,
+                -5.45
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                3.889,
+                -0.066
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.92,
+                4.585
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                2.511,
+                -0.081
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -2.041,
+            0.672
+          ],
+          "metrics": {
+            "attack_width_m": 13.088,
+            "defense_width_m": 10.035,
+            "attack_mean_nearest_defender_m": 3.299
+          }
+        },
+        {
+          "t_ms": 1600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                5.855,
+                -4.118
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                7.835,
+                6.466
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.86,
+                -6.567
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -2.259,
+                -0.047
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -1.411,
+                0.745
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                8.294,
+                -2.693
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.6,
+                -5.433
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.079,
+                0.004
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.274,
+                4.655
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                2.613,
+                0.257
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -1.429,
+            1.146
+          ],
+          "metrics": {
+            "attack_width_m": 13.033,
+            "defense_width_m": 10.088,
+            "attack_mean_nearest_defender_m": 2.995
+          }
+        },
+        {
+          "t_ms": 1800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                6.387,
+                -4.155
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                8.396,
+                6.408
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.987,
+                -6.572
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -1.661,
+                -0.013
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -0.926,
+                1.273
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                8.442,
+                -2.75
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.647,
+                -5.386
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.225,
+                0.08
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.616,
+                4.684
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                2.759,
+                0.683
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -0.768,
+            1.889
+          ],
+          "metrics": {
+            "attack_width_m": 12.98,
+            "defense_width_m": 10.07,
+            "attack_mean_nearest_defender_m": 2.758
+          }
+        },
+        {
+          "t_ms": 2000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                6.865,
+                -4.12
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                8.857,
+                6.336
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.137,
+                -6.547
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -1.068,
+                0.025
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -0.476,
+                1.877
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                8.641,
+                -2.812
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.701,
+                -5.366
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.377,
+                0.149
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.928,
+                4.725
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                2.934,
+                1.165
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -0.588,
+            2.383
+          ],
+          "metrics": {
+            "attack_width_m": 12.883,
+            "defense_width_m": 10.091,
+            "attack_mean_nearest_defender_m": 2.554
+          }
+        },
+        {
+          "t_ms": 2200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                7.365,
+                -4.147
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.234,
+                6.182
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.274,
+                -6.51
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -0.497,
+                0.074
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                -0.026,
+                2.466
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                8.882,
+                -2.835
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.72,
+                -5.343
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.539,
+                0.184
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.186,
+                4.747
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                3.111,
+                1.678
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            -0.127,
+            2.905
+          ],
+          "metrics": {
+            "attack_width_m": 12.692,
+            "defense_width_m": 10.09,
+            "attack_mean_nearest_defender_m": 2.335
+          }
+        },
+        {
+          "t_ms": 2400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                7.829,
+                -4.192
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.513,
+                5.979
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.354,
+                -6.56
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                0.074,
+                0.138
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                0.427,
+                3.01
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                9.141,
+                -2.804
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.742,
+                -5.342
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.68,
+                0.178
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.415,
+                4.737
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                3.252,
+                2.227
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            0.55,
+            3.445
+          ],
+          "metrics": {
+            "attack_width_m": 12.539,
+            "defense_width_m": 10.079,
+            "attack_mean_nearest_defender_m": 2.145
+          }
+        },
+        {
+          "t_ms": 2600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                8.258,
+                -4.242
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.697,
+                5.764
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.341,
+                -6.719
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                0.598,
+                0.257
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                0.888,
+                3.478
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                9.432,
+                -2.751
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.754,
+                -5.327
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.754,
+                0.161
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.613,
+                4.677
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                3.299,
+                2.799
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            1.034,
+            4.024
+          ],
+          "metrics": {
+            "attack_width_m": 12.483,
+            "defense_width_m": 10.004,
+            "attack_mean_nearest_defender_m": 1.99
+          }
+        },
+        {
+          "t_ms": 2800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                8.655,
+                -4.223
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.78,
+                5.588
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.295,
+                -6.911
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                1.084,
+                0.43
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                1.261,
+                3.89
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                9.729,
+                -2.74
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.79,
+                -5.314
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.782,
+                0.187
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.778,
+                4.624
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                3.234,
+                3.354
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            1.323,
+            4.397
+          ],
+          "metrics": {
+            "attack_width_m": 12.499,
+            "defense_width_m": 9.938,
+            "attack_mean_nearest_defender_m": 1.882
+          }
+        },
+        {
+          "t_ms": 3000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                9.022,
+                -4.186
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.744,
+                5.356
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.251,
+                -7.028
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                1.513,
+                0.589
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                1.539,
+                4.252
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.034,
+                -2.747
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.825,
+                -5.3
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.765,
+                0.256
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.873,
+                4.573
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                3.029,
+                3.797
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            1.942,
+            4.242
+          ],
+          "metrics": {
+            "attack_width_m": 12.384,
+            "defense_width_m": 9.873,
+            "attack_mean_nearest_defender_m": 1.715
+          }
+        },
+        {
+          "t_ms": 3200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                9.361,
+                -4.09
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.537,
+                5.116
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.215,
+                -7.133
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                1.921,
+                0.718
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                1.728,
+                4.542
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.306,
+                -2.764
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.839,
+                -5.326
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.706,
+                0.347
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.855,
+                4.528
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                2.938,
+                4.126
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            1.727,
+            3.748
+          ],
+          "metrics": {
+            "attack_width_m": 12.249,
+            "defense_width_m": 9.854,
+            "attack_mean_nearest_defender_m": 1.602
+          }
+        },
+        {
+          "t_ms": 3400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                9.667,
+                -3.977
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.156,
+                4.865
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.194,
+                -7.172
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                2.32,
+                0.811
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                1.921,
+                4.812
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.545,
+                -2.727
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.808,
+                -5.367
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.652,
+                0.456
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.687,
+                4.43
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                3.001,
+                4.315
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            1.984,
+            2.326
+          ],
+          "metrics": {
+            "attack_width_m": 12.037,
+            "defense_width_m": 9.797,
+            "attack_mean_nearest_defender_m": 1.534
+          }
+        },
+        {
+          "t_ms": 3600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                9.918,
+                -3.813
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                8.642,
+                4.704
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.177,
+                -7.121
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                2.722,
+                0.914
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                2.229,
+                5.114
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.707,
+                -2.677
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.755,
+                -5.416
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.658,
+                0.561
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.37,
+                4.279
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                3.243,
+                4.409
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            2.153,
+            1.316
+          ],
+          "metrics": {
+            "attack_width_m": 12.235,
+            "defense_width_m": 9.825,
+            "attack_mean_nearest_defender_m": 1.446
+          }
+        },
+        {
+          "t_ms": 3800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.106,
+                -3.612
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                8.09,
+                4.555
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.168,
+                -6.948
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                3.133,
+                0.999
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                2.683,
+                5.39
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.781,
+                -2.597
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.668,
+                -5.437
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.736,
+                0.635
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.939,
+                4.078
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                3.568,
+                4.344
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            2.357,
+            1.261
+          ],
+          "metrics": {
+            "attack_width_m": 12.338,
+            "defense_width_m": 9.781,
+            "attack_mean_nearest_defender_m": 1.36
+          }
+        },
+        {
+          "t_ms": 4000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.223,
+                -3.382
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                7.588,
+                4.357
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.136,
+                -6.753
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                3.54,
+                1.125
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                3.295,
+                5.627
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.764,
+                -2.513
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.56,
+                -5.453
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.877,
+                0.688
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.479,
+                3.868
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                3.982,
+                4.174
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            3.009,
+            1.424
+          ],
+          "metrics": {
+            "attack_width_m": 12.38,
+            "defense_width_m": 9.627,
+            "attack_mean_nearest_defender_m": 1.284
+          }
+        },
+        {
+          "t_ms": 4200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.26,
+                -3.131
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                7.255,
+                4.057
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.077,
+                -6.624
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                3.904,
+                1.214
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                4.044,
+                5.77
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.68,
+                -2.47
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.452,
+                -5.47
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                5.048,
+                0.741
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.015,
+                3.673
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                4.575,
+                3.907
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            3.866,
+            1.57
+          ],
+          "metrics": {
+            "attack_width_m": 12.394,
+            "defense_width_m": 9.377,
+            "attack_mean_nearest_defender_m": 1.205
+          }
+        },
+        {
+          "t_ms": 4400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.258,
+                -2.938
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                6.961,
+                3.653
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.014,
+                -6.545
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.213,
+                1.269
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                4.866,
+                5.803
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.586,
+                -2.453
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.358,
+                -5.476
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                5.244,
+                0.821
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.613,
+                3.503
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                5.248,
+                3.564
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            4.265,
+            1.483
+          ],
+          "metrics": {
+            "attack_width_m": 12.348,
+            "defense_width_m": 9.04,
+            "attack_mean_nearest_defender_m": 1.155
+          }
+        },
+        {
+          "t_ms": 4600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.223,
+                -2.826
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                6.76,
+                3.367
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.938,
+                -6.536
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.457,
+                1.216
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                5.81,
+                5.768
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.547,
+                -2.376
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.284,
+                -5.477
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                5.392,
+                0.872
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.294,
+                3.403
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                5.986,
+                3.141
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            4.172,
+            1.589
+          ],
+          "metrics": {
+            "attack_width_m": 12.304,
+            "defense_width_m": 8.88,
+            "attack_mean_nearest_defender_m": 1.167
+          }
+        },
+        {
+          "t_ms": 4800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.197,
+                -2.895
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                6.543,
+                3.233
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.84,
+                -6.62
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.621,
+                1.206
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                6.78,
+                5.612
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.562,
+                -2.26
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.172,
+                -5.478
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                5.486,
+                0.911
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.065,
+                3.373
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                6.757,
+                2.691
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            4.259,
+            1.471
+          ],
+          "metrics": {
+            "attack_width_m": 12.232,
+            "defense_width_m": 8.851,
+            "attack_mean_nearest_defender_m": 1.127
+          }
+        },
+        {
+          "t_ms": 5000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.145,
+                -3.027
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                6.285,
+                3.24
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.738,
+                -6.697
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.673,
+                1.275
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                7.822,
+                5.416
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.655,
+                -2.042
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.064,
+                -5.502
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                5.525,
+                0.962
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                6.845,
+                3.391
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                7.576,
+                2.312
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            4.487,
+            1.672
+          ],
+          "metrics": {
+            "attack_width_m": 12.113,
+            "defense_width_m": 8.893,
+            "attack_mean_nearest_defender_m": 1.217
+          }
+        },
+        {
+          "t_ms": 5200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.093,
+                -3.221
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                5.831,
+                3.191
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.661,
+                -6.712
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.673,
+                1.38
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                8.777,
+                5.203
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.79,
+                -1.803
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.967,
+                -5.535
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                5.537,
+                1.02
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                6.554,
+                3.396
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                8.451,
+                2.1
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            4.652,
+            1.59
+          ],
+          "metrics": {
+            "attack_width_m": 11.915,
+            "defense_width_m": 8.931,
+            "attack_mean_nearest_defender_m": 1.47
+          }
+        },
+        {
+          "t_ms": 5400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.042,
+                -3.383
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                5.25,
+                3.011
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.617,
+                -6.631
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.683,
+                1.488
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                9.701,
+                5.009
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                10.949,
+                -1.523
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.895,
+                -5.56
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                5.504,
+                1.063
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                6.154,
+                3.271
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                9.32,
+                2.033
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            4.652,
+            2.049
+          ],
+          "metrics": {
+            "attack_width_m": 11.64,
+            "defense_width_m": 8.831,
+            "attack_mean_nearest_defender_m": 1.608
+          }
+        },
+        {
+          "t_ms": 5600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.012,
+                -3.626
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                4.688,
+                2.682
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.576,
+                -6.587
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.678,
+                1.531
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.528,
+                4.849
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.064,
+                -1.333
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.821,
+                -5.58
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                5.376,
+                1.029
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                5.619,
+                3.018
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.135,
+                2.086
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            4.481,
+            2.395
+          ],
+          "metrics": {
+            "attack_width_m": 11.436,
+            "defense_width_m": 8.598,
+            "attack_mean_nearest_defender_m": 1.64
+          }
+        },
+        {
+          "t_ms": 5800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.018,
+                -3.894
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                4.252,
+                2.176
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.535,
+                -6.588
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.658,
+                1.624
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                11.286,
+                4.731
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.108,
+                -1.287
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.741,
+                -5.609
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                5.166,
+                0.849
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                5.042,
+                2.624
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.82,
+                2.206
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            4.115,
+            1.672
+          ],
+          "metrics": {
+            "attack_width_m": 11.319,
+            "defense_width_m": 8.233,
+            "attack_mean_nearest_defender_m": 1.646
+          }
+        },
+        {
+          "t_ms": 6000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.119,
+                -4.167
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                3.904,
+                1.504
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.527,
+                -6.566
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.605,
+                1.666
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                11.888,
+                4.78
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.099,
+                -1.384
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.712,
+                -5.661
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.851,
+                0.539
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                4.554,
+                2.273
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                11.385,
+                2.367
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            3.605,
+            0.868
+          ],
+          "metrics": {
+            "attack_width_m": 11.346,
+            "defense_width_m": 8.028,
+            "attack_mean_nearest_defender_m": 1.568
+          }
+        },
+        {
+          "t_ms": 6200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.327,
+                -4.332
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                3.635,
+                0.725
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.522,
+                -6.562
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.612,
+                1.71
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.302,
+                4.987
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.076,
+                -1.523
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.714,
+                -5.704
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.547,
+                0.038
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                4.172,
+                1.954
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                11.807,
+                2.542
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            3.328,
+            0.454
+          ],
+          "metrics": {
+            "attack_width_m": 11.549,
+            "defense_width_m": 8.246,
+            "attack_mean_nearest_defender_m": 1.585
+          }
+        },
+        {
+          "t_ms": 6400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.623,
+                -4.5
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                3.474,
+                -0.198
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.521,
+                -6.582
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.687,
+                1.708
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.542,
+                5.322
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.048,
+                -1.653
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.732,
+                -5.762
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.309,
+                -0.538
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                3.959,
+                1.626
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                12.107,
+                2.697
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            3.084,
+            -0.255
+          ],
+          "metrics": {
+            "attack_width_m": 11.904,
+            "defense_width_m": 8.459,
+            "attack_mean_nearest_defender_m": 1.604
+          }
+        },
+        {
+          "t_ms": 6600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.948,
+                -4.661
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                3.481,
+                -1.181
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.493,
+                -6.657
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.879,
+                1.713
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.654,
+                5.677
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.049,
+                -1.711
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.723,
+                -5.806
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.222,
+                -1.187
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                3.908,
+                1.156
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                12.257,
+                2.821
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            3.312,
+            -1.133
+          ],
+          "metrics": {
+            "attack_width_m": 12.334,
+            "defense_width_m": 8.627,
+            "attack_mean_nearest_defender_m": 1.715
+          }
+        },
+        {
+          "t_ms": 6800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                11.269,
+                -4.891
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                3.671,
+                -2.2
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.48,
+                -6.713
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                5.201,
+                1.731
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.672,
+                6.016
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.069,
+                -1.699
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.672,
+                -5.929
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.294,
+                -1.853
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                4.059,
+                0.608
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                12.298,
+                2.916
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            3.173,
+            -2.725
+          ],
+          "metrics": {
+            "attack_width_m": 12.729,
+            "defense_width_m": 8.845,
+            "attack_mean_nearest_defender_m": 1.889
+          }
+        },
+        {
+          "t_ms": 7000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                11.585,
+                -5.059
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                4.02,
+                -3.142
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.494,
+                -6.785
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                5.56,
+                1.725
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.608,
+                6.322
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.136,
+                -1.636
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.56,
+                -6.07
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.523,
+                -2.591
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                4.326,
+                -0.008
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                12.266,
+                3.01
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            3.84,
+            -3.006
+          ],
+          "metrics": {
+            "attack_width_m": 13.107,
+            "defense_width_m": 9.08,
+            "attack_mean_nearest_defender_m": 2.075
+          }
+        },
+        {
+          "t_ms": 7200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                11.902,
+                -5.179
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                4.485,
+                -3.928
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.584,
+                -6.847
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                5.938,
+                1.693
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.536,
+                6.555
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.234,
+                -1.588
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.449,
+                -6.235
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                4.927,
+                -3.263
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                4.615,
+                -0.663
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                12.202,
+                3.105
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            4.5,
+            -4.327
+          ],
+          "metrics": {
+            "attack_width_m": 13.402,
+            "defense_width_m": 9.34,
+            "attack_mean_nearest_defender_m": 2.249
+          }
+        },
+        {
+          "t_ms": 7400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.195,
+                -5.24
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                5.088,
+                -4.608
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.744,
+                -6.973
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                6.374,
+                1.592
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.492,
+                6.731
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.383,
+                -1.606
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.37,
+                -6.348
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                5.425,
+                -3.81
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                4.917,
+                -1.391
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                12.105,
+                3.201
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            5.075,
+            -4.859
+          ],
+          "metrics": {
+            "attack_width_m": 13.704,
+            "defense_width_m": 9.549,
+            "attack_mean_nearest_defender_m": 2.438
+          }
+        },
+        {
+          "t_ms": 7600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.419,
+                -5.264
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                5.791,
+                -5.049
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                7.964,
+                -7.096
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                6.738,
+                1.528
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.497,
+                6.833
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.536,
+                -1.658
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.24,
+                -6.299
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                6.012,
+                -4.235
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                5.233,
+                -2.08
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                11.976,
+                3.274
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            5.717,
+            -5.324
+          ],
+          "metrics": {
+            "attack_width_m": 13.929,
+            "defense_width_m": 9.573,
+            "attack_mean_nearest_defender_m": 2.628
+          }
+        },
+        {
+          "t_ms": 7800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.564,
+                -5.234
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                6.598,
+                -5.278
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.199,
+                -7.243
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                7.079,
+                1.496
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.511,
+                6.89
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.671,
+                -1.677
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.05,
+                -6.204
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                6.651,
+                -4.548
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                5.563,
+                -2.72
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                11.834,
+                3.313
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            6.872,
+            -5.566
+          ],
+          "metrics": {
+            "attack_width_m": 14.133,
+            "defense_width_m": 9.517,
+            "attack_mean_nearest_defender_m": 2.814
+          }
+        },
+        {
+          "t_ms": 8000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.662,
+                -5.171
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                7.405,
+                -5.302
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.517,
+                -7.303
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                7.339,
+                1.475
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.519,
+                6.916
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.758,
+                -1.656
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                6.939,
+                -6.108
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                7.325,
+                -4.763
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                5.944,
+                -3.287
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                11.7,
+                3.316
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            8.036,
+            -5.455
+          ],
+          "metrics": {
+            "attack_width_m": 14.219,
+            "defense_width_m": 9.424,
+            "attack_mean_nearest_defender_m": 2.916
+          }
+        },
+        {
+          "t_ms": 8200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.76,
+                -5.087
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                8.183,
+                -5.247
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                8.961,
+                -7.28
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                7.651,
+                1.376
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.513,
+                6.931
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.816,
+                -1.587
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.074,
+                -6.159
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                8.032,
+                -4.768
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                6.365,
+                -3.786
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                11.587,
+                3.267
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            8.688,
+            -5.57
+          ],
+          "metrics": {
+            "attack_width_m": 14.211,
+            "defense_width_m": 9.426,
+            "attack_mean_nearest_defender_m": 2.894
+          }
+        },
+        {
+          "t_ms": 8400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.854,
+                -5.027
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                8.951,
+                -5.225
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                9.529,
+                -7.169
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                7.917,
+                1.227
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.508,
+                6.939
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.867,
+                -1.514
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.466,
+                -6.254
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                8.757,
+                -4.702
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                6.832,
+                -4.151
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                11.468,
+                3.131
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            9.056,
+            -5.656
+          ],
+          "metrics": {
+            "attack_width_m": 14.108,
+            "defense_width_m": 9.385,
+            "attack_mean_nearest_defender_m": 2.888
+          }
+        },
+        {
+          "t_ms": 8600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.968,
+                -4.944
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.665,
+                -5.252
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                10.195,
+                -7.048
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                8.141,
+                1.055
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.513,
+                6.946
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.943,
+                -1.472
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                7.98,
+                -6.38
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                9.499,
+                -4.486
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.321,
+                -4.315
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                11.319,
+                2.835
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            9.907,
+            -4.96
+          ],
+          "metrics": {
+            "attack_width_m": 13.994,
+            "defense_width_m": 9.215,
+            "attack_mean_nearest_defender_m": 2.904
+          }
+        },
+        {
+          "t_ms": 8800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.078,
+                -4.85
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                10.297,
+                -5.332
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                10.878,
+                -6.986
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                8.357,
+                0.903
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.528,
+                6.952
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.984,
+                -1.396
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                8.646,
+                -6.489
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                10.11,
+                -4.319
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.784,
+                -4.342
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                11.121,
+                2.361
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            10.627,
+            -5.473
+          ],
+          "metrics": {
+            "attack_width_m": 13.938,
+            "defense_width_m": 8.85,
+            "attack_mean_nearest_defender_m": 2.852
+          }
+        },
+        {
+          "t_ms": 9000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.173,
+                -4.726
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                10.725,
+                -5.403
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                11.556,
+                -6.925
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                8.591,
+                0.772
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.54,
+                6.958
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.997,
+                -1.294
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                9.408,
+                -6.552
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                10.529,
+                -4.267
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.2,
+                -4.225
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.877,
+                1.731
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            10.832,
+            -5.337
+          ],
+          "metrics": {
+            "attack_width_m": 13.883,
+            "defense_width_m": 8.283,
+            "attack_mean_nearest_defender_m": 2.796
+          }
+        }
+      ],
+      "prediction": null
+    },
+    {
+      "id": "scene-02",
+      "title": "약측 전환 · 반스 코너 슛",
+      "start_ms": 9200,
+      "end_ms": 15600,
+      "review_state": "ready",
+      "issues": [],
+      "frames": [
+        {
+          "t_ms": 9200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.254,
+                -4.557
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                10.988,
+                -5.556
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.162,
+                -6.763
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                8.791,
+                0.724
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.539,
+                6.961
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.917,
+                -1.094
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                10.198,
+                -6.538
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                10.734,
+                -4.449
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.545,
+                -4.045
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.584,
+                1.034
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            11.184,
+            -5.48
+          ],
+          "metrics": {
+            "attack_width_m": 13.724,
+            "defense_width_m": 7.572,
+            "attack_mean_nearest_defender_m": 2.739
+          }
+        },
+        {
+          "t_ms": 9400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.291,
+                -4.376
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                11.085,
+                -5.751
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.607,
+                -6.455
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                8.917,
+                0.669
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.525,
+                6.957
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.818,
+                -0.919
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                10.936,
+                -6.442
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                10.842,
+                -4.745
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.834,
+                -3.811
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.253,
+                0.423
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            12.012,
+            -4.887
+          ],
+          "metrics": {
+            "attack_width_m": 13.412,
+            "defense_width_m": 6.865,
+            "attack_mean_nearest_defender_m": 2.626
+          }
+        },
+        {
+          "t_ms": 9600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.313,
+                -4.16
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                11.096,
+                -6.044
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.91,
+                -6.023
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                8.941,
+                0.586
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.486,
+                6.938
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.694,
+                -0.79
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                11.564,
+                -6.225
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                10.921,
+                -4.987
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.058,
+                -3.554
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                9.934,
+                0.008
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            12.857,
+            -4.078
+          ],
+          "metrics": {
+            "attack_width_m": 12.982,
+            "defense_width_m": 6.233,
+            "attack_mean_nearest_defender_m": 2.586
+          }
+        },
+        {
+          "t_ms": 9800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.313,
+                -4.047
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                11.035,
+                -6.272
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                13.059,
+                -5.597
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                8.853,
+                0.454
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.406,
+                6.919
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.587,
+                -0.667
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.077,
+                -5.837
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                11.002,
+                -5.084
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.241,
+                -3.223
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                9.745,
+                -0.206
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            12.966,
+            -3.714
+          ],
+          "metrics": {
+            "attack_width_m": 13.191,
+            "defense_width_m": 5.631,
+            "attack_mean_nearest_defender_m": 2.606
+          }
+        },
+        {
+          "t_ms": 10000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.313,
+                -4.064
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                10.92,
+                -6.53
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                13.291,
+                -5.145
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                8.739,
+                0.394
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.315,
+                6.902
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.585,
+                -0.592
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.411,
+                -5.325
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                11.077,
+                -5.004
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.386,
+                -2.909
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                9.753,
+                -0.258
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            13.132,
+            -3.764
+          ],
+          "metrics": {
+            "attack_width_m": 13.432,
+            "defense_width_m": 5.067,
+            "attack_mean_nearest_defender_m": 2.544
+          }
+        },
+        {
+          "t_ms": 10200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.317,
+                -4.171
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                10.708,
+                -6.711
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                13.582,
+                -4.654
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                8.582,
+                0.43
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.264,
+                6.91
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.702,
+                -0.597
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.623,
+                -4.768
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                11.116,
+                -4.882
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.519,
+                -2.645
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                9.903,
+                -0.234
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            13.21,
+            -3.978
+          ],
+          "metrics": {
+            "attack_width_m": 13.621,
+            "defense_width_m": 4.648,
+            "attack_mean_nearest_defender_m": 2.552
+          }
+        },
+        {
+          "t_ms": 10400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.323,
+                -4.217
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                10.462,
+                -6.81
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                13.902,
+                -4.077
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                8.367,
+                0.548
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.224,
+                6.908
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.861,
+                -0.724
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.792,
+                -4.244
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                11.118,
+                -4.792
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.588,
+                -2.559
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.131,
+                -0.053
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            13.176,
+            -4.193
+          ],
+          "metrics": {
+            "attack_width_m": 13.718,
+            "defense_width_m": 4.739,
+            "attack_mean_nearest_defender_m": 2.582
+          }
+        },
+        {
+          "t_ms": 10600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.311,
+                -4.195
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                10.177,
+                -6.884
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                14.0,
+                -3.381
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                8.034,
+                0.722
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                12.117,
+                6.888
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.024,
+                -0.913
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                13.02,
+                -3.78
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                11.03,
+                -4.872
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.627,
+                -2.541
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.364,
+                0.209
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            13.199,
+            -4.474
+          ],
+          "metrics": {
+            "attack_width_m": 13.772,
+            "defense_width_m": 5.081,
+            "attack_mean_nearest_defender_m": 2.608
+          }
+        },
+        {
+          "t_ms": 10800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.25,
+                -4.23
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.914,
+                -6.958
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                14.0,
+                -2.634
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                7.632,
+                0.926
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                11.894,
+                6.862
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.132,
+                -1.098
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                13.267,
+                -3.277
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                10.865,
+                -5.06
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.62,
+                -2.525
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.555,
+                0.535
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            13.065,
+            -4.659
+          ],
+          "metrics": {
+            "attack_width_m": 13.82,
+            "defense_width_m": 5.595,
+            "attack_mean_nearest_defender_m": 2.693
+          }
+        },
+        {
+          "t_ms": 11000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                13.152,
+                -4.293
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.637,
+                -7.03
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                14.0,
+                -1.813
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                7.233,
+                1.169
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                11.568,
+                6.853
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.268,
+                -1.408
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                13.481,
+                -2.738
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                10.594,
+                -5.329
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.633,
+                -2.425
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.678,
+                0.862
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            12.768,
+            -4.462
+          ],
+          "metrics": {
+            "attack_width_m": 13.883,
+            "defense_width_m": 6.191,
+            "attack_mean_nearest_defender_m": 2.823
+          }
+        },
+        {
+          "t_ms": 11200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.998,
+                -4.328
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.417,
+                -7.022
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                13.95,
+                -0.925
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                6.829,
+                1.423
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                11.266,
+                6.881
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.321,
+                -1.737
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                13.578,
+                -2.104
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                10.252,
+                -5.552
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.629,
+                -2.19
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.748,
+                1.152
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            12.098,
+            -3.687
+          ],
+          "metrics": {
+            "attack_width_m": 13.903,
+            "defense_width_m": 6.704,
+            "attack_mean_nearest_defender_m": 2.981
+          }
+        },
+        {
+          "t_ms": 11400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.837,
+                -4.208
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.249,
+                -7.011
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                13.689,
+                -0.03
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                6.424,
+                1.673
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                11.039,
+                6.899
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.354,
+                -1.944
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                13.558,
+                -1.442
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                9.883,
+                -5.768
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.615,
+                -1.907
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.844,
+                1.432
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            10.682,
+            -2.458
+          ],
+          "metrics": {
+            "attack_width_m": 13.91,
+            "defense_width_m": 7.2,
+            "attack_mean_nearest_defender_m": 3.005
+          }
+        },
+        {
+          "t_ms": 11600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.617,
+                -4.156
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.145,
+                -6.973
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                13.342,
+                0.835
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                6.076,
+                1.91
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.938,
+                6.917
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.34,
+                -1.987
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                13.435,
+                -0.735
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                9.621,
+                -5.935
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.539,
+                -1.544
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.94,
+                1.723
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            9.36,
+            -1.312
+          ],
+          "metrics": {
+            "attack_width_m": 13.89,
+            "defense_width_m": 7.658,
+            "attack_mean_nearest_defender_m": 2.993
+          }
+        },
+        {
+          "t_ms": 11800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.434,
+                -4.071
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                9.059,
+                -6.921
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.912,
+                1.575
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                5.831,
+                2.123
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.89,
+                6.919
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.333,
+                -1.948
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                13.231,
+                -0.019
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                9.495,
+                -6.095
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.371,
+                -1.112
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                11.003,
+                2.071
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            8.028,
+            -0.107
+          ],
+          "metrics": {
+            "attack_width_m": 13.84,
+            "defense_width_m": 8.166,
+            "attack_mean_nearest_defender_m": 2.866
+          }
+        },
+        {
+          "t_ms": 12000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.253,
+                -4.004
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                8.952,
+                -6.859
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.613,
+                2.307
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                5.709,
+                2.301
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.87,
+                6.921
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.283,
+                -1.927
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.967,
+                0.664
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                9.455,
+                -6.207
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                9.138,
+                -0.584
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.983,
+                2.427
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            6.774,
+            1.099
+          ],
+          "metrics": {
+            "attack_width_m": 13.78,
+            "defense_width_m": 8.634,
+            "attack_mean_nearest_defender_m": 2.702
+          }
+        },
+        {
+          "t_ms": 12200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.111,
+                -3.799
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                8.793,
+                -6.836
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.46,
+                2.978
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                5.687,
+                2.411
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.852,
+                6.914
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.204,
+                -1.867
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.652,
+                1.31
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                9.403,
+                -6.274
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.866,
+                -0.029
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.889,
+                2.817
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            5.714,
+            2.083
+          ],
+          "metrics": {
+            "attack_width_m": 13.75,
+            "defense_width_m": 9.091,
+            "attack_mean_nearest_defender_m": 2.49
+          }
+        },
+        {
+          "t_ms": 12400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.014,
+                -3.599
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                8.584,
+                -6.816
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.429,
+                3.661
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                5.654,
+                2.499
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.81,
+                6.902
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.117,
+                -1.794
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.337,
+                1.924
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                9.267,
+                -6.356
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.586,
+                0.482
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.765,
+                3.16
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            6.877,
+            3.082
+          ],
+          "metrics": {
+            "attack_width_m": 13.718,
+            "defense_width_m": 9.516,
+            "attack_mean_nearest_defender_m": 2.334
+          }
+        },
+        {
+          "t_ms": 12600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                11.969,
+                -3.401
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                8.362,
+                -6.796
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.442,
+                4.352
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                5.557,
+                2.56
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.772,
+                6.868
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.042,
+                -1.777
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.096,
+                2.557
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                9.147,
+                -6.328
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.32,
+                0.947
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.671,
+                3.494
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            8.881,
+            4.836
+          ],
+          "metrics": {
+            "attack_width_m": 13.664,
+            "defense_width_m": 9.822,
+            "attack_mean_nearest_defender_m": 2.188
+          }
+        },
+        {
+          "t_ms": 12800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                11.992,
+                -3.237
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                8.159,
+                -6.75
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.479,
+                5.06
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                5.32,
+                2.605
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.777,
+                6.846
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.002,
+                -1.8
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                11.976,
+                3.187
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                9.005,
+                -6.264
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.123,
+                1.293
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.612,
+                3.858
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            10.582,
+            6.298
+          ],
+          "metrics": {
+            "attack_width_m": 13.596,
+            "defense_width_m": 10.122,
+            "attack_mean_nearest_defender_m": 2.088
+          }
+        },
+        {
+          "t_ms": 13000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.047,
+                -3.08
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                7.956,
+                -6.732
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.536,
+                5.726
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                5.012,
+                2.582
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.828,
+                6.853
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.991,
+                -1.81
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                11.978,
+                3.814
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                8.873,
+                -6.104
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.997,
+                1.519
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.62,
+                4.31
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            11.132,
+            6.345
+          ],
+          "metrics": {
+            "attack_width_m": 13.585,
+            "defense_width_m": 10.414,
+            "attack_mean_nearest_defender_m": 2.019
+          }
+        },
+        {
+          "t_ms": 13200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.1,
+                -2.893
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                7.741,
+                -6.68
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.615,
+                6.273
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.66,
+                2.547
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.882,
+                6.857
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.985,
+                -1.692
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.049,
+                4.322
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                8.697,
+                -6.002
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.895,
+                1.58
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.613,
+                4.79
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            10.885,
+            6.755
+          ],
+          "metrics": {
+            "attack_width_m": 13.537,
+            "defense_width_m": 10.792,
+            "attack_mean_nearest_defender_m": 1.974
+          }
+        },
+        {
+          "t_ms": 13400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.147,
+                -2.722
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                7.507,
+                -6.62
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.736,
+                6.695
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                4.241,
+                2.542
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.916,
+                6.784
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.98,
+                -1.655
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.141,
+                4.818
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                8.533,
+                -5.854
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.767,
+                1.548
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.57,
+                5.225
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            10.923,
+            6.497
+          ],
+          "metrics": {
+            "attack_width_m": 13.404,
+            "defense_width_m": 11.079,
+            "attack_mean_nearest_defender_m": 1.918
+          }
+        },
+        {
+          "t_ms": 13600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.153,
+                -2.56
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                7.267,
+                -6.483
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.859,
+                6.96
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                3.754,
+                2.576
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.971,
+                6.712
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.999,
+                -1.71
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.277,
+                5.296
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                8.361,
+                -5.689
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.664,
+                1.476
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.46,
+                5.659
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            11.154,
+            5.36
+          ],
+          "metrics": {
+            "attack_width_m": 13.443,
+            "defense_width_m": 11.348,
+            "attack_mean_nearest_defender_m": 1.842
+          }
+        },
+        {
+          "t_ms": 13800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.116,
+                -2.452
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                7.056,
+                -6.281
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.946,
+                7.099
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                3.205,
+                2.613
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                11.039,
+                6.743
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.006,
+                -1.828
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.424,
+                5.711
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                8.176,
+                -5.542
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.616,
+                1.395
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.313,
+                6.095
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            11.42,
+            4.192
+          ],
+          "metrics": {
+            "attack_width_m": 13.38,
+            "defense_width_m": 11.637,
+            "attack_mean_nearest_defender_m": 1.802
+          }
+        },
+        {
+          "t_ms": 14000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                12.028,
+                -2.32
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                6.857,
+                -6.079
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.934,
+                7.164
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                2.647,
+                2.607
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                11.059,
+                6.962
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.011,
+                -1.795
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.534,
+                5.943
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                7.992,
+                -5.453
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.629,
+                1.3
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                10.114,
+                6.472
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            11.629,
+            3.086
+          ],
+          "metrics": {
+            "attack_width_m": 13.243,
+            "defense_width_m": 11.925,
+            "attack_mean_nearest_defender_m": 1.864
+          }
+        },
+        {
+          "t_ms": 14200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                11.898,
+                -2.148
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                6.674,
+                -5.871
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.824,
+                7.186
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                2.098,
+                2.564
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.998,
+                7.265
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.938,
+                -1.647
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.574,
+                5.999
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                7.881,
+                -5.36
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.677,
+                1.179
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                9.832,
+                6.714
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            11.885,
+            1.979
+          ],
+          "metrics": {
+            "attack_width_m": 13.136,
+            "defense_width_m": 12.074,
+            "attack_mean_nearest_defender_m": 2.013
+          }
+        },
+        {
+          "t_ms": 14400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                11.788,
+                -1.77
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                6.459,
+                -5.678
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.609,
+                7.172
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                1.538,
+                2.536
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.856,
+                7.5
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.926,
+                -1.565
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.562,
+                6.0
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                7.786,
+                -5.223
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.753,
+                1.086
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                9.433,
+                6.846
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            12.15,
+            0.934
+          ],
+          "metrics": {
+            "attack_width_m": 13.178,
+            "defense_width_m": 12.069,
+            "attack_mean_nearest_defender_m": 2.154
+          }
+        },
+        {
+          "t_ms": 14600,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                11.634,
+                -1.384
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                6.251,
+                -5.434
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.357,
+                7.149
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                0.957,
+                2.541
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.589,
+                7.5
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.879,
+                -1.507
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.529,
+                5.979
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                7.686,
+                -5.044
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                7.871,
+                1.032
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                8.94,
+                6.902
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            12.4,
+            -0.124
+          ],
+          "metrics": {
+            "attack_width_m": 12.934,
+            "defense_width_m": 11.946,
+            "attack_mean_nearest_defender_m": 2.355
+          }
+        },
+        {
+          "t_ms": 14800,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                11.388,
+                -1.177
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                6.079,
+                -5.23
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                12.058,
+                7.14
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                0.385,
+                2.566
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                10.217,
+                7.5
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.863,
+                -1.459
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.452,
+                5.927
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                7.574,
+                -4.831
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.015,
+                0.977
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                8.34,
+                6.912
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            12.542,
+            -0.456
+          ],
+          "metrics": {
+            "attack_width_m": 12.73,
+            "defense_width_m": 11.743,
+            "attack_mean_nearest_defender_m": 2.627
+          }
+        },
+        {
+          "t_ms": 15000,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                11.021,
+                -1.192
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                5.943,
+                -5.064
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                11.663,
+                7.102
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -0.206,
+                2.598
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                9.725,
+                7.5
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                11.873,
+                -1.275
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.322,
+                5.849
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                7.424,
+                -4.636
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.164,
+                0.875
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                7.702,
+                6.883
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            12.701,
+            -0.802
+          ],
+          "metrics": {
+            "attack_width_m": 12.564,
+            "defense_width_m": 11.519,
+            "attack_mean_nearest_defender_m": 2.895
+          }
+        },
+        {
+          "t_ms": 15200,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.57,
+                -1.285
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                5.795,
+                -4.922
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                11.176,
+                7.005
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -0.819,
+                2.639
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                9.143,
+                7.5
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.026,
+                -1.061
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                12.161,
+                5.742
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                7.228,
+                -4.485
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.31,
+                0.733
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                7.04,
+                6.839
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            12.845,
+            -1.103
+          ],
+          "metrics": {
+            "attack_width_m": 12.422,
+            "defense_width_m": 11.324,
+            "attack_mean_nearest_defender_m": 3.138
+          }
+        },
+        {
+          "t_ms": 15400,
+          "review_state": "ready",
+          "issues": [],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [
+                10.045,
+                -1.25
+              ]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [
+                5.55,
+                -4.708
+              ]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [
+                10.627,
+                6.824
+              ]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [
+                -1.485,
+                2.72
+              ]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [
+                8.445,
+                7.5
+              ]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [
+                12.319,
+                -0.864
+              ]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [
+                11.952,
+                5.616
+              ]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [
+                6.94,
+                -4.422
+              ]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [
+                8.482,
+                0.586
+              ]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [
+                6.376,
+                6.809
+              ]
+            }
+          ],
+          "ball_xy_m": [
+            12.928,
+            -1.407
+          ],
+          "metrics": {
+            "attack_width_m": 12.208,
+            "defense_width_m": 11.231,
+            "attack_mean_nearest_defender_m": 3.312
+          }
+        }
+      ],
+      "prediction": {
+        "label": "experimental",
+        "model_version": "playif-whatif-demo-v1",
+        "anchor_ms": 12200,
+        "step_ms": 200,
+        "paths": [
+          {
+            "action": "pass",
+            "positions_m": [
+              [
+                [
+                  11.96,
+                  -3.79
+                ],
+                [
+                  8.57,
+                  -6.93
+                ],
+                [
+                  12.24,
+                  3.71
+                ],
+                [
+                  5.52,
+                  2.49
+                ],
+                [
+                  10.75,
+                  6.98
+                ],
+                [
+                  12.19,
+                  -1.71
+                ],
+                [
+                  12.5,
+                  2.05
+                ],
+                [
+                  9.4,
+                  -6.15
+                ],
+                [
+                  8.58,
+                  0.67
+                ],
+                [
+                  10.83,
+                  3.4
+                ]
+              ],
+              [
+                [
+                  11.8,
+                  -4.14
+                ],
+                [
+                  8.43,
+                  -7.0
+                ],
+                [
+                  12.1,
+                  4.19
+                ],
+                [
+                  5.38,
+                  2.53
+                ],
+                [
+                  10.67,
+                  7.04
+                ],
+                [
+                  12.2,
+                  -1.6
+                ],
+                [
+                  12.48,
+                  2.61
+                ],
+                [
+                  9.47,
+                  -5.67
+                ],
+                [
+                  8.29,
+                  1.42
+                ],
+                [
+                  10.84,
+                  4.34
+                ]
+              ],
+              [
+                [
+                  11.69,
+                  -4.75
+                ],
+                [
+                  8.35,
+                  -7.05
+                ],
+                [
+                  12.02,
+                  4.45
+                ],
+                [
+                  5.31,
+                  2.55
+                ],
+                [
+                  10.63,
+                  7.06
+                ],
+                [
+                  12.2,
+                  -1.54
+                ],
+                [
+                  12.47,
+                  2.91
+                ],
+                [
+                  9.62,
+                  -4.91
+                ],
+                [
+                  8.03,
+                  2.07
+                ],
+                [
+                  10.86,
+                  5.24
+                ]
+              ],
+              [
+                [
+                  11.64,
+                  -5.13
+                ],
+                [
+                  8.31,
+                  -7.07
+                ],
+                [
+                  11.97,
+                  4.6
+                ],
+                [
+                  5.27,
+                  2.56
+                ],
+                [
+                  10.61,
+                  7.08
+                ],
+                [
+                  12.2,
+                  -1.5
+                ],
+                [
+                  12.46,
+                  3.08
+                ],
+                [
+                  9.74,
+                  -4.31
+                ],
+                [
+                  7.89,
+                  2.43
+                ],
+                [
+                  10.86,
+                  5.78
+                ]
+              ],
+              [
+                [
+                  11.61,
+                  -5.34
+                ],
+                [
+                  8.28,
+                  -7.08
+                ],
+                [
+                  11.95,
+                  4.68
+                ],
+                [
+                  5.24,
+                  2.57
+                ],
+                [
+                  10.6,
+                  7.09
+                ],
+                [
+                  12.2,
+                  -1.48
+                ],
+                [
+                  12.45,
+                  3.17
+                ],
+                [
+                  9.8,
+                  -3.99
+                ],
+                [
+                  7.81,
+                  2.64
+                ],
+                [
+                  10.84,
+                  5.99
+                ]
+              ]
+            ]
+          },
+          {
+            "action": "drive",
+            "positions_m": [
+              [
+                [
+                  11.98,
+                  -3.79
+                ],
+                [
+                  8.68,
+                  -6.93
+                ],
+                [
+                  12.33,
+                  3.45
+                ],
+                [
+                  5.85,
+                  2.44
+                ],
+                [
+                  10.76,
+                  6.98
+                ],
+                [
+                  11.97,
+                  -1.68
+                ],
+                [
+                  12.27,
+                  1.77
+                ],
+                [
+                  9.38,
+                  -6.14
+                ],
+                [
+                  8.41,
+                  0.59
+                ],
+                [
+                  10.73,
+                  3.02
+                ]
+              ],
+              [
+                [
+                  11.92,
+                  -4.09
+                ],
+                [
+                  8.62,
+                  -7.01
+                ],
+                [
+                  12.28,
+                  3.61
+                ],
+                [
+                  6.33,
+                  2.32
+                ],
+                [
+                  10.69,
+                  7.04
+                ],
+                [
+                  11.67,
+                  -1.43
+                ],
+                [
+                  11.83,
+                  1.88
+                ],
+                [
+                  9.41,
+                  -5.66
+                ],
+                [
+                  7.73,
+                  1.26
+                ],
+                [
+                  10.49,
+                  2.87
+                ]
+              ],
+              [
+                [
+                  11.9,
+                  -4.32
+                ],
+                [
+                  8.59,
+                  -7.05
+                ],
+                [
+                  12.25,
+                  3.69
+                ],
+                [
+                  7.14,
+                  2.06
+                ],
+                [
+                  10.66,
+                  7.06
+                ],
+                [
+                  11.5,
+                  -1.29
+                ],
+                [
+                  11.43,
+                  1.63
+                ],
+                [
+                  9.49,
+                  -4.91
+                ],
+                [
+                  7.31,
+                  1.75
+                ],
+                [
+                  10.2,
+                  2.37
+                ]
+              ],
+              [
+                [
+                  11.88,
+                  -4.44
+                ],
+                [
+                  8.58,
+                  -7.07
+                ],
+                [
+                  12.24,
+                  3.73
+                ],
+                [
+                  8.13,
+                  1.87
+                ],
+                [
+                  10.64,
+                  7.08
+                ],
+                [
+                  11.41,
+                  -1.22
+                ],
+                [
+                  11.26,
+                  1.16
+                ],
+                [
+                  9.54,
+                  -4.39
+                ],
+                [
+                  7.13,
+                  1.99
+                ],
+                [
+                  9.98,
+                  1.74
+                ]
+              ],
+              [
+                [
+                  11.88,
+                  -4.51
+                ],
+                [
+                  8.57,
+                  -7.08
+                ],
+                [
+                  12.23,
+                  3.75
+                ],
+                [
+                  9.24,
+                  1.43
+                ],
+                [
+                  10.63,
+                  7.09
+                ],
+                [
+                  11.36,
+                  -1.17
+                ],
+                [
+                  11.25,
+                  0.88
+                ],
+                [
+                  9.57,
+                  -4.11
+                ],
+                [
+                  7.25,
+                  2.06
+                ],
+                [
+                  9.87,
+                  1.4
+                ]
+              ]
+            ]
+          },
+          {
+            "action": "shot",
+            "positions_m": [
+              [
+                [
+                  12.03,
+                  -3.41
+                ],
+                [
+                  8.46,
+                  -6.71
+                ],
+                [
+                  12.33,
+                  3.45
+                ],
+                [
+                  5.68,
+                  2.45
+                ],
+                [
+                  10.66,
+                  6.82
+                ],
+                [
+                  12.19,
+                  -1.98
+                ],
+                [
+                  12.49,
+                  1.83
+                ],
+                [
+                  9.44,
+                  -6.16
+                ],
+                [
+                  8.41,
+                  0.59
+                ],
+                [
+                  10.94,
+                  3.07
+                ]
+              ],
+              [
+                [
+                  12.09,
+                  -2.71
+                ],
+                [
+                  7.83,
+                  -6.4
+                ],
+                [
+                  12.24,
+                  3.57
+                ],
+                [
+                  5.68,
+                  2.47
+                ],
+                [
+                  10.15,
+                  6.55
+                ],
+                [
+                  12.21,
+                  -2.11
+                ],
+                [
+                  12.46,
+                  2.06
+                ],
+                [
+                  9.63,
+                  -5.73
+                ],
+                [
+                  7.61,
+                  1.27
+                ],
+                [
+                  11.21,
+                  3.04
+                ]
+              ],
+              [
+                [
+                  12.16,
+                  -2.21
+                ],
+                [
+                  6.96,
+                  -5.94
+                ],
+                [
+                  12.22,
+                  3.33
+                ],
+                [
+                  5.67,
+                  2.48
+                ],
+                [
+                  9.33,
+                  6.13
+                ],
+                [
+                  12.29,
+                  -1.97
+                ],
+                [
+                  12.46,
+                  2.17
+                ],
+                [
+                  9.97,
+                  -4.98
+                ],
+                [
+                  6.91,
+                  1.79
+                ],
+                [
+                  11.49,
+                  2.82
+                ]
+              ],
+              [
+                [
+                  12.09,
+                  -2.04
+                ],
+                [
+                  6.09,
+                  -5.47
+                ],
+                [
+                  12.3,
+                  2.77
+                ],
+                [
+                  5.67,
+                  2.49
+                ],
+                [
+                  8.44,
+                  5.67
+                ],
+                [
+                  12.54,
+                  -1.69
+                ],
+                [
+                  12.46,
+                  2.21
+                ],
+                [
+                  10.34,
+                  -4.17
+                ],
+                [
+                  6.49,
+                  2.09
+                ],
+                [
+                  11.59,
+                  2.67
+                ]
+              ],
+              [
+                [
+                  12.04,
+                  -1.93
+                ],
+                [
+                  5.44,
+                  -5.13
+                ],
+                [
+                  12.4,
+                  2.38
+                ],
+                [
+                  5.66,
+                  2.5
+                ],
+                [
+                  7.7,
+                  5.28
+                ],
+                [
+                  12.68,
+                  -1.7
+                ],
+                [
+                  12.54,
+                  1.97
+                ],
+                [
+                  10.71,
+                  -3.38
+                ],
+                [
+                  6.36,
+                  2.19
+                ],
+                [
+                  11.65,
+                  2.62
+                ]
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
