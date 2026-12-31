@@ -17,7 +17,9 @@ import { Text } from "@astryxdesign/core/Text";
 import { Switch } from "@astryxdesign/core/Switch";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Attacker, CourtFloor, NumberedDefender, tokenLabel } from "./Court";
+import { useLocale, useT } from "../i18n";
 import { COURT_L, landscape } from "../lib/court";
+import { playerLabel } from "../lib/serverCopy";
 import {
   buildPlayerTrail,
   formatMs,
@@ -25,7 +27,6 @@ import {
 } from "../lib/sync";
 import { PHONE, useMedia } from "../lib/useMedia";
 import {
-  ACTION_LABELS,
   ANCHOR_TOLERANCE_MS,
   assumedBallAt,
   computeSpacing,
@@ -194,23 +195,35 @@ const KeyResult: React.FC<{ name: string; before: number; after: number; actual?
   after,
   actual,
 }) => {
+  const t = useT();
   const from = before.toFixed(1);
   const to = after.toFixed(1);
   const change = Number(to) - Number(from);
   const size = Math.abs(change).toFixed(1);
+  const dir = change > 0 ? "farther" : change < 0 ? "closer" : "same";
+  const { lead, strong } = t.stage.keyResult(name, dir, size);
   return (
     <Text as="p" size="lg" hasTabularNumbers>
-      1초 뒤, 수비가 {name}에게{change > 0 ? "서" : ""}{" "}
+      {lead}{" "}
       <Text size="lg" weight="bold" hasTabularNumbers>
-        {change === 0 ? "그대로 붙어 있습니다" : change > 0 ? `${size} m 멀어집니다` : `${size} m 더 붙습니다`}
+        {strong}
       </Text>{" "}
       <Text color="secondary" hasTabularNumbers>
-        {from} m({playerStatus(before)}) → {to} m({playerStatus(after)})
-        {actual !== undefined && ` · 실제로는 ${actual.toFixed(1)} m(${playerStatus(actual)})`}
+        {t.stage.keyResultDetail(
+          from,
+          t.space[playerStatus(before)],
+          to,
+          t.space[playerStatus(after)]
+        )}
+        {actual !== undefined &&
+          t.stage.keyResultActual(actual.toFixed(1), t.space[playerStatus(actual)])}
       </Text>
     </Text>
   );
 };
+
+/** What happened, not a sentence: translated at render so it follows a language switch. */
+type Announcement = { kind: "actual" } | { kind: "mode"; mode: PredictionAction };
 
 export const SyncStage: React.FC<SyncStageProps> = ({
   result,
@@ -232,6 +245,8 @@ export const SyncStage: React.FC<SyncStageProps> = ({
   noteTimestampsMs = [],
   simple = false,
 }) => {
+  const t = useT();
+  const locale = useLocale();
   const [showGaps, setShowGaps] = useState(simple);
   const [showActual, setShowActual] = useState(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -391,17 +406,16 @@ export const SyncStage: React.FC<SyncStageProps> = ({
   }, [whatIf, selectedPlayerId]);
 
   // Announce mode changes only, never the initial mode.
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const announcedModeRef = useRef(mode);
   useEffect(() => {
     if (announcedModeRef.current === mode) return;
     announcedModeRef.current = mode;
-    setAnnouncement(
-      mode === "actual"
-        ? "관측 화면으로 돌아왔습니다."
-        : `${ACTION_LABELS[mode]} 가정 경로를 표시합니다.`
-    );
+    setAnnouncement(mode === "actual" ? { kind: "actual" } : { kind: "mode", mode });
   }, [mode]);
+
+  const labelOf = (player: Player): string => playerLabel(player.label, locale);
+  const nameOf = (player: Player): string => playerName({ ...player, label: labelOf(player) });
 
   const castRing = (playerId: string): "actor" | "receiver" | null => {
     if (!pathsVisible || !whatIf?.cast) return null;
@@ -479,8 +493,8 @@ export const SyncStage: React.FC<SyncStageProps> = ({
 
   const controls = decisionScene?.prediction && anchorMs !== null && (
     <HStack gap={2} hAlign="end" wrap="wrap">
-      <Button label={`기준 시점 ${formatMs(anchorMs)}`} onClick={() => seekAnchor(anchorMs)} />
-      {onWatchFromStart && <Button label="처음부터 (0:00.0)" onClick={onWatchFromStart} />}
+      <Button label={t.stage.anchorBtn(formatMs(anchorMs))} onClick={() => seekAnchor(anchorMs)} />
+      {onWatchFromStart && <Button label={t.stage.fromStartBtn} onClick={onWatchFromStart} />}
     </HStack>
   );
 
@@ -490,7 +504,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
         viewBox="0 0 2800 1500"
         className="block h-auto w-full max-w-full select-none"
         role="group"
-        aria-label="2D 농구 코트 선수 위치"
+        aria-label={t.stage.courtAria}
       >
         <CourtFloor />
 
@@ -598,7 +612,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
             transform={`translate(${landscape(moment.input.hoop).join(" ")})`}
             role="button"
             tabIndex={0}
-            aria-label="골대 (슛 가정)"
+            aria-label={t.stage.hoopAria}
             aria-pressed={mode === "shot"}
             style={{ cursor: "pointer" }}
             onClick={() => onAssume("shot")}
@@ -619,7 +633,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
           </g>
         )}
 
-        {/* Selected player contiguous prior trail: chalk like the drive paths, so 관측 only */}
+        {/* Selected player contiguous prior trail: chalk like the drive paths, so observed view only */}
         {mode === "actual" && playerTrail.length >= 2 && (
           <polyline
             points={playerTrail.map((xy) => landscape(xy).join(",")).join(" ")}
@@ -654,8 +668,8 @@ export const SyncStage: React.FC<SyncStageProps> = ({
               role="button"
               tabIndex={0}
               aria-pressed={canPass ? ring === "receiver" : isSelected}
-              aria-label={`${player.label} (${
-                canPass ? "패스 가정" : player.role === "attack" ? "공격" : "수비"
+              aria-label={`${labelOf(player)} (${
+                canPass ? t.stage.passRole : player.role === "attack" ? t.stage.offense : t.stage.defense
               })`}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -702,7 +716,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
             transform={`translate(${ballPoint[0]} ${ballPoint[1]})`}
             pointerEvents="none"
             role="img"
-            aria-label={assumed ? "공 위치 (가정)" : "공 위치"}
+            aria-label={assumed ? t.stage.ballAssumedAria : t.stage.ballAria}
           >
             <circle
               r={size.ringR}
@@ -785,7 +799,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
                     strokeWidth={nameFont / 5}
                     paintOrder="stroke"
                   >
-                    {playerName(player)}
+                    {nameOf(player)}
                   </text>
                 );
               })}
@@ -795,7 +809,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
         {/* Selected player callout */}
         {selectedDrawn && (
           <PlayerCallout
-            label={selectedDrawn.player.label}
+            label={labelOf(selectedDrawn.player)}
             cx={selectedDrawn.cx}
             cy={selectedDrawn.cy}
             size={size}
@@ -807,7 +821,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
       {(result.scenes.length === 0 || scene === null) && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-court-run/75 p-4">
           <div className="rounded border border-court-line/50 bg-court-run/95 px-4 py-3 text-center text-sm text-chalk">
-            표시할 장면이 없습니다. 영상과 검토 안내를 확인해 주세요.
+            {t.stage.emptyScenes}
           </div>
         </div>
       )}
@@ -816,7 +830,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
       {scene !== null && !obs.hasObservation && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
           <div className="rounded border border-warn/60 bg-court-run/90 px-3.5 py-2 text-xs font-semibold text-shot">
-            관측 없음 (200ms 초과 공백)
+            {t.stage.noObservation}
           </div>
         </div>
       )}
@@ -826,13 +840,13 @@ export const SyncStage: React.FC<SyncStageProps> = ({
   const switches = (
     <HStack gap={3} vAlign="center" wrap="wrap">
       <Switch
-        label="수비 간격선"
+        label={t.stage.gapSwitch}
         value={showGaps && shownSpacing !== null}
         isDisabled={shownSpacing === null}
         onChange={setShowGaps}
       />
       {mode !== "actual" && comparison?.actual && (
-        <Switch label="실제 +1초 위치" value={showActual} onChange={setShowActual} />
+        <Switch label={t.stage.actualSwitch} value={showActual} onChange={setShowActual} />
       )}
     </HStack>
   );
@@ -840,15 +854,15 @@ export const SyncStage: React.FC<SyncStageProps> = ({
   const legend = (
     <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
       <HStack gap={3} vAlign="center" wrap="wrap">
-        <Text type="supporting">○ 공격</Text>
-        <Text type="supporting">× 수비</Text>
+        <Text type="supporting">{t.stage.legendOffense}</Text>
+        <Text type="supporting">{t.stage.legendDefense}</Text>
         {ballStatus === "verified" && (
           <HStack gap={1.5} vAlign="center">
             <span className="h-2.5 w-2.5 rounded-full bg-ball" aria-hidden="true" />
-            <Text type="supporting">{ballPoint ? "공" : "이 프레임 공 관측 없음"}</Text>
+            <Text type="supporting">{ballPoint ? t.stage.legendBall : t.stage.legendNoBall}</Text>
           </HStack>
         )}
-        {ballStatus === "unverified_hidden" && <Text type="supporting">공 위치 미채택 · 숨김</Text>}
+        {ballStatus === "unverified_hidden" && <Text type="supporting">{t.stage.legendBallHidden}</Text>}
         {mode !== "actual" && (
           <>
             <HStack gap={1.5} vAlign="center">
@@ -857,14 +871,14 @@ export const SyncStage: React.FC<SyncStageProps> = ({
                 width={2.5}
                 dash={ATTACK_TRACK[mode].legendDash}
               />
-              <Text type="supporting">공격 가정 이동</Text>
+              <Text type="supporting">{t.stage.legendAttackMove}</Text>
             </HStack>
             <HStack gap={1.5} vAlign="center">
               <LegendSwatch stroke="var(--color-defense)" width={1.5} dash="3 3" />
-              <Text type="supporting">수비 가정 반응</Text>
+              <Text type="supporting">{t.stage.legendDefenseMove}</Text>
             </HStack>
-            <Text type="supporting">{actualMarkers ? "◯ 가정 +1초 위치" : "◯ 1초 뒤 위치"}</Text>
-            {actualMarkers && <Text type="supporting">◇ 실제 +1초 위치</Text>}
+            <Text type="supporting">{actualMarkers ? t.stage.legendAssumedAfterPos : t.stage.legendAfterPos}</Text>
+            {actualMarkers && <Text type="supporting">{t.stage.legendActualAfterPos}</Text>}
           </>
         )}
       </HStack>
@@ -878,8 +892,8 @@ export const SyncStage: React.FC<SyncStageProps> = ({
     <HStack gap={2} vAlign="center" wrap="wrap">
       <HStack gap={1} vAlign="center">
         <IconButton
-          label={assumed ? "가정 다시 보기" : playing ? "일시정지" : "재생"}
-          tooltip={assumed ? "가정 다시 보기 (Space)" : playing ? "일시정지 (Space)" : "재생 (Space)"}
+          label={assumed ? t.stage.replayAssume : playing ? t.stage.pause : t.stage.play}
+          tooltip={assumed ? t.stage.replayAssumeTip : playing ? t.stage.pauseTip : t.stage.playTip}
           variant="primary"
           size="lg"
           icon={<Icon icon={assumed ? RotateCcw : playing ? Pause : Play} />}
@@ -888,16 +902,16 @@ export const SyncStage: React.FC<SyncStageProps> = ({
         {!simple && (
           <>
             <IconButton
-              label="0.2초 뒤로"
-              tooltip="0.2초 뒤로 (←)"
+              label={t.stage.stepBack}
+              tooltip={t.stage.stepBackTip}
               variant="ghost"
               size="lg"
               icon={<Icon icon={ChevronLeft} />}
               onClick={() => stepBy(-200)}
             />
             <IconButton
-              label="0.2초 앞으로"
-              tooltip="0.2초 앞으로 (→)"
+              label={t.stage.stepForward}
+              tooltip={t.stage.stepForwardTip}
               variant="ghost"
               size="lg"
               icon={<Icon icon={ChevronRight} />}
@@ -908,7 +922,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
       </HStack>
       <div className={`min-w-0 flex-1 ${simple ? "" : "max-sm:order-last max-sm:basis-full"}`}>
         <Slider
-          label="타임라인 위치"
+          label={t.stage.timelineLabel}
           isLabelHidden
           min={0}
           max={durationMs}
@@ -928,8 +942,8 @@ export const SyncStage: React.FC<SyncStageProps> = ({
       </Text>
       {onToggleSpeed && (
         <Button
-          label={`재생 속도 ${speed}배`}
-          tooltip="재생 속도 전환"
+          label={t.stage.speedLabel(speed)}
+          tooltip={t.stage.speedTip}
           variant="ghost"
           onClick={onToggleSpeed}
         >
@@ -969,10 +983,12 @@ export const SyncStage: React.FC<SyncStageProps> = ({
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-court-run px-4 text-center text-chalk">
           <VideoOff className="h-7 w-7 text-court-muted" aria-hidden="true" />
           <p className="text-sm font-medium">
-            {result.data_source === "nba_sportvu_demo" ? "프리뷰 영상 미연결 · 타임라인으로 2D 코트 재생 중" : "원본 영상 미연결 · 타임라인으로 2D 코트 재생 중"}
+            {result.data_source === "nba_sportvu_demo"
+              ? t.stage.previewDisconnected
+              : t.stage.videoDisconnected}
           </p>
           <p className="tabular-nums text-xs text-court-muted">
-            현재 {formatMs(currentMs)} / 전체 {formatMs(durationMs)}
+            {t.stage.timeProgress(formatMs(currentMs), formatMs(durationMs))}
           </p>
         </div>
       )}
@@ -981,7 +997,10 @@ export const SyncStage: React.FC<SyncStageProps> = ({
 
   const liveStatus = (
     <p className="sr-only" aria-live="polite">
-      {announcement}
+      {announcement &&
+        (announcement.kind === "actual"
+          ? t.stage.returnedActual
+          : t.stage.showingMode(t.action[announcement.mode]))}
     </p>
   );
 
@@ -992,7 +1011,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
         <HStack gap={3} vAlign="center" wrap="wrap" className="min-h-10">
           {keyResult ? (
             <KeyResult
-              name={playerName(keyResult.player)}
+              name={nameOf(keyResult.player)}
               before={keyResult.before}
               after={keyResult.after}
               actual={
@@ -1003,8 +1022,8 @@ export const SyncStage: React.FC<SyncStageProps> = ({
           ) : (
             <Text as="p" color="secondary">
               {moment
-                ? "코트에서 동료를 누르면 패스, 골대를 누르면 슛을 가정합니다."
-                : "공이 이동 중이라 지금은 가정할 수 없습니다."}
+                ? t.stage.simpleHintCanAssume
+                : t.stage.simpleHintBallMoving}
             </Text>
           )}
         </HStack>
@@ -1013,13 +1032,13 @@ export const SyncStage: React.FC<SyncStageProps> = ({
         {switches}
         {actualMarkers && (
           <Text type="supporting" as="p">
-            번호 원: 가정 이동 · ◯ 출발 위치 · ◇ 실제 +1초 위치
+            {t.stage.simpleActualLegend}
           </Text>
         )}
         <Text type="supporting" as="p">
           {mode === "actual"
-            ? "흰 원은 공격, ×는 수비입니다."
-            : "선수의 1초를 규칙으로 계산한 가정이며, 공은 이해를 돕는 그림입니다. 득점 확률이 아닙니다."}
+            ? t.stage.simpleObservedCaption
+            : t.stage.simpleAssumedCaption}
         </Text>
       </VStack>
     );
@@ -1039,16 +1058,14 @@ export const SyncStage: React.FC<SyncStageProps> = ({
       {mode !== "actual" && (
         <Banner
           status="info"
-          title="실험용 가정 경로입니다"
-          description={`기준 시점부터 1초 동안의 선수 이동만 보여 주며, 공의 궤적이나 득점 확률이 아닙니다.${
-            pathsVisible ? "" : " 경로를 다시 보려면 ‘기준 시점’을 누르세요."
-          }`}
+          title={t.stage.experimentalTitle}
+          description={t.stage.experimentalDesc(pathsVisible)}
         />
       )}
 
       {missingPlayers.length > 0 && (
         <Text type="supporting" as="p">
-          현재 프레임 미관측: {missingPlayers.map((p) => p.label).join(", ")}
+          {t.stage.missingInFrame(missingPlayers.map(labelOf).join(", "))}
         </Text>
       )}
     </VStack>

@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { Check, Eye } from "lucide-react";
+import { useLocale, useT, type Locale, type TranslationDict } from "../i18n";
 import type { PredictionAction } from "../types/api";
+import { playerLabel } from "../lib/serverCopy";
 import { formatMs } from "../lib/sync";
 import {
-  ACTION_LABELS,
-  comparisonHeadline,
-  deltaText,
+  formatComparisonHeadline,
+  formatDeltaText,
   formatM,
-  MODE_TITLES,
   playerName,
   teamStatus,
   toCm,
@@ -51,34 +51,45 @@ function ActionGlyph({ action }: { action: PredictionAction }) {
 }
 
 const BADGE: Record<SpaceStatus, string> = {
-  "여유 있음": "border-action bg-action text-on-action",
-  "보통": "border-rule bg-surface text-ink",
-  "막힘": "border-dashed border-ink bg-ground text-ink",
+  open: "border-action bg-action text-on-action",
+  moderate: "border-rule bg-surface text-ink",
+  tight: "border-dashed border-ink bg-ground text-ink",
 };
 
 export function SpaceBadge({ status }: { status: SpaceStatus }) {
+  const t = useT();
   return (
     <span
       className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 text-xs font-semibold ${BADGE[status]}`}
     >
-      {status}
+      {t.space[status]}
     </span>
   );
 }
 
-function outcomeNote(o: Outcome, observedAction?: PredictionAction): string {
+function outcomeNote(
+  o: Outcome,
+  observedAction: PredictionAction | undefined,
+  t: TranslationDict,
+  locale: Locale
+): string {
   const parts: string[] = [];
-  if (o.receiver) parts.push(`받는 선수: ${playerName(o.receiver)}`);
+  if (o.receiver) {
+    const receiver = { ...o.receiver, label: playerLabel(o.receiver.label, locale) };
+    parts.push(t.compare.receiver(playerName(receiver)));
+  }
   if (o.mode !== "actual" && o.mode === observedAction) {
-    parts.push(`실제 선택도 ${ACTION_LABELS[o.mode]} · 규칙으로 계산한 경로`);
+    parts.push(t.compare.realAlso(t.action[o.mode]));
   }
   return parts.join(" · ");
 }
 
 function OutcomeDetails({ o, observedAction }: { o: Outcome; observedAction?: PredictionAction }) {
+  const t = useT();
+  const locale = useLocale();
   if (!o.spacing) return <span className="text-lg font-semibold tabular-nums text-ink">–</span>;
   const mean = o.spacing.meanNearest;
-  const note = outcomeNote(o, observedAction);
+  const note = outcomeNote(o, observedAction, t, locale);
   return (
     <>
       <span className="text-lg font-semibold tabular-nums text-ink">{formatM(mean)}</span>
@@ -86,7 +97,7 @@ function OutcomeDetails({ o, observedAction }: { o: Outcome; observedAction?: Pr
         <SpaceBadge status={teamStatus(mean)} />
         {o.widest && (
           <span className="whitespace-nowrap text-xs font-semibold text-ink underline underline-offset-2">
-            가장 여유
+            {t.compare.widest}
           </span>
         )}
       </span>
@@ -96,9 +107,12 @@ function OutcomeDetails({ o, observedAction }: { o: Outcome; observedAction?: Pr
         <rect width={Math.min(450, toCm(mean))} height="24" fill="var(--bar)" />
         <path d="M200 0V24M270 0V24" stroke="var(--surface)" strokeWidth="4" />
       </svg>
-      <span className="text-sm font-medium tabular-nums text-ink">{deltaText(o)}</span>
+      <span className="text-sm font-medium tabular-nums text-ink">{formatDeltaText(o, t)}</span>
       <span className="text-xs tabular-nums text-muted">
-        최대 여유: {o.spacing.mostOpen.player.label} · {formatM(o.spacing.mostOpen.distance)}
+        {t.compare.mostOpen(
+          playerLabel(o.spacing.mostOpen.player.label, locale),
+          formatM(o.spacing.mostOpen.distance)
+        )}
       </span>
       {note && <span className="text-xs text-muted">{note}</span>}
     </>
@@ -112,17 +126,18 @@ export function WhatIfComparisonStrip({
   onSelect,
   actions,
 }: WhatIfComparisonStripProps) {
+  const t = useT();
   return (
     <section aria-labelledby="compare-title" className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="compare-title" className="subheading text-base text-ink">
-          1초 뒤, 수비와 얼마나 떨어질까?{" "}
-          <span className="text-sm font-normal tabular-nums text-muted">기준 {formatMs(comparison.anchorMs)}</span>
+        <h2 id="compare-title" className="subheading min-w-0 text-base text-ink">
+          {t.compare.title}{" "}
+          <span className="text-sm font-normal tabular-nums text-muted">{t.compare.from(formatMs(comparison.anchorMs))}</span>
         </h2>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      <p className="mt-1 text-sm tabular-nums text-ink">{comparisonHeadline(comparison)}</p>
-      <div role="group" aria-label="1초 뒤 결과 비교" className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <p className="mt-1 text-sm tabular-nums text-ink">{formatComparisonHeadline(comparison, t)}</p>
+      <div role="group" aria-label={t.compare.groupAria} className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {comparison.outcomes.map((o) => {
           const selected = mode === o.mode;
           return (
@@ -143,8 +158,8 @@ export function WhatIfComparisonStrip({
                   <ActionGlyph action={o.mode} />
                 )}
                 <span className="min-w-0 flex-1">
-                  {MODE_TITLES[o.mode]}{" "}
-                  <span className="whitespace-nowrap text-xs font-normal text-muted">(+1.0초)</span>
+                  {t.mode[o.mode]}{" "}
+                  <span className="whitespace-nowrap text-xs font-normal text-muted">{t.compare.plusOneSec}</span>
                 </span>
                 {selected && <Check className="h-4 w-4 flex-none" aria-hidden="true" />}
               </span>
@@ -154,7 +169,7 @@ export function WhatIfComparisonStrip({
         })}
       </div>
       <p className="mt-2 text-xs text-muted">
-        득점 확률이나 ‘정답’이 아닌 수비 거리 기준 공간 비교입니다. 공격수 5명의 최근접 수비 거리 평균 기준: 여유 있음 ≥ 2.7 m · 보통 2.0–2.7 m · 막힘 &lt; 2.0 m (가정 경로는 규칙 기반 실험 시나리오)
+        {t.compare.disclaimer}
       </p>
     </section>
   );

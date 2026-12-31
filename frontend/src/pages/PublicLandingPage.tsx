@@ -13,8 +13,10 @@ import { AppHeader } from "../components/AppHeader";
 import { LoginDialog, LoginPanel } from "../components/LoginCard";
 import { SyncStage } from "../components/SyncStage";
 import { WhatIfComparisonStrip } from "../components/WhatIfComparisonStrip";
+import { useLocale, useT, type Locale } from "../i18n";
 import { useMedia } from "../lib/useMedia";
 import { buildDemoUrl, navigate } from "../lib/router";
+import { playerLabel, serverText } from "../lib/serverCopy";
 import { findSceneAtTime } from "../lib/sync";
 import {
   ANCHOR_TOLERANCE_MS,
@@ -30,6 +32,7 @@ import {
 } from "../lib/whatif";
 import type {
   DemoSummary,
+  Player,
   PredictionAction,
   Result,
   User,
@@ -65,14 +68,6 @@ const MODE_KEYS: Partial<Record<string, WhatIfMode>> = {
   "4": "shot",
 };
 
-/** Catalog items carry no What-if field, so the question is keyed by demo ID. */
-const WHAT_IF_QUESTIONS: Record<string, string> = {
-  "nba-2015-xmas-cle-gsw": "르브론이 직접 돌파하지 않고 패스했다면?",
-  "nba-2016-gsw-cle": "반대편 반스에게 돌리지 않고 돌파했다면?",
-  "nba-2015-xmas-sas-hou": "약측 그린에게 넘기지 않고 돌파했다면?",
-  "nba-2015-xmas-lac-lal": "코비가 낸스에게 내주지 않고 직접 슛했다면?",
-};
-
 /** What the player really did at each demo's stored anchor. From the catalog summaries. */
 const OBSERVED_ACTIONS: Record<string, PredictionAction> = {
   "nba-2015-xmas-cle-gsw": "drive",
@@ -82,9 +77,10 @@ const OBSERVED_ACTIONS: Record<string, PredictionAction> = {
 };
 
 /** "2015 크리스마스 · CLE @ GSW" -> "2015 크리스마스"; without an event name, "2016.01.18". */
-export function demoEventLabel(demo: DemoSummary): string {
-  const separator = demo.title.indexOf("·");
-  const event = separator > 0 ? demo.title.slice(0, separator).trim() : "";
+export function demoEventLabel(demo: DemoSummary, locale: Locale): string {
+  const title = serverText(demo.title, locale);
+  const separator = title.indexOf(" · ");
+  const event = separator > 0 ? title.slice(0, separator).trim() : "";
   return event && event !== demo.matchup ? event : demo.game_date.replaceAll("-", ".");
 }
 
@@ -98,6 +94,8 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
   onLoggedIn,
   onLogout,
 }) => {
+  const t = useT();
+  const locale = useLocale();
   const [catalog, setCatalog] = useState<DemoSummary[] | null>(null);
   const [catalogFailed, setCatalogFailed] = useState(false);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
@@ -121,7 +119,9 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
   const seekRequestRef = useRef(seekRequest);
   seekRequestRef.current = seekRequest;
 
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState<{ matchup: string; nonce: number } | null>(
+    null
+  );
   const announceDemoIdRef = useRef<string | null>(null);
 
   // Read only when a demo finishes loading, so a query change alone never refetches it.
@@ -219,7 +219,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
           seekTo(clampedMs ?? scene?.start_ms ?? 0);
         }
         if (announceDemoIdRef.current === activeDemo.id) {
-          setAnnouncement(`${activeDemo.matchup} 데모를 열었습니다.`);
+          setAnnouncement({ matchup: activeDemo.matchup, nonce: Date.now() });
         }
         announceDemoIdRef.current = null;
       } catch {
@@ -391,10 +391,10 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
         <div role="alert">
           <Banner
             status="error"
-            title="데모를 불러오지 못했습니다."
+            title={t.landing.loadError}
             endContent={
               <Button
-                label="다시 시도"
+                label={t.landing.retry}
                 onClick={() =>
                   catalogFailed ? setCatalogAttempt((n) => n + 1) : setLoadAttempt((n) => n + 1)
                 }
@@ -405,13 +405,13 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
       );
     }
     if (catalog?.length === 0) {
-      return <EmptyState title="현재 볼 수 있는 데모가 없습니다." headingLevel={2} />;
+      return <EmptyState title={t.landing.emptyDemos} headingLevel={2} />;
     }
     if (catalog && !activeDemo) {
       return (
         <EmptyState
-          title="데모를 찾을 수 없습니다."
-          description="위에서 다른 경기를 선택해 주세요."
+          title={t.landing.notFoundTitle}
+          description={t.landing.notFoundDesc}
           headingLevel={2}
         />
       );
@@ -419,23 +419,31 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     if (!loaded) {
       return (
         <Center height={420}>
-          <Spinner size="lg" label="데모를 불러오는 중…" />
+          <Spinner size="lg" label={t.landing.loadingDemo} />
         </Center>
       );
     }
 
     const { demo } = loaded;
+    const localized = (player: Player): Player => ({
+      ...player,
+      label: playerLabel(player.label, locale),
+    });
     const question =
       whatIf?.cast && activeMode !== "actual"
-        ? castQuestion(whatIf.cast, activeMode)
-        : WHAT_IF_QUESTIONS[demo.id];
+        ? castQuestion(
+            { actor: localized(whatIf.cast.actor), receiver: localized(whatIf.cast.receiver) },
+            activeMode,
+            t
+          )
+        : t.question.demo[demo.id];
     const pausedMoment =
       activeMode === "actual" && !playing ? momentAt(loaded.result, currentMs) : null;
     const widestAction = comparison && defaultAction(comparison);
 
     return (
       <VStack gap={5} aria-busy={busy} inert={busy} className={busy ? "opacity-60" : ""}>
-        <Heading level={1}>{question ? `만약 ${question}` : demo.summary}</Heading>
+        <Heading level={1}>{question || demo.summary}</Heading>
         {comparison && (
           <WhatIfComparisonStrip
             comparison={comparison}
@@ -446,13 +454,16 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
             onSelect={handleSelectMode}
             actions={
               <>
-                <Button label="처음부터 보기 (0:00.0)" onClick={handleWatchFromStart} />
+                <Button label={t.landing.watchFromStart} onClick={handleWatchFromStart} />
                 {widestAction && pausedMoment && pausedMoment.anchorMs !== comparison.anchorMs && (
-                  <Button label="이 순간으로 비교" onClick={() => handleAssume(widestAction)} />
+                  <Button
+                    label={t.landing.compareHere}
+                    onClick={() => handleAssume(widestAction)}
+                  />
                 )}
                 {comparison.anchorMs !== recommendedMs && (
                   <Button
-                    label="추천 순간으로"
+                    label={t.landing.toRecommended}
                     onClick={() => openDecision(loaded.result, demo.id)}
                   />
                 )}
@@ -490,14 +501,18 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
       mobileNav={false}
       topNav={
         user ? (
-          <AppHeader user={user} backToJobs onLogout={onLogout} title="NBA 경기 데모" />
+          <AppHeader user={user} backToJobs onLogout={onLogout} title={t.landing.demoTitle} />
         ) : (
           <AppHeader user={null} onLoginClick={hasPanel ? undefined : () => setLoginOpen(true)} />
         )
       }
     >
       <p className="sr-only" aria-live="polite">
-        {announcement}
+        {announcement && (
+          <span key={announcement.nonce}>
+            {t.landing.openedAnnouncement(announcement.matchup)}
+          </span>
+        )}
       </p>
       <div className="flex justify-center">
         <VStack
@@ -508,7 +523,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
           className="demo-column min-w-0 flex-1"
         >
           {catalog && catalog.length > 0 && (
-            <nav aria-label="데모 경기 선택">
+            <nav aria-label={t.landing.demoTabsAria}>
               <TabList
                 value={activeDemo?.id ?? ""}
                 onChange={(id) => {
@@ -528,7 +543,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
           {renderBody()}
         </VStack>
         {hasPanel && (
-          <aside aria-label="로그인" className="w-[300px] flex-none pt-3 pr-4">
+          <aside aria-label={t.landing.loginAsideAria} className="w-[300px] flex-none pt-3 pr-4">
             <LoginPanel
               showLogin={loginOpen}
               onShowLogin={setLoginOpen}

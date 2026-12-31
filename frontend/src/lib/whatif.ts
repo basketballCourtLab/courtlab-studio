@@ -1,3 +1,4 @@
+import type { TranslationDict } from "../i18n/ko";
 import type { FramePosition, Player, PredictionAction, Result, Scene } from "../types/api";
 import {
   ballHolder,
@@ -11,7 +12,6 @@ import {
 export type XY = [number, number];
 export type WhatIfMode = "actual" | PredictionAction;
 export const ACTIONS: PredictionAction[] = ["pass", "drive", "shot"];
-export const ACTION_LABELS: Record<PredictionAction, string> = { pass: "패스", drive: "돌파", shot: "슛" };
 export const WHAT_IF_MS = 1000;
 /** Absorbs rounding of video.currentTime. */
 export const ANCHOR_TOLERANCE_MS = 40;
@@ -115,10 +115,12 @@ export function momentAt(result: Result, tMs: number): Moment | null {
 /** "23 James" -> "James"; a label that is only a number stays as it is. */
 export const playerName = (player: Player): string => player.label.replace(/^#?\d+\s+/, "");
 
-/** "James 선수가 Love 선수에게 패스했다면?" */
-export function castQuestion(cast: Cast, action: PredictionAction): string {
-  const to = action === "pass" ? ` ${playerName(cast.receiver)} 선수에게` : "";
-  return `${playerName(cast.actor)} 선수가${to} ${ACTION_LABELS[action]}했다면?`;
+/** "What if James passed to Love?" in the language of `t`. */
+export function castQuestion(cast: Cast, action: PredictionAction, t: TranslationDict): string {
+  const actor = playerName(cast.actor);
+  return action === "pass"
+    ? t.question.pass(actor, playerName(cast.receiver))
+    : t.question[action](actor);
 }
 
 /** Room around the player with the ball next: the receiver of a pass, else the actor. */
@@ -227,23 +229,20 @@ export function findDecisionScene(result: Result, scene: Scene | null): Scene | 
     ?? usable[0] ?? null;
 }
 
-export type SpaceStatus = "여유 있음" | "보통" | "막힘";
+export type SpaceStatus = "open" | "moderate" | "tight";
 
 /** Whole centimetres. Labels, deltas and ranking all use this, so they agree with the number shown. */
 export const toCm = (m: number): number => Math.round(m * 100 + 1e-6);
 export const formatM = (m: number): string => `${(toCm(m) / 100).toFixed(2)} m`;
 
 const statusFor = (m: number, open: number, tight: number): SpaceStatus =>
-  toCm(m) >= open ? "여유 있음" : toCm(m) >= tight ? "보통" : "막힘";
+  toCm(m) >= open ? "open" : toCm(m) >= tight ? "moderate" : "tight";
 /** Average of the five attackers. */
 export const teamStatus = (m: number) => statusFor(m, 270, 200);
 /** One attacker. */
 export const playerStatus = (m: number) => statusFor(m, 300, 180);
 
 export const COMPARE_MAX_M = 4.5;
-export const MODE_TITLES: Record<WhatIfMode, string> = {
-  actual: "실제 경기", pass: "패스 가정", drive: "돌파 가정", shot: "슛 가정",
-};
 
 export interface ActualAfter { points: XY[]; spacing: Spacing }
 
@@ -305,26 +304,30 @@ export function defaultAction(c: Comparison, observed?: PredictionAction): Predi
     .mode as PredictionAction;
 }
 
-export function deltaText(o: Outcome): string {
-  if (o.deltaCm === null) return "비교할 실제 기록 없음";
+export function formatDeltaText(o: Outcome, t: TranslationDict): string {
+  if (o.deltaCm === null) return t.compare.deltaNone;
   const m = (Math.abs(o.deltaCm) / 100).toFixed(2);
-  if (o.mode === "actual") return `기준 대비 ${o.deltaCm > 0 ? "+" : o.deltaCm < 0 ? "-" : ""}${m} m`;
-  if (Math.abs(o.deltaCm) <= 5) return "실제와 비슷";
-  return o.deltaCm > 0 ? `실제보다 +${m} m 여유` : `실제보다 ${m} m 더 붙음`;
+  if (o.mode === "actual") {
+    return t.compare.deltaActual(`${o.deltaCm > 0 ? "+" : o.deltaCm < 0 ? "-" : ""}${m}`);
+  }
+  if (Math.abs(o.deltaCm) <= 5) return t.compare.deltaSimilar;
+  return o.deltaCm > 0 ? t.compare.deltaMore(m) : t.compare.deltaLess(m);
 }
 
-export function comparisonHeadline(c: Comparison): string {
+export function formatComparisonHeadline(c: Comparison, t: TranslationDict): string {
   const known = c.outcomes.filter((o) => o.spacing);
   const top = known.filter((o) => o.widest);
-  if (top.length === 0) return "1초 뒤를 비교할 수 있는 기록이 없습니다.";
+  if (top.length === 0) return t.compare.headlineNone;
   const mean = top[0].spacing!.meanNearest;
-  const names = top.map((o) => `‘${MODE_TITLES[o.mode]}’`).join(", ");
-  const lead = `${known.length}가지 중 1초 뒤 수비와 가장 멀어지는 쪽은 ${names}입니다(평균 ${formatM(mean)} · ${teamStatus(mean)}).`;
+  const names = t.compare.joinNames(top.map((o) => t.compare.quoteName(t.mode[o.mode])));
+  const lead = t.compare.headlineLead(known.length, names, formatM(mean), t.space[teamStatus(mean)]);
   if (!c.actual || top.some((o) => o.mode === "actual")) return lead;
   const real = c.actual.spacing.meanNearest;
+  const realStatus = t.space[teamStatus(real)];
   const gap = toCm(mean) - toCm(real);
   const tail = gap <= 5
-    ? "와 비슷합니다."
-    : `보다 ${(gap / 100).toFixed(2)} m 더 여유가 생깁니다.`;
-  return `${lead} 실제 1초 뒤(${formatM(real)} · ${teamStatus(real)})${tail}`;
+    ? t.compare.headlineSimilar(formatM(real), realStatus)
+    : t.compare.headlineMore(formatM(real), realStatus, (gap / 100).toFixed(2));
+  // Japanese and Chinese sentences are not separated by a space.
+  return lead + (lead.endsWith("。") ? "" : " ") + tail;
 }

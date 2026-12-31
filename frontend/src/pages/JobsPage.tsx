@@ -4,7 +4,9 @@ import { AppShell } from "@astryxdesign/core/AppShell";
 import { api, ApiClientError } from "../api/client";
 import { AppHeader } from "../components/AppHeader";
 import { ClipUploader } from "../components/ClipUploader";
+import { LOCALES, useLocale, useT } from "../i18n";
 import { buildDemoUrl, buildJobUrl, navigate } from "../lib/router";
+import { errorText, serverText } from "../lib/serverCopy";
 import { JOB_STATE_META } from "../lib/sync";
 import type { DemoSummary, Job, JobState, User } from "../types/api";
 import { demoEventLabel } from "./PublicLandingPage";
@@ -17,10 +19,13 @@ export interface JobsPageProps {
 
 const POLL_INTERVAL_MS = 2000;
 
-function formatKoreanDate(iso: string): string {
+/** What went wrong, not a sentence, so the message follows a language switch. */
+type LoadError = { kind: "api"; code: string; message: string } | { kind: "network" };
+
+function formatDate(iso: string, bcp47: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("ko-KR", {
+  return new Intl.DateTimeFormat(bcp47, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -50,9 +55,11 @@ export const JobsPage: React.FC<JobsPageProps> = ({
   onLogout,
   onUnauthenticated,
 }) => {
+  const t = useT();
+  const locale = useLocale();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoadError | null>(null);
   const [demos, setDemos] = useState<DemoSummary[]>([]);
 
   const fetchJobs = useCallback(
@@ -70,9 +77,9 @@ export const JobsPage: React.FC<JobsPageProps> = ({
           return;
         }
         if (err instanceof ApiClientError) {
-          setError(err.message || "작업 목록을 불러오지 못했습니다.");
+          setError({ kind: "api", code: err.code, message: err.message });
         } else {
-          setError("네트워크 오류로 작업 목록을 불러오지 못했습니다.");
+          setError({ kind: "network" });
         }
       } finally {
         if (!silent) {
@@ -113,6 +120,12 @@ export const JobsPage: React.FC<JobsPageProps> = ({
     return () => window.clearInterval(timer);
   }, [hasPending, fetchJobs]);
 
+  const errorMessage =
+    error &&
+    (error.kind === "network"
+      ? t.jobs.networkError
+      : errorText(error.code, error.message, locale) || t.jobs.loadError);
+
   return (
     <AppShell height="auto" variant="surface" mobileNav={false} topNav={<AppHeader user={user} onLogout={onLogout} />}>
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
@@ -128,7 +141,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
             className="flex flex-col gap-2 rounded border border-rule bg-surface px-4 py-3 lg:flex-row lg:items-center lg:gap-4"
           >
             <h2 id="demo-strip-title" className="subheading flex-none text-sm text-ink">
-              NBA 경기 데모
+              {t.jobs.nbaDemoTitle}
             </h2>
             <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 lg:grid-cols-4">
               {demos.map((demo) => (
@@ -136,7 +149,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                   key={demo.id}
                   type="button"
                   onClick={() => navigate(buildDemoUrl(demo.id))}
-                  aria-label={`${demo.matchup}, ${demoEventLabel(demo)} 데모 열기`}
+                  aria-label={t.jobs.openDemoAria(demo.matchup, demoEventLabel(demo, locale))}
                   className="btn !min-h-[40px] !px-2 text-xs"
                 >
                   {demo.matchup}
@@ -149,46 +162,45 @@ export const JobsPage: React.FC<JobsPageProps> = ({
         <section className="rounded border border-rule bg-surface p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h1 className="subheading text-base text-ink">최근 분석 작업</h1>
+              <h1 className="subheading text-base text-ink">{t.jobs.recentTitle}</h1>
               <span className="tabular-nums text-xs text-muted">
-                {jobs.length}건
+                {t.jobs.count(jobs.length)}
               </span>
             </div>
             {hasPending && (
               <span className="inline-flex items-center gap-1.5 text-xs text-muted">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-action" aria-hidden="true" />
-                <span>진행 중인 작업 상태를 자동 갱신 중…</span>
+                <span>{t.jobs.polling}</span>
               </span>
             )}
           </div>
 
-          {error && (
+          {errorMessage && (
             <div
               role="alert"
               className="mb-4 flex items-start gap-2 rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
-              <span>{error}</span>
+              <span>{errorMessage}</span>
             </div>
           )}
 
           {loading ? (
             <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>분석 작업 목록을 불러오는 중…</span>
+              <span>{t.jobs.loading}</span>
             </div>
           ) : jobs.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded border border-dashed border-rule bg-ground px-4 py-12 text-center">
               <Film className="h-7 w-7 text-muted" aria-hidden="true" />
-              <p className="text-sm font-medium text-ink">아직 분석 작업이 없습니다.</p>
+              <p className="text-sm font-medium text-ink">{t.jobs.emptyTitle}</p>
               <p className="text-xs text-muted">
-                위 영역에서 경기 클립(MP4)을 업로드해 첫 분석을 시작해 보세요.
+                {t.jobs.emptyDesc}
               </p>
             </div>
           ) : (
             <div className="group-box">
               {jobs.map((job) => {
-                const meta = JOB_STATE_META[job.state];
                 const isPending =
                   job.state === "queued" || job.state === "processing";
                 return (
@@ -201,7 +213,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-semibold text-ink">
-                          {job.title}
+                          {serverText(job.title, locale)}
                         </span>
                         <span
                           className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-medium ${badgeClassForState(
@@ -214,18 +226,18 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                               aria-hidden="true"
                             />
                           )}
-                          <span>{meta?.label ?? job.state}</span>
+                          <span>{t.jobState[job.state] ?? job.state}</span>
                         </span>
                       </div>
 
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                         <span className="inline-flex items-center gap-1 tabular-nums">
                           <Clock className="h-3 w-3" aria-hidden="true" />
-                          {formatKoreanDate(job.created_at)}
+                          {formatDate(job.created_at, LOCALES[locale].bcp47)}
                         </span>
                         {job.state === "failed" && job.error?.message && (
                           <span className="truncate text-danger">
-                            {job.error.message}
+                            {errorText(job.error.code, job.error.message, locale)}
                           </span>
                         )}
                       </div>

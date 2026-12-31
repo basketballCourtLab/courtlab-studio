@@ -7,8 +7,10 @@ import { MetricsAndReviewPanel } from "../components/MetricsAndReviewPanel";
 import { NotesPanel } from "../components/NotesPanel";
 import { SyncStage } from "../components/SyncStage";
 import { WhatIfComparisonStrip } from "../components/WhatIfComparisonStrip";
+import { useLocale, useT } from "../i18n";
 import { buildJobUrl, navigate } from "../lib/router";
-import { findSceneAtTime, JOB_STATE_META } from "../lib/sync";
+import { errorText, serverText } from "../lib/serverCopy";
+import { findSceneAtTime } from "../lib/sync";
 import {
   ANCHOR_TOLERANCE_MS,
   WHAT_IF_MS,
@@ -36,6 +38,13 @@ export interface JobDetailPageProps {
 
 const POLL_INTERVAL_MS = 2000;
 
+/** What went wrong, not a sentence, so the message follows a language switch. */
+type LoadError =
+  | { kind: "jobHttp"; status: number; code: string; message: string }
+  | { kind: "jobNetwork" }
+  | { kind: "resultApi"; code: string; message: string }
+  | { kind: "resultNetwork" };
+
 /** Narrower than the Space/arrow guard: mode buttons keep focus after a click. */
 const TEXT_ENTRY_SELECTOR =
   'input:not([type="range"]), textarea, select, [contenteditable]';
@@ -55,12 +64,14 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
   onLogout,
   onUnauthenticated,
 }) => {
+  const t = useT();
+  const locale = useLocale();
   const [job, setJob] = useState<Job | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoadError | null>(null);
 
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
   const [currentMs, setCurrentMs] = useState(0);
@@ -104,9 +115,14 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
           setJob(null);
           return null;
         }
-        setError(err.message || `작업 정보를 불러오지 못했습니다 (HTTP ${err.status}).`);
+        setError({
+          kind: "jobHttp",
+          status: err.status,
+          code: err.code,
+          message: err.message,
+        });
       } else {
-        setError("네트워크 오류로 작업 정보를 불러오지 못했습니다.");
+        setError({ kind: "jobNetwork" });
       }
       return null;
     }
@@ -202,9 +218,9 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
           return;
         }
         if (err instanceof ApiClientError) {
-          setError(err.message || "분석 결과를 불러오지 못했습니다.");
+          setError({ kind: "resultApi", code: err.code, message: err.message });
         } else {
-          setError("네트워크 오류로 분석 결과를 불러오지 못했습니다.");
+          setError({ kind: "resultNetwork" });
         }
       }
     })();
@@ -376,7 +392,21 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
 
   const noteTimestampsMs = useMemo(() => notes.map((n) => n.t_ms), [notes]);
 
-  const headerTitle = result?.clip.title ?? job?.title;
+  const rawTitle = result?.clip.title ?? job?.title;
+  const headerTitle = rawTitle && serverText(rawTitle, locale);
+
+  const describeError = (e: LoadError): string => {
+    switch (e.kind) {
+      case "jobHttp":
+        return errorText(e.code, e.message, locale) || t.jobDetail.loadJobHttp(e.status);
+      case "jobNetwork":
+        return t.jobDetail.loadJobNetwork;
+      case "resultApi":
+        return errorText(e.code, e.message, locale) || t.jobDetail.loadResultError;
+      case "resultNetwork":
+        return t.jobDetail.loadResultNetwork;
+    }
+  };
 
   return (
     <AppShell height="auto" variant="surface" mobileNav={false} topNav={<AppHeader
@@ -389,16 +419,16 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
         {loading ? (
           <div className="flex items-center justify-center gap-2 rounded border border-rule bg-surface py-16 text-sm text-muted">
             <Loader2 className="h-5 w-5 animate-spin text-action" aria-hidden="true" />
-            <span>분석 작업을 불러오는 중…</span>
+            <span>{t.jobDetail.loadingJob}</span>
           </div>
         ) : notFound ? (
           <section className="mx-auto max-w-lg rounded border border-rule bg-surface p-6 text-center">
             <AlertCircle className="mx-auto h-8 w-8 text-muted" aria-hidden="true" />
             <h1 className="heading mt-3 text-lg text-ink">
-              분석 작업을 찾을 수 없거나 접근 권한이 없습니다
+              {t.jobDetail.notFoundTitle}
             </h1>
             <p className="mt-1.5 text-sm text-muted">
-              삭제된 작업이거나 다른 계정에 속한 분석 작업일 수 있습니다.
+              {t.jobDetail.notFoundDesc}
             </p>
             <div className="mt-5">
               <button
@@ -407,15 +437,15 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
                 className="btn btn-primary"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span>작업 목록으로 돌아가기</span>
+                <span>{t.jobDetail.backToJobs}</span>
               </button>
             </div>
           </section>
         ) : error && !result ? (
           <section className="mx-auto max-w-lg rounded border border-danger/40 bg-surface p-6 text-center">
             <AlertCircle className="mx-auto h-8 w-8 text-danger" aria-hidden="true" />
-            <h1 className="heading mt-3 text-lg text-ink">작업을 불러오지 못했습니다</h1>
-            <p className="mt-1.5 text-sm text-danger">{error}</p>
+            <h1 className="heading mt-3 text-lg text-ink">{t.jobDetail.loadErrorTitle}</h1>
+            <p className="mt-1.5 text-sm text-danger">{describeError(error)}</p>
             <div className="mt-5">
               <button
                 type="button"
@@ -423,34 +453,37 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
                 className="btn"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span>작업 목록으로</span>
+                <span>{t.jobDetail.backToJobsShort}</span>
               </button>
             </div>
           </section>
         ) : job && isPending ? (
           <section className="mx-auto max-w-lg rounded border border-rule bg-surface p-6 text-center">
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-action" aria-hidden="true" />
-            <h1 className="heading mt-3 text-lg text-ink">{job.title}</h1>
+            <h1 className="heading mt-3 text-lg text-ink">{serverText(job.title, locale)}</h1>
             <p className="mt-1.5 text-sm text-muted">
-              현재 상태:{" "}
+              {t.jobDetail.currentState}{" "}
               <span className="font-semibold text-ink">
-                {JOB_STATE_META[job.state]?.label ?? job.state}
+                {t.jobState[job.state] ?? job.state}
               </span>
             </p>
             <p className="mt-2 text-xs text-muted">
-              영상 분석이 완료되면 자동으로 결과 화면이 열립니다. (2초마다 상태 확인 중)
+              {t.jobDetail.pendingHint}
             </p>
           </section>
         ) : job && job.state === "failed" ? (
           <section className="mx-auto max-w-lg rounded border border-danger/40 bg-surface p-6 text-center">
             <AlertCircle className="mx-auto h-8 w-8 text-danger" aria-hidden="true" />
-            <h1 className="heading mt-3 text-lg text-ink">영상 분석에 실패했습니다</h1>
+            <h1 className="heading mt-3 text-lg text-ink">{t.jobDetail.failedTitle}</h1>
             <p className="mt-2 text-sm text-danger">
-              {job.error?.message ?? "알 수 없는 오류로 분석을 완료하지 못했습니다."}
+              {job.error
+                ? errorText(job.error.code, job.error.message, locale)
+                : t.jobDetail.failedUnknown}
             </p>
             {job.error?.code && (
               <p className="mt-1 text-xs text-muted">
-                오류 코드: <code className="rounded bg-ground px-1.5 py-0.5">{job.error.code}</code>
+                {t.jobDetail.errorCodeLabel}{" "}
+                <code className="rounded bg-ground px-1.5 py-0.5">{job.error.code}</code>
               </p>
             )}
             <div className="mt-5">
@@ -460,7 +493,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
                 className="btn btn-primary"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span>목록으로 돌아가 다시 업로드</span>
+                <span>{t.jobDetail.backToUpload}</span>
               </button>
             </div>
           </section>
@@ -521,7 +554,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
         ) : (
           <div className="flex items-center justify-center gap-2 rounded border border-rule bg-surface py-16 text-sm text-muted">
             <Loader2 className="h-5 w-5 animate-spin text-action" aria-hidden="true" />
-            <span>분석 결과를 불러오는 중…</span>
+            <span>{t.jobDetail.loadingResult}</span>
           </div>
         )}
       </div>

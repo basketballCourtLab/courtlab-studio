@@ -1,9 +1,18 @@
 import React, { useRef, useState } from "react";
 import { AlertCircle, FileVideo, Loader2, Upload } from "lucide-react";
 import { api, ApiClientError } from "../api/client";
+import { useLocale, useT } from "../i18n";
+import { errorText } from "../lib/serverCopy";
 import type { Job } from "../types/api";
 
 const MAX_FILE_BYTES = 100_000_000;
+
+type FileProblem = "onlyMp4" | "unsupportedFormat" | "tooLarge" | "emptyFile";
+
+/** Kept as data and translated at render, so a visible error follows a language switch. */
+type UploadError =
+  | { kind: FileProblem | "network" }
+  | { kind: "api"; code: string; message: string; status: number };
 
 export interface ClipUploaderProps {
   onUploaded: (job: Job) => void;
@@ -17,27 +26,29 @@ function formatFileSize(bytes: number): string {
 }
 
 export const ClipUploader: React.FC<ClipUploaderProps> = ({ onUploaded }) => {
+  const t = useT();
+  const locale = useLocale();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [dragActive, setDragActive] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<UploadError | null>(null);
   const [uploading, setUploading] = useState(false);
 
-  const validateFile = (candidate: File): string | null => {
+  const validateFile = (candidate: File): FileProblem | null => {
     const isMp4Ext = candidate.name.toLowerCase().endsWith(".mp4");
     const isMp4Mime = candidate.type === "video/mp4" || candidate.type === "";
     if (!isMp4Ext && candidate.type !== "video/mp4") {
-      return "MP4 (H.264) 파일만 업로드할 수 있습니다.";
+      return "onlyMp4";
     }
     if (!isMp4Ext && !isMp4Mime) {
-      return "지원하지 않는 파일 형식입니다. MP4 파일을 선택해 주세요.";
+      return "unsupportedFormat";
     }
     if (candidate.size > MAX_FILE_BYTES) {
-      return "파일 크기가 100 MB를 초과합니다. 100 MB 이하의 MP4 파일을 선택해 주세요.";
+      return "tooLarge";
     }
     if (candidate.size === 0) {
-      return "빈 파일은 업로드할 수 없습니다.";
+      return "emptyFile";
     }
     return null;
   };
@@ -48,10 +59,10 @@ export const ClipUploader: React.FC<ClipUploaderProps> = ({ onUploaded }) => {
       setFile(null);
       return;
     }
-    const validationError = validateFile(candidate);
-    if (validationError) {
+    const problem = validateFile(candidate);
+    if (problem) {
       setFile(null);
-      setError(validationError);
+      setError({ kind: problem });
       return;
     }
     setFile(candidate);
@@ -73,9 +84,9 @@ export const ClipUploader: React.FC<ClipUploaderProps> = ({ onUploaded }) => {
     e.preventDefault();
     if (!file || uploading) return;
 
-    const validationError = validateFile(file);
-    if (validationError) {
-      setError(validationError);
+    const problem = validateFile(file);
+    if (problem) {
+      setError({ kind: problem });
       return;
     }
 
@@ -91,29 +102,31 @@ export const ClipUploader: React.FC<ClipUploaderProps> = ({ onUploaded }) => {
       onUploaded(job);
     } catch (err) {
       if (err instanceof ApiClientError) {
-        if (err.status === 413) {
-          setError(err.message || "파일 크기가 100 MB 제한을 초과했습니다 (413).");
-        } else if (err.status === 415) {
-          setError(err.message || "지원하지 않는 영상 형식입니다. MP4 (H.264) 파일을 사용해 주세요 (415).");
-        } else if (err.status === 400) {
-          setError(err.message || "업로드 요청을 처리할 수 없습니다. 클립 조건을 확인해 주세요 (400).");
-        } else {
-          setError(err.message || `업로드 중 오류가 발생했습니다 (HTTP ${err.status}).`);
-        }
+        setError({ kind: "api", code: err.code, message: err.message, status: err.status });
       } else {
-        setError("네트워크 오류로 업로드에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+        setError({ kind: "network" });
       }
     } finally {
       setUploading(false);
     }
   };
 
+  const describeError = (err: UploadError): string => {
+    if (err.kind === "network") return t.uploader.errNetwork;
+    if (err.kind !== "api") return t.uploader[err.kind];
+    if (err.message) return errorText(err.code, err.message, locale);
+    if (err.status === 413) return t.uploader.err413;
+    if (err.status === 415) return t.uploader.err415;
+    if (err.status === 400) return t.uploader.err400;
+    return t.uploader.errHttp(err.status);
+  };
+
   return (
     <section className="rounded border border-rule bg-surface p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="subheading text-base text-ink">새 경기 클립 업로드</h2>
+        <h2 className="subheading text-base text-ink">{t.uploader.title}</h2>
         <span className="text-xs text-muted">
-          MP4 (H.264), 최대 30초, 최대 100 MB, 고정 시점 클립
+          {t.uploader.specHint}
         </span>
       </div>
 
@@ -154,25 +167,25 @@ export const ClipUploader: React.FC<ClipUploaderProps> = ({ onUploaded }) => {
                 disabled={uploading}
                 className="text-xs font-medium text-muted underline hover:text-ink"
               >
-                변경
+                {t.uploader.changeFile}
               </button>
             </div>
           ) : (
             <>
               <Upload className="h-6 w-6 text-muted" aria-hidden="true" />
               <p className="text-sm text-ink">
-                MP4 클립을 여기에 끌어다 놓거나{" "}
+                {t.uploader.dropPrefix}
                 <button
                   type="button"
                   onClick={() => inputRef.current?.click()}
                   disabled={uploading}
                   className="font-semibold text-action underline"
                 >
-                  파일 선택
+                  {t.uploader.pickFile}
                 </button>
               </p>
               <p className="text-xs text-muted">
-                고정 카메라 시점의 30초 이하 MP4 (H.264) 클립을 권장합니다.
+                {t.uploader.recommendHint}
               </p>
             </>
           )}
@@ -184,14 +197,14 @@ export const ClipUploader: React.FC<ClipUploaderProps> = ({ onUploaded }) => {
             className="flex items-start gap-2 rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
-            <span>{error}</span>
+            <span>{describeError(error)}</span>
           </div>
         )}
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex-1">
             <label htmlFor="clip-title-input" className="sr-only">
-              클립 제목 (선택)
+              {t.uploader.clipTitleLabel}
             </label>
             <input
               id="clip-title-input"
@@ -200,7 +213,7 @@ export const ClipUploader: React.FC<ClipUploaderProps> = ({ onUploaded }) => {
               onChange={(e) => setTitle(e.target.value)}
               maxLength={120}
               disabled={uploading}
-              placeholder="클립 제목 (선택, 최대 120자)"
+              placeholder={t.uploader.clipTitlePlaceholder}
               className="field"
             />
           </div>
@@ -213,12 +226,12 @@ export const ClipUploader: React.FC<ClipUploaderProps> = ({ onUploaded }) => {
             {uploading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>업로드 중…</span>
+                <span>{t.uploader.uploading}</span>
               </>
             ) : (
               <>
                 <Upload className="h-4 w-4" aria-hidden="true" />
-                <span>분석 시작</span>
+                <span>{t.uploader.startAnalysis}</span>
               </>
             )}
           </button>

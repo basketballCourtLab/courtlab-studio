@@ -11,6 +11,8 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { api, ApiClientError } from "../api/client";
+import { useLocale, useT } from "../i18n";
+import { errorText } from "../lib/serverCopy";
 import type { User } from "../types/api";
 
 export interface LoginCardProps {
@@ -21,8 +23,11 @@ export interface LoginCardProps {
   onSkip?: () => void;
 }
 
-export const LOGIN_TITLE = "코치 로그인";
-export const LOGIN_SUBTITLE = "내 팀 경기 영상을 올리고 시점 메모를 저장할 수 있습니다.";
+/** Kept as data and translated at render, so a visible error follows a language switch. */
+type LoginError =
+  | { kind: "missing" }
+  | { kind: "api"; code: string; message: string }
+  | { kind: "network" };
 
 /** The form only: the page or dialog around it supplies the heading. */
 export const LoginCard: React.FC<LoginCardProps> = ({
@@ -30,17 +35,19 @@ export const LoginCard: React.FC<LoginCardProps> = ({
   returnToNotice = false,
   onSkip,
 }) => {
+  const t = useT();
+  const locale = useLocale();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoginError | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      setError("이메일과 비밀번호를 모두 입력해 주세요.");
+      setError({ kind: "missing" });
       return;
     }
 
@@ -51,23 +58,29 @@ export const LoginCard: React.FC<LoginCardProps> = ({
       onLoggedIn(user);
     } catch (err) {
       if (err instanceof ApiClientError) {
-        setError(err.message || "이메일 또는 비밀번호가 올바르지 않습니다.");
+        setError({ kind: "api", code: err.code, message: err.message });
       } else {
-        setError("네트워크 오류로 로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        setError({ kind: "network" });
       }
     } finally {
       setSubmitting(false);
     }
   };
 
+  const describeError = (err: LoginError): string => {
+    if (err.kind === "missing") return t.auth.missingFields;
+    if (err.kind === "network") return t.auth.networkError;
+    return err.message ? errorText(err.code, err.message, locale) : t.auth.invalidCredentials;
+  };
+
   return (
     <form onSubmit={handleSubmit} noValidate>
       <VStack gap={4}>
         {returnToNotice && (
-          <Banner status="info" title="로그인하면 요청한 분석 작업으로 이동합니다." />
+          <Banner status="info" title={t.auth.returnNotice} />
         )}
         <TextInput
-          label="이메일"
+          label={t.auth.emailLabel}
           type="email"
           autoComplete="email"
           size="lg"
@@ -77,7 +90,7 @@ export const LoginCard: React.FC<LoginCardProps> = ({
           hasAutoFocus
         />
         <TextInput
-          label="비밀번호"
+          label={t.auth.passwordLabel}
           type="password"
           autoComplete="current-password"
           size="lg"
@@ -87,12 +100,12 @@ export const LoginCard: React.FC<LoginCardProps> = ({
         />
         {error && (
           <div role="alert">
-            <Banner status="error" title={error} />
+            <Banner status="error" title={describeError(error)} />
           </div>
         )}
         <VStack gap={2}>
           <Button
-            label="로그인"
+            label={t.auth.submit}
             type="submit"
             variant="primary"
             size="lg"
@@ -101,7 +114,7 @@ export const LoginCard: React.FC<LoginCardProps> = ({
           />
           {onSkip && (
             <Button
-              label="로그인 없이 시작하기"
+              label={t.auth.continueGuest}
               variant="ghost"
               size="lg"
               width="100%"
@@ -117,61 +130,67 @@ export const LoginCard: React.FC<LoginCardProps> = ({
 
 export const LoginDialog: React.FC<
   Omit<LoginCardProps, "onSkip"> & { isOpen: boolean; onClose: () => void }
-> = ({ isOpen, onClose, ...card }) => (
-  <Dialog isOpen={isOpen} onOpenChange={(open) => !open && onClose()} purpose="form" width={420}>
-    <Layout
-      height="auto"
-      header={
-        <DialogHeader title={LOGIN_TITLE} subtitle={LOGIN_SUBTITLE} onOpenChange={onClose} />
-      }
-      content={
-        <LayoutContent>
-          <LoginCard {...card} onSkip={onClose} />
-        </LayoutContent>
-      }
-    />
-  </Dialog>
-);
+> = ({ isOpen, onClose, ...card }) => {
+  const t = useT();
+  return (
+    <Dialog isOpen={isOpen} onOpenChange={(open) => !open && onClose()} purpose="form" width={420}>
+      <Layout
+        height="auto"
+        header={
+          <DialogHeader title={t.auth.title} subtitle={t.auth.subtitle} onOpenChange={onClose} />
+        }
+        content={
+          <LayoutContent>
+            <LoginCard {...card} onSkip={onClose} />
+          </LayoutContent>
+        }
+      />
+    </Dialog>
+  );
+};
 
 /** Beside the demo on wide screens: the login form, or what a visitor has without an account. */
 export const LoginPanel: React.FC<
   Omit<LoginCardProps, "onSkip"> & { showLogin: boolean; onShowLogin: (show: boolean) => void }
-> = ({ showLogin, onShowLogin, ...card }) => (
-  <Card padding={4}>
-    <VStack gap={4}>
-      <SegmentedControl
-        label="로그인 또는 비로그인"
-        value={showLogin ? "login" : "guest"}
-        onChange={(view) => onShowLogin(view === "login")}
-        layout="fill"
-      >
-        <SegmentedControlItem value="login" label="로그인" />
-        <SegmentedControlItem value="guest" label="비로그인" />
-      </SegmentedControl>
-      {showLogin ? (
-        <>
-          <VStack gap={1}>
-            <Heading level={2}>{LOGIN_TITLE}</Heading>
-            <Text color="secondary">{LOGIN_SUBTITLE}</Text>
-          </VStack>
-          <LoginCard {...card} onSkip={() => onShowLogin(false)} />
-        </>
-      ) : (
-        <>
-          <VStack gap={1}>
-            <Heading level={2}>로그인 없이 보는 중</Heading>
-            <Text color="secondary">NBA 경기 데모는 모두 볼 수 있습니다.</Text>
-          </VStack>
-          <List density="compact" edge="flush" header={<Text type="supporting">지금 할 수 있는 것</Text>}>
-            <ListItem label="NBA 경기 장면 보기" />
-            <ListItem label="패스·돌파·슛 가정해 보기" />
-          </List>
-          <List density="compact" edge="flush" header={<Text type="supporting">로그인하면 추가로</Text>}>
-            <ListItem label="내 팀 경기 영상 분석" />
-            <ListItem label="시점 메모 저장" />
-          </List>
-        </>
-      )}
-    </VStack>
-  </Card>
-);
+> = ({ showLogin, onShowLogin, ...card }) => {
+  const t = useT();
+  return (
+    <Card padding={4}>
+      <VStack gap={4}>
+        <SegmentedControl
+          label={t.auth.modeSwitchAria}
+          value={showLogin ? "login" : "guest"}
+          onChange={(view) => onShowLogin(view === "login")}
+          layout="fill"
+        >
+          <SegmentedControlItem value="login" label={t.auth.tabLogin} />
+          <SegmentedControlItem value="guest" label={t.auth.tabGuest} />
+        </SegmentedControl>
+        {showLogin ? (
+          <>
+            <VStack gap={1}>
+              <Heading level={2}>{t.auth.title}</Heading>
+              <Text color="secondary">{t.auth.subtitle}</Text>
+            </VStack>
+            <LoginCard {...card} onSkip={() => onShowLogin(false)} />
+          </>
+        ) : (
+          <>
+            <VStack gap={1}>
+              <Heading level={2}>{t.auth.guestTitle}</Heading>
+              <Text color="secondary">{t.auth.guestSubtitle}</Text>
+            </VStack>
+            <List density="compact" edge="flush" header={<Text type="supporting">{t.auth.canDoNowHeader}</Text>}>
+              <ListItem label={t.auth.canDoWatch} />
+              <ListItem label={t.auth.canDoWhatIf} />
+            </List>
+            <List density="compact" edge="flush" header={<Text type="supporting">{t.auth.loginAddsHeader}</Text>}>
+              <ListItem label={t.auth.loginAddsUpload} />
+              <ListItem label={t.auth.loginAddsNotes} />
+            </List>
+          </>
+        )}
+      </VStack>
+    </Card>
+  );
+};

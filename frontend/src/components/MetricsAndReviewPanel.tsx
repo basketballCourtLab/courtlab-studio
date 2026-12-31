@@ -12,14 +12,14 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { pixel, proportional, Table } from "@astryxdesign/core/Table";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
+import { useLocale, useT, type Locale, type TranslationDict } from "../i18n";
+import { playerLabel, serverText } from "../lib/serverCopy";
 import {
   computeMetricsDelta,
   formatMs,
-  ISSUE_LABELS,
   resolveFrameAtTime,
 } from "../lib/sync";
 import {
-  ACTION_LABELS,
   availableActions,
   computeSpacing,
   formatM,
@@ -32,7 +32,7 @@ import {
   type WhatIfMode,
 } from "../lib/whatif";
 import { SpaceBadge } from "./WhatIfComparisonStrip";
-import type { BallStatus, DataSource, Player, PredictionAction, Result, ReviewIssue, Scene } from "../types/api";
+import type { Player, PredictionAction, Result, ReviewIssue, Scene } from "../types/api";
 
 export interface MetricsAndReviewPanelProps {
   result: Result;
@@ -44,28 +44,6 @@ export interface MetricsAndReviewPanelProps {
   mode?: WhatIfMode;
 }
 
-const SOURCE_LABELS: Record<DataSource, string> = {
-  nba_sportvu_demo: "NBA SportVU 실측",
-  user_video: "업로드 분석 · WM-09",
-  synthetic: "합성 샘플",
-  open_dataset_demo: "공개 데이터셋 데모",
-};
-
-const SOURCE_CAVEATS: Record<DataSource, string> = {
-  nba_sportvu_demo:
-    "선수와 공은 SportVU 실측 좌표입니다. 영상은 이 좌표로 만든 프리뷰이며 중계 화면이 아닙니다.",
-  user_video:
-    "자동 추적 결과입니다. 선수 누락과 번호 바뀜이 있을 수 있어 원본 영상과 함께 확인하세요.",
-  synthetic: "기능 확인용 합성 데이터이며 실제 경기가 아닙니다.",
-  open_dataset_demo: "공개 데이터셋으로 만든 데모입니다. 원본 자료와 함께 확인하세요.",
-};
-
-const BALL_STATUS_TEXT: Record<BallStatus, string> = {
-  verified: "공 위치 표시",
-  unverified_hidden: "WM-09 기준 미채택 · 숨김",
-  not_available: "공 정보 없음",
-};
-
 /** Openness bars are full at this distance. */
 const OPEN_FULL_M = 8;
 
@@ -75,7 +53,7 @@ const PanelSection: React.FC<{
   children: React.ReactNode;
 }> = ({ title, aside, children }) => (
   <VStack as="section" gap={2}>
-    <HStack hAlign="between" vAlign="center" gap={2}>
+    <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
       <Heading level={2} className="!text-base">
         {title}
       </Heading>
@@ -91,6 +69,8 @@ const PanelSection: React.FC<{
 
 /** Clip-wide data quality, across all scenes. */
 const PipelineSummary: React.FC<{ result: Result }> = ({ result }) => {
+  const t = useT();
+  const locale = useLocale();
   const { total, observed, review } = useMemo(() => {
     const frames = result.scenes.flatMap((s) => s.frames);
     return {
@@ -100,26 +80,28 @@ const PipelineSummary: React.FC<{ result: Result }> = ({ result }) => {
     };
   }, [result.scenes]);
 
-  const ball = BALL_STATUS_TEXT[result.pipeline_meta?.ball_status ?? "not_available"];
+  const ball = t.ball[result.pipeline_meta?.ball_status ?? "not_available"];
 
   return (
     <Collapsible
       defaultIsOpen={review > 0}
-      trigger={<Text weight="semibold">데이터 상태</Text>}
+      trigger={<Text weight="semibold">{t.metrics.dataStatus}</Text>}
     >
       <VStack gap={3} paddingBlockStart={2}>
         <MetadataList>
-          <MetadataListItem label="출처">{SOURCE_LABELS[result.data_source]}</MetadataListItem>
-          <MetadataListItem label="공">{ball}</MetadataListItem>
-          <MetadataListItem label="관측 프레임">
+          <MetadataListItem label={t.metrics.sourceLabel}>{t.source[result.data_source].label}</MetadataListItem>
+          <MetadataListItem label={t.metrics.ballLabel}>{ball}</MetadataListItem>
+          <MetadataListItem label={t.metrics.observedFrames}>
             {total > 0 ? `${observed} / ${total}` : "–"}
           </MetadataListItem>
-          <MetadataListItem label="검토 필요">
+          <MetadataListItem label={t.metrics.needsReview}>
             {total > 0 ? `${review} (${Math.round((review / total) * 100)}%)` : "–"}
           </MetadataListItem>
         </MetadataList>
         <Text type="supporting" as="p">
-          {result.pipeline_meta?.caveat || SOURCE_CAVEATS[result.data_source]}
+          {result.pipeline_meta?.caveat
+            ? serverText(result.pipeline_meta.caveat, locale)
+            : t.source[result.data_source].caveat}
         </Text>
       </VStack>
     </Collapsible>
@@ -158,17 +140,19 @@ interface ComparisonRow extends Record<string, unknown> {
 /** Same rounding as formatM; the unit is in the table header. */
 const formatCell = (m: number | null): string => (m === null ? "–" : (toCm(m) / 100).toFixed(2));
 
-const comparisonColumns = (action: PredictionAction) => [
+const comparisonColumns = (action: PredictionAction, t: TranslationDict, locale: Locale) => [
   {
     key: "label",
-    header: "단위 m",
-    width: proportional(1, { minWidth: 88 }),
-    renderCell: (row: ComparisonRow) => <Text className="[word-break:keep-all]">{row.label}</Text>,
+    header: t.metrics.unitM,
+    width: proportional(1, { minWidth: 80 }),
+    renderCell: (row: ComparisonRow) => (
+      <Text className={locale === "ko" ? "[word-break:keep-all]" : undefined}>{row.label}</Text>
+    ),
   },
   {
     key: "before",
-    header: "기준",
-    width: pixel(52),
+    header: t.metrics.colBefore,
+    width: pixel(56),
     align: "end" as const,
     renderCell: (row: ComparisonRow) => (
       <Text hasTabularNumbers color="secondary">
@@ -178,7 +162,7 @@ const comparisonColumns = (action: PredictionAction) => [
   },
   {
     key: "actual",
-    header: "실제 +1초",
+    header: t.metrics.colActual,
     width: pixel(72),
     align: "end" as const,
     renderCell: (row: ComparisonRow) => (
@@ -187,8 +171,8 @@ const comparisonColumns = (action: PredictionAction) => [
   },
   {
     key: "after",
-    header: `${ACTION_LABELS[action]} +1초`,
-    width: pixel(72),
+    header: t.metrics.colAfter[action],
+    width: pixel(92),
     align: "end" as const,
     renderCell: (row: ComparisonRow) => (
       <Text hasTabularNumbers weight="semibold">
@@ -204,12 +188,14 @@ const WhatIfComparison: React.FC<{ result: Result; whatIf: WhatIf; action: Predi
   whatIf,
   action,
 }) => {
+  const t = useT();
+  const locale = useLocale();
   const { anchorMs, before, after } = whatIf;
   const actual = useMemo(
     () => getActualAfter(result, anchorMs)?.spacing ?? null,
     [result, anchorMs]
   );
-  const columns = useMemo(() => comparisonColumns(action), [action]);
+  const columns = useMemo(() => comparisonColumns(action, t, locale), [action, t, locale]);
   const row = (label: string, key: "attackWidth" | "defenseWidth" | "meanNearest"): ComparisonRow => ({
     label,
     before: before[key],
@@ -217,17 +203,17 @@ const WhatIfComparison: React.FC<{ result: Result; whatIf: WhatIf; action: Predi
     after: after[key],
   });
   return (
-    <PanelSection title="What-if 스페이싱 비교" aside={`기준 ${formatMs(anchorMs)}`}>
+    <PanelSection title={t.metrics.whatIfTitle} aside={t.metrics.whatIfAside(formatMs(anchorMs))}>
       <Table<ComparisonRow>
         data={[
-          row("공격 폭", "attackWidth"),
-          row("수비 폭", "defenseWidth"),
-          row("평균 수비 여유", "meanNearest"),
+          row(t.metrics.attackWidth, "attackWidth"),
+          row(t.metrics.defenseWidth, "defenseWidth"),
+          row(t.metrics.meanSpace, "meanNearest"),
         ]}
         columns={columns}
         idKey="label"
         density="compact"
-        aria-label="What-if 스페이싱 비교"
+        aria-label={t.metrics.whatIfAria}
       />
     </PanelSection>
   );
@@ -242,6 +228,8 @@ export const MetricsAndReviewPanel: React.FC<MetricsAndReviewPanelProps> = ({
   onSelectPlayer,
   mode = "actual",
 }) => {
+  const t = useT();
+  const locale = useLocale();
   const obs = useMemo(() => resolveFrameAtTime(scene, currentMs), [scene, currentMs]);
 
   const delta = useMemo(() => {
@@ -303,7 +291,9 @@ export const MetricsAndReviewPanel: React.FC<MetricsAndReviewPanelProps> = ({
 
   const playerOption = (player: Player) => ({
     value: player.id,
-    label: positionByPlayerId.get(player.id) ? player.label : `${player.label} (누락)`,
+    label: positionByPlayerId.get(player.id)
+      ? playerLabel(player.label, locale)
+      : t.metrics.missingOption(playerLabel(player.label, locale)),
   });
 
   return (
@@ -311,16 +301,16 @@ export const MetricsAndReviewPanel: React.FC<MetricsAndReviewPanelProps> = ({
       {needsReview && (
         <Banner
           status="warning"
-          title="검토가 필요한 장면입니다"
+          title={t.metrics.reviewBannerTitle}
           description={
             combinedIssues.length > 0
               ? combinedIssues
                   .map((issue) => {
-                    const info = ISSUE_LABELS[issue];
+                    const info = t.issue[issue];
                     return info?.detail ? `${info.label}: ${info.detail}` : info?.label ?? issue;
                   })
                   .join(" ")
-              : "이 장면 또는 현재 프레임은 수동 검토가 필요합니다."
+              : t.metrics.reviewBannerFallback
           }
         />
       )}
@@ -330,8 +320,8 @@ export const MetricsAndReviewPanel: React.FC<MetricsAndReviewPanelProps> = ({
       )}
 
       <PanelSection
-        title="공격수별 수비 여유"
-        aside={obs.hasObservation && obs.frame ? formatMs(obs.frame.t_ms) : "관측 없음"}
+        title={t.metrics.opennessTitle}
+        aside={obs.hasObservation && obs.frame ? formatMs(obs.frame.t_ms) : t.metrics.noObs}
       >
         {spacing ? (
           <>
@@ -345,7 +335,9 @@ export const MetricsAndReviewPanel: React.FC<MetricsAndReviewPanelProps> = ({
                     onClick={() => onSelectPlayer(isSelected ? null : o.player.id)}
                     label={
                       <HStack hAlign="between" vAlign="center" gap={2}>
-                        <Text maxLines={1}>{o.player.label}</Text>
+                        <Text maxLines={1} className="min-w-0">
+                          {playerLabel(o.player.label, locale)}
+                        </Text>
                         <HStack gap={1.5} vAlign="center" className="flex-none">
                           <Text
                             hasTabularNumbers
@@ -359,7 +351,10 @@ export const MetricsAndReviewPanel: React.FC<MetricsAndReviewPanelProps> = ({
                     }
                     description={
                       <ProgressBar
-                        label={`${o.player.label}, 최근접 수비수 ${o.defender.label}`}
+                        label={t.metrics.opennessRowAria(
+                          playerLabel(o.player.label, locale),
+                          playerLabel(o.defender.label, locale)
+                        )}
                         isLabelHidden
                         value={Math.min(OPEN_FULL_M, o.distance)}
                         max={OPEN_FULL_M}
@@ -371,31 +366,31 @@ export const MetricsAndReviewPanel: React.FC<MetricsAndReviewPanelProps> = ({
               })}
             </List>
             <p className="mt-2 text-xs text-muted">
-              선수별 기준: 여유 있음 ≥ 3.0 m · 보통 1.8–3.0 m · 막힘 &lt; 1.8 m
+              {t.metrics.opennessRule}
             </p>
           </>
         ) : (
-          <Text color="secondary">간격 지표가 없는 프레임입니다.</Text>
+          <Text color="secondary">{t.metrics.noMetricsFrame}</Text>
         )}
       </PanelSection>
 
       <Divider />
 
-      <PanelSection title="공간 지표" aside="괄호는 직전 관측 대비">
+      <PanelSection title={t.metrics.spacingTitle} aside={t.metrics.spacingAside}>
         <List density="compact" edge="flush">
           {[
             {
-              label: "공격 폭",
+              label: t.metrics.attackWidth,
               value: metrics?.attack_width_m,
               change: delta?.attack_width_m,
             },
             {
-              label: "수비 폭",
+              label: t.metrics.defenseWidth,
               value: metrics?.defense_width_m,
               change: delta?.defense_width_m,
             },
             {
-              label: "평균 수비 여유",
+              label: t.metrics.meanSpace,
               value: metrics?.attack_mean_nearest_defender_m,
               change: delta?.attack_mean_nearest_defender_m,
             },
@@ -426,9 +421,9 @@ export const MetricsAndReviewPanel: React.FC<MetricsAndReviewPanelProps> = ({
 
       <Divider />
 
-      <PanelSection title="장면" aside={`${result.scenes.length}개`}>
+      <PanelSection title={t.metrics.scenesTitle} aside={t.metrics.sceneCount(result.scenes.length)}>
         {result.scenes.length === 0 ? (
-          <Text color="secondary">검출된 장면이 없습니다.</Text>
+          <Text color="secondary">{t.metrics.noScenes}</Text>
         ) : (
           <List density="compact">
             {result.scenes.map((s) => (
@@ -436,11 +431,11 @@ export const MetricsAndReviewPanel: React.FC<MetricsAndReviewPanelProps> = ({
                 key={s.id}
                 isSelected={scene?.id === s.id}
                 onClick={() => onSelectScene(s)}
-                label={s.title}
+                label={serverText(s.title, locale)}
                 description={`${formatMs(s.start_ms)} – ${formatMs(s.end_ms)}`}
                 endContent={
                   s.review_state === "review_required" ? (
-                    <Badge variant="warning" label="검토 필요" />
+                    <Badge variant="warning" label={t.metrics.needsReview} />
                   ) : whatIfSceneIds.has(s.id) ? (
                     <Badge label="What-if" />
                   ) : undefined
@@ -452,11 +447,11 @@ export const MetricsAndReviewPanel: React.FC<MetricsAndReviewPanelProps> = ({
       </PanelSection>
 
       <Selector
-        label="이동 궤적을 볼 선수"
-        placeholder="선수 선택"
+        label={t.metrics.trailPlayerLabel}
+        placeholder={t.metrics.trailPlayerPlaceholder}
         options={[
-          { type: "section", title: "공격", options: attackers.map(playerOption) },
-          { type: "section", title: "수비", options: defenders.map(playerOption) },
+          { type: "section", title: t.metrics.offenseSection, options: attackers.map(playerOption) },
+          { type: "section", title: t.metrics.defenseSection, options: defenders.map(playerOption) },
         ]}
         value={selectedPlayerId}
         onChange={onSelectPlayer}

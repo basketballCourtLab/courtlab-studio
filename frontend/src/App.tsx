@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { api } from "./api/client";
+import { useT } from "./i18n";
 import { buildJobUrl, navigate, useRoute } from "./lib/router";
 import { JobDetailPage } from "./pages/JobDetailPage";
 import { JobsPage } from "./pages/JobsPage";
@@ -8,6 +9,7 @@ import { PublicLandingPage } from "./pages/PublicLandingPage";
 import type { User } from "./types/api";
 
 export default function App(): React.ReactElement {
+  const t = useT();
   const route = useRoute();
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -81,7 +83,7 @@ export default function App(): React.ReactElement {
     return (
       <div className="flex min-h-screen items-center justify-center bg-ground text-sm text-muted">
         <Loader2 className="mr-2 h-4 w-4 animate-spin text-action" aria-hidden="true" />
-        <span>세션 확인 중…</span>
+        <span>{t.app.checkingSession}</span>
       </div>
     );
   }
