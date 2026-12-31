@@ -22,11 +22,16 @@ import {
   ACTION_LABELS,
   availableActions,
   computeSpacing,
+  formatM,
+  getActualAfter,
   getWhatIf,
+  playerStatus,
   pointsInPlayerOrder,
+  toCm,
   type WhatIf,
   type WhatIfMode,
 } from "../lib/whatif";
+import { SpaceBadge } from "./WhatIfComparisonStrip";
 import type { BallStatus, DataSource, Player, PredictionAction, Result, ReviewIssue, Scene } from "../types/api";
 
 export interface MetricsAndReviewPanelProps {
@@ -145,74 +150,85 @@ function formatDelta(delta: number | null | undefined): string | null {
 interface ComparisonRow extends Record<string, unknown> {
   label: string;
   before: number;
+  /** Null when the real +1.0s frame is missing or has no metrics. */
+  actual: number | null;
   after: number;
 }
 
-const COMPARISON_COLUMNS = [
+/** Same rounding as formatM; the unit is in the table header. */
+const formatCell = (m: number | null): string => (m === null ? "–" : (toCm(m) / 100).toFixed(2));
+
+const comparisonColumns = (action: PredictionAction) => [
   {
     key: "label",
     header: "단위 m",
-    width: proportional(1, { minWidth: 100 }),
+    width: proportional(1, { minWidth: 88 }),
     renderCell: (row: ComparisonRow) => <Text className="[word-break:keep-all]">{row.label}</Text>,
   },
   {
     key: "before",
     header: "기준",
-    width: pixel(56),
+    width: pixel(52),
     align: "end" as const,
     renderCell: (row: ComparisonRow) => (
       <Text hasTabularNumbers color="secondary">
-        {row.before.toFixed(2)}
+        {formatCell(row.before)}
       </Text>
+    ),
+  },
+  {
+    key: "actual",
+    header: "실제 +1초",
+    width: pixel(72),
+    align: "end" as const,
+    renderCell: (row: ComparisonRow) => (
+      <Text hasTabularNumbers>{formatCell(row.actual)}</Text>
     ),
   },
   {
     key: "after",
-    header: "1초 뒤",
-    width: pixel(66),
+    header: `${ACTION_LABELS[action]} +1초`,
+    width: pixel(72),
     align: "end" as const,
     renderCell: (row: ComparisonRow) => (
       <Text hasTabularNumbers weight="semibold">
-        {row.after.toFixed(2)}
+        {formatCell(row.after)}
       </Text>
-    ),
-  },
-  {
-    key: "change",
-    header: "변화",
-    width: pixel(66),
-    align: "end" as const,
-    renderCell: (row: ComparisonRow) => (
-      <Text hasTabularNumbers>{formatSigned(row.after - row.before)}</Text>
     ),
   },
 ];
 
-/** Fixed comparison of the anchor frame with +1.0s; does not follow playback. */
-const WhatIfComparison: React.FC<{ whatIf: WhatIf; action: PredictionAction }> = ({
+/** The anchor frame, the real +1.0s and the assumed +1.0s; does not follow playback. */
+const WhatIfComparison: React.FC<{ result: Result; whatIf: WhatIf; action: PredictionAction }> = ({
+  result,
   whatIf,
   action,
 }) => {
   const { anchorMs, before, after } = whatIf;
-  const rows: ComparisonRow[] = [
-    { label: "공격 폭", before: before.attackWidth, after: after.attackWidth },
-    { label: "수비 폭", before: before.defenseWidth, after: after.defenseWidth },
-    { label: "평균 수비 여유", before: before.meanNearest, after: after.meanNearest },
-  ];
+  const actual = useMemo(
+    () => getActualAfter(result, anchorMs)?.spacing ?? null,
+    [result, anchorMs]
+  );
+  const columns = useMemo(() => comparisonColumns(action), [action]);
+  const row = (label: string, key: "attackWidth" | "defenseWidth" | "meanNearest"): ComparisonRow => ({
+    label,
+    before: before[key],
+    actual: actual?.[key] ?? null,
+    after: after[key],
+  });
   return (
-    <PanelSection title={`${ACTION_LABELS[action]}했다면`} aside={`기준 ${formatMs(anchorMs)}`}>
+    <PanelSection title="What-if 스페이싱 비교" aside={`기준 ${formatMs(anchorMs)}`}>
       <Table<ComparisonRow>
-        data={rows}
-        columns={COMPARISON_COLUMNS}
+        data={[
+          row("공격 폭", "attackWidth"),
+          row("수비 폭", "defenseWidth"),
+          row("평균 수비 여유", "meanNearest"),
+        ]}
+        columns={columns}
         idKey="label"
         density="compact"
         aria-label="What-if 스페이싱 비교"
       />
-      <Text type="supporting" as="p">
-        가장 여유 있는 선수: {before.mostOpen.player.label} {before.mostOpen.distance.toFixed(2)} m
-        → {after.mostOpen.player.label} {after.mostOpen.distance.toFixed(2)} m. 변화는 기준 시점과
-        비교한 값이며, 실제 1초 뒤와의 차이가 아닙니다.
-      </Text>
     </PanelSection>
   );
 };
@@ -309,45 +325,55 @@ export const MetricsAndReviewPanel: React.FC<MetricsAndReviewPanelProps> = ({
         />
       )}
 
-      {whatIf && mode !== "actual" && <WhatIfComparison whatIf={whatIf} action={mode} />}
+      {whatIf && mode !== "actual" && (
+        <WhatIfComparison result={result} whatIf={whatIf} action={mode} />
+      )}
 
       <PanelSection
         title="공격수별 수비 여유"
         aside={obs.hasObservation && obs.frame ? formatMs(obs.frame.t_ms) : "관측 없음"}
       >
         {spacing ? (
-          <List density="compact" edge="flush">
-            {spacing.openness.map((o) => {
-              const isSelected = selectedPlayerId === o.player.id;
-              return (
-                <ListItem
-                  key={o.player.id}
-                  isSelected={isSelected}
-                  onClick={() => onSelectPlayer(isSelected ? null : o.player.id)}
-                  label={
-                    <HStack hAlign="between" gap={2}>
-                      <Text maxLines={1}>{o.player.label}</Text>
-                      <Text
-                        hasTabularNumbers
-                        weight={o === spacing.mostOpen ? "semibold" : undefined}
-                      >
-                        {o.distance.toFixed(2)} m
-                      </Text>
-                    </HStack>
-                  }
-                  description={
-                    <ProgressBar
-                      label={`${o.player.label}, 최근접 수비수 ${o.defender.label}`}
-                      isLabelHidden
-                      value={Math.min(OPEN_FULL_M, o.distance)}
-                      max={OPEN_FULL_M}
-                      variant={o === spacing.mostOpen ? "success" : "neutral"}
-                    />
-                  }
-                />
-              );
-            })}
-          </List>
+          <>
+            <List density="compact" edge="flush">
+              {spacing.openness.map((o) => {
+                const isSelected = selectedPlayerId === o.player.id;
+                return (
+                  <ListItem
+                    key={o.player.id}
+                    isSelected={isSelected}
+                    onClick={() => onSelectPlayer(isSelected ? null : o.player.id)}
+                    label={
+                      <HStack hAlign="between" vAlign="center" gap={2}>
+                        <Text maxLines={1}>{o.player.label}</Text>
+                        <HStack gap={1.5} vAlign="center" className="flex-none">
+                          <Text
+                            hasTabularNumbers
+                            weight={o === spacing.mostOpen ? "semibold" : undefined}
+                          >
+                            {formatM(o.distance)}
+                          </Text>
+                          <SpaceBadge status={playerStatus(o.distance)} />
+                        </HStack>
+                      </HStack>
+                    }
+                    description={
+                      <ProgressBar
+                        label={`${o.player.label}, 최근접 수비수 ${o.defender.label}`}
+                        isLabelHidden
+                        value={Math.min(OPEN_FULL_M, o.distance)}
+                        max={OPEN_FULL_M}
+                        variant={o === spacing.mostOpen ? "success" : "neutral"}
+                      />
+                    }
+                  />
+                );
+              })}
+            </List>
+            <p className="mt-2 text-xs text-muted">
+              선수별 기준: 여유 있음 ≥ 3.0 m · 보통 1.8–3.0 m · 막힘 &lt; 1.8 m
+            </p>
+          </>
         ) : (
           <Text color="secondary">간격 지표가 없는 프레임입니다.</Text>
         )}

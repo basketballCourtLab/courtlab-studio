@@ -12,7 +12,6 @@ import { Button } from "@astryxdesign/core/Button";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
-import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Slider } from "@astryxdesign/core/Slider";
 import { Text } from "@astryxdesign/core/Text";
 import { Switch } from "@astryxdesign/core/Switch";
@@ -27,10 +26,8 @@ import {
 import { PHONE, useMedia } from "../lib/useMedia";
 import {
   ACTION_LABELS,
-  ACTIONS,
   ANCHOR_TOLERANCE_MS,
   assumedBallAt,
-  availableActions,
   computeSpacing,
   findDecisionScene,
   getWhatIf,
@@ -40,7 +37,9 @@ import {
   keyOpenness,
   momentAt,
   playerName,
+  playerStatus,
   trackAt,
+  type Comparison,
   type WhatIfChoice,
   type WhatIfMode,
 } from "../lib/whatif";
@@ -64,7 +63,9 @@ export interface SyncStageProps {
   /** Not needed when `simple`. */
   onToggleSpeed?: () => void;
   onSelectPlayer: (playerId: string | null) => void;
-  onSelectMode: (mode: WhatIfMode) => void;
+  /** The four outcomes shown above the stage; its real +1.0s positions are marked on the court. */
+  comparison?: Comparison | null;
+  onWatchFromStart?: () => void;
   choice?: WhatIfChoice | null;
   /** Lets the user start a What-if from the current moment, also by clicking the court. */
   onAssume?: (action: PredictionAction, receiverId?: string) => void;
@@ -73,8 +74,6 @@ export interface SyncStageProps {
   /** Only the question's essentials: choose, watch the court, read one result. No video, legend or fine controls. */
   simple?: boolean;
 }
-
-const MODES: WhatIfMode[] = ["actual", ...ACTIONS];
 
 const ATTACK_TRACK: Record<PredictionAction, { stroke: string; dash?: string; legendDash?: string }> = {
   pass: { stroke: "var(--color-pass)", dash: "24 18", legendDash: "5 3" },
@@ -189,10 +188,11 @@ const LegendSwatch: React.FC<{ stroke: string; width: number; dash?: string }> =
 );
 
 /** The answer to the question in one sentence. The change is taken from the rounded distances shown. */
-const KeyResult: React.FC<{ name: string; before: number; after: number }> = ({
+const KeyResult: React.FC<{ name: string; before: number; after: number; actual?: number }> = ({
   name,
   before,
   after,
+  actual,
 }) => {
   const from = before.toFixed(1);
   const to = after.toFixed(1);
@@ -205,7 +205,8 @@ const KeyResult: React.FC<{ name: string; before: number; after: number }> = ({
         {change === 0 ? "그대로 붙어 있습니다" : change > 0 ? `${size} m 멀어집니다` : `${size} m 더 붙습니다`}
       </Text>{" "}
       <Text color="secondary" hasTabularNumbers>
-        {from} m → {to} m
+        {from} m({playerStatus(before)}) → {to} m({playerStatus(after)})
+        {actual !== undefined && ` · 실제로는 ${actual.toFixed(1)} m(${playerStatus(actual)})`}
       </Text>
     </Text>
   );
@@ -223,14 +224,16 @@ export const SyncStage: React.FC<SyncStageProps> = ({
   onTogglePlay,
   onToggleSpeed,
   onSelectPlayer,
-  onSelectMode,
+  comparison = null,
+  onWatchFromStart,
   choice = null,
   onAssume,
   seekRequest,
   noteTimestampsMs = [],
   simple = false,
 }) => {
-  const [showGaps, setShowGaps] = useState(false);
+  const [showGaps, setShowGaps] = useState(simple);
+  const [showActual, setShowActual] = useState(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const pendingSeekMsRef = useRef<number | null>(null);
   const currentMsRef = useRef(currentMs);
@@ -329,13 +332,8 @@ export const SyncStage: React.FC<SyncStageProps> = ({
         : null,
     [result.players, obs.frame]
   );
-  const gaps = showGaps ? spacing : null;
 
   const decisionScene = useMemo(() => findDecisionScene(result, scene), [result, scene]);
-  const actions = useMemo(
-    () => availableActions(result, decisionScene),
-    [result, decisionScene]
-  );
   const whatIf = useMemo(
     () => {
       if (mode === "actual") return null;
@@ -348,6 +346,9 @@ export const SyncStage: React.FC<SyncStageProps> = ({
     [result, currentMs, onAssume]
   );
   const keyResult = whatIf && mode !== "actual" ? keyOpenness(whatIf, mode) : null;
+  // What really happened 1s after the same anchor as the What-if on screen.
+  const actualAfter =
+    whatIf && comparison?.anchorMs === whatIf.anchorMs ? comparison.actual : null;
   const pathsVisible =
     whatIf !== null &&
     whatIf.anchorMs - ANCHOR_TOLERANCE_MS <= currentMs &&
@@ -373,6 +374,14 @@ export const SyncStage: React.FC<SyncStageProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [simple, whatIf]);
   const assumed = simple && pathsVisible ? whatIf : null;
+
+  // Gap lines follow the tokens, which move while an assumption plays.
+  const shownSpacing = assumed
+    ? computeSpacing(result.players, assumed.tracks.map((t) => trackAt(t.points, assumedS)))
+    : spacing;
+  const gaps = showGaps ? shownSpacing : null;
+  const actualMarkers =
+    showActual && pathsVisible && mode !== "actual" ? actualAfter?.points ?? null : null;
 
   // Draw order: defense, attack, then the selected player on top.
   const drawnTracks = useMemo(() => {
@@ -468,37 +477,11 @@ export const SyncStage: React.FC<SyncStageProps> = ({
 
   const anchorMs = whatIf?.anchorMs ?? decisionScene?.prediction?.anchor_ms ?? null;
 
-  const modePicker = (
-      <SegmentedControl
-        label="관측과 What-if 선택"
-        value={mode}
-        onChange={(m) => onSelectMode(m as WhatIfMode)}
-        size="lg"
-        layout="fill"
-      >
-        {MODES.map((m) => (
-          <SegmentedControlItem
-            key={m}
-            value={m}
-            label={
-              // Four full labels do not fit side by side on a phone.
-              m === "actual"
-                ? isPhone ? "실제" : "실제 장면"
-                : isPhone ? ACTION_LABELS[m] : `${ACTION_LABELS[m]}했다면`
-            }
-            isDisabled={m !== "actual" && (onAssume ? !moment : !actions.includes(m))}
-          />
-        ))}
-      </SegmentedControl>
-  );
-
   const controls = decisionScene?.prediction && anchorMs !== null && (
-    <VStack gap={3}>
-      {modePicker}
-      <HStack hAlign="end">
-        <Button label={`기준 시점 ${formatMs(anchorMs)}`} onClick={() => seekAnchor(anchorMs)} />
-      </HStack>
-    </VStack>
+    <HStack gap={2} hAlign="end" wrap="wrap">
+      <Button label={`기준 시점 ${formatMs(anchorMs)}`} onClick={() => seekAnchor(anchorMs)} />
+      {onWatchFromStart && <Button label="처음부터 (0:00.0)" onClick={onWatchFromStart} />}
+    </HStack>
   );
 
   const court = (
@@ -511,7 +494,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
       >
         <CourtFloor />
 
-        {/* Observed gap from each attacker to the nearest defender */}
+        {/* Gap from each attacker to the nearest defender */}
         {gaps && (
           <g pointerEvents="none" aria-hidden="true">
             {gaps.openness.map((o) => {
@@ -573,6 +556,36 @@ export const SyncStage: React.FC<SyncStageProps> = ({
                     stroke={stroke}
                     strokeWidth={dims.ring}
                   />
+                </g>
+              );
+            })}
+          </g>
+        )}
+
+        {/* Where the attackers really were at +1.0s */}
+        {actualMarkers && (
+          <g pointerEvents="none" aria-hidden="true">
+            {result.players.map((p, i) => {
+              if (p.role !== "attack") return null;
+              const [x, y] = landscape(actualMarkers[i]);
+              const r = isPhone ? 58 : 46;
+              const d = `M0 ${-r}L${r} 0L0 ${r}L${-r} 0Z`;
+              return (
+                <g key={p.id} transform={`translate(${x} ${y})`}>
+                  <path d={d} fill="none" stroke="var(--color-court-run)" strokeWidth={14} />
+                  <path d={d} fill="none" stroke="var(--color-chalk)" strokeWidth={6} />
+                  <text
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={isPhone ? 46 : 36}
+                    fontWeight={650}
+                    fill="var(--color-chalk)"
+                    stroke="var(--color-court-run)"
+                    strokeWidth={8}
+                    paintOrder="stroke"
+                  >
+                    {tokenLabel(p.label)}
+                  </text>
                 </g>
               );
             })}
@@ -810,6 +823,20 @@ export const SyncStage: React.FC<SyncStageProps> = ({
     </div>
   );
 
+  const switches = (
+    <HStack gap={3} vAlign="center" wrap="wrap">
+      <Switch
+        label="수비 간격선"
+        value={showGaps && shownSpacing !== null}
+        isDisabled={shownSpacing === null}
+        onChange={setShowGaps}
+      />
+      {mode !== "actual" && comparison?.actual && (
+        <Switch label="실제 +1초 위치" value={showActual} onChange={setShowActual} />
+      )}
+    </HStack>
+  );
+
   const legend = (
     <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
       <HStack gap={3} vAlign="center" wrap="wrap">
@@ -836,16 +863,12 @@ export const SyncStage: React.FC<SyncStageProps> = ({
               <LegendSwatch stroke="var(--color-defense)" width={1.5} dash="3 3" />
               <Text type="supporting">수비 가정 반응</Text>
             </HStack>
-            <Text type="supporting">◯ 1초 뒤 위치</Text>
+            <Text type="supporting">{actualMarkers ? "◯ 가정 +1초 위치" : "◯ 1초 뒤 위치"}</Text>
+            {actualMarkers && <Text type="supporting">◇ 실제 +1초 위치</Text>}
           </>
         )}
       </HStack>
-      <Switch
-        label="수비 간격선"
-        value={showGaps && spacing !== null}
-        isDisabled={spacing === null}
-        onChange={setShowGaps}
-      />
+      {switches}
     </HStack>
   );
 
@@ -963,17 +986,19 @@ export const SyncStage: React.FC<SyncStageProps> = ({
   );
 
   if (simple) {
-    const recommendedMs = decisionScene?.prediction?.anchor_ms;
     return (
       <VStack gap={4} className="min-w-0">
-        {modePicker}
         {liveStatus}
-        <HStack gap={3} vAlign="center" hAlign="between" className="min-h-10">
+        <HStack gap={3} vAlign="center" wrap="wrap" className="min-h-10">
           {keyResult ? (
             <KeyResult
               name={playerName(keyResult.player)}
               before={keyResult.before}
               after={keyResult.after}
+              actual={
+                actualAfter?.spacing.openness.find((o) => o.player.id === keyResult.player.id)
+                  ?.distance
+              }
             />
           ) : (
             <Text as="p" color="secondary">
@@ -982,12 +1007,15 @@ export const SyncStage: React.FC<SyncStageProps> = ({
                 : "공이 이동 중이라 지금은 가정할 수 없습니다."}
             </Text>
           )}
-          {mode === "actual" && recommendedMs !== undefined && currentMs !== recommendedMs && (
-            <Button label="추천 순간으로" onClick={() => seekAnchor(recommendedMs)} />
-          )}
         </HStack>
         {court}
         {transport}
+        {switches}
+        {actualMarkers && (
+          <Text type="supporting" as="p">
+            번호 원: 가정 이동 · ◯ 출발 위치 · ◇ 실제 +1초 위치
+          </Text>
+        )}
         <Text type="supporting" as="p">
           {mode === "actual"
             ? "흰 원은 공격, ×는 수비입니다."

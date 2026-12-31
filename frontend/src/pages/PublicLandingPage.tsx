@@ -12,13 +12,17 @@ import { api } from "../api/client";
 import { AppHeader } from "../components/AppHeader";
 import { LoginDialog, LoginPanel } from "../components/LoginCard";
 import { SyncStage } from "../components/SyncStage";
+import { WhatIfComparisonStrip } from "../components/WhatIfComparisonStrip";
 import { useMedia } from "../lib/useMedia";
 import { buildDemoUrl, navigate } from "../lib/router";
 import { findSceneAtTime } from "../lib/sync";
 import {
   ANCHOR_TOLERANCE_MS,
-  findDecisionScene,
+  WHAT_IF_MS,
+  buildComparison,
   castQuestion,
+  defaultAction,
+  findDecisionScene,
   getChosenWhatIf,
   momentAt,
   type WhatIfChoice,
@@ -67,6 +71,14 @@ const WHAT_IF_QUESTIONS: Record<string, string> = {
   "nba-2016-gsw-cle": "반대편 반스에게 돌리지 않고 돌파했다면?",
   "nba-2015-xmas-sas-hou": "약측 그린에게 넘기지 않고 돌파했다면?",
   "nba-2015-xmas-lac-lal": "코비가 낸스에게 내주지 않고 직접 슛했다면?",
+};
+
+/** What the player really did at each demo's stored anchor. From the catalog summaries. */
+const OBSERVED_ACTIONS: Record<string, PredictionAction> = {
+  "nba-2015-xmas-cle-gsw": "drive",
+  "nba-2016-gsw-cle": "pass",
+  "nba-2015-xmas-sas-hou": "pass",
+  "nba-2015-xmas-lac-lal": "pass",
 };
 
 /** "2015 크리스마스 · CLE @ GSW" -> "2015 크리스마스"; without an event name, "2016.01.18". */
@@ -151,6 +163,27 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     setSeekRequest({ tMs, nonce: Date.now() });
   }, []);
 
+  /** Opens the recommended moment with a What-if already chosen. False: this result has none. */
+  const openDecision = useCallback(
+    (res: Result, demoId: string): boolean => {
+      const decision = findDecisionScene(res, null);
+      if (!decision?.prediction) return false;
+      const nextChoice: WhatIfChoice = {
+        anchorMs: decision.prediction.anchor_ms,
+        receiverId: null,
+      };
+      const comp = buildComparison(res, decision, nextChoice);
+      setPlaying(false);
+      setSelectedPlayerId(null);
+      setActiveSceneId(decision.id);
+      setChoice(nextChoice);
+      setMode((comp && defaultAction(comp, OBSERVED_ACTIONS[demoId])) ?? "actual");
+      seekTo(nextChoice.anchorMs);
+      return true;
+    },
+    [seekTo]
+  );
+
   // The cleanup flag drops late responses from a previously selected demo.
   useEffect(() => {
     setPlaying(false);
@@ -171,20 +204,20 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
         if (cancelled) return;
 
         const { sceneId, tMs } = initialMomentRef.current;
-        const clampedMs =
-          tMs === null ? null : Math.max(0, Math.min(result.clip.duration_ms, Math.round(tMs)));
-        // Without a moment in the URL, open where a What-if can start at once.
-        const decision = sceneId === null && tMs === null ? findDecisionScene(result, null) : null;
-        const scene =
-          decision ??
-          result.scenes.find((s) => s.id === sceneId) ??
-          (clampedMs === null ? null : findSceneAtTime(result.scenes, clampedMs)) ??
-          result.scenes[0] ??
-          null;
-
         setLoaded({ demo: activeDemo, result });
-        setActiveSceneId(scene?.id ?? null);
-        seekTo(clampedMs ?? decision?.prediction?.anchor_ms ?? scene?.start_ms ?? 0);
+        // A moment in the URL opens as it was observed; otherwise open on a What-if.
+        const hasMoment = sceneId !== null || tMs !== null;
+        if (hasMoment || !openDecision(result, activeDemo.id)) {
+          const clampedMs =
+            tMs === null ? null : Math.max(0, Math.min(result.clip.duration_ms, Math.round(tMs)));
+          const scene =
+            result.scenes.find((s) => s.id === sceneId) ??
+            (clampedMs === null ? null : findSceneAtTime(result.scenes, clampedMs)) ??
+            result.scenes[0] ??
+            null;
+          setActiveSceneId(scene?.id ?? null);
+          seekTo(clampedMs ?? scene?.start_ms ?? 0);
+        }
         if (announceDemoIdRef.current === activeDemo.id) {
           setAnnouncement(`${activeDemo.matchup} 데모를 열었습니다.`);
         }
@@ -198,7 +231,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [activeDemo, loadAttempt, seekTo]);
+  }, [activeDemo, loadAttempt, seekTo, openDecision]);
 
   const result = loaded?.result ?? null;
   const loadedDemoId = loaded?.demo.id ?? null;
@@ -214,6 +247,21 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     [result, mode, choice]
   );
   const activeMode: WhatIfMode = whatIf ? mode : "actual";
+
+  const decisionScene = useMemo(
+    () => result && findDecisionScene(result, activeScene),
+    [result, activeScene]
+  );
+  const recommendedMs = decisionScene?.prediction?.anchor_ms ?? null;
+  /** Follows the chosen anchor, not the playhead, so scrubbing leaves the strip alone. */
+  const comparison = useMemo(() => {
+    if (!result || recommendedMs === null) return null;
+    return buildComparison(
+      result,
+      decisionScene,
+      choice ?? { anchorMs: recommendedMs, receiverId: null }
+    );
+  }, [result, decisionScene, recommendedMs, choice]);
 
   const handleSelectDemo = (demo: DemoSummary) => {
     if (demo.id === activeDemo?.id) return;
@@ -270,10 +318,10 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     [handleTimeChange]
   );
 
-  /** Starts a What-if from the moment on screen, with whoever has the ball. */
+  /** Starts a What-if with whoever has the ball, by default from the moment on screen. */
   const handleAssume = useCallback(
-    (action: PredictionAction, receiverId?: string) => {
-      const moment = result && momentAt(result, currentMs);
+    (action: PredictionAction, receiverId?: string, atMs: number = currentMs) => {
+      const moment = result && momentAt(result, atMs);
       if (!moment) return;
       setPlaying(false);
       setSelectedPlayerId(null);
@@ -286,11 +334,24 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
 
   const handleSelectMode = useCallback(
     (next: WhatIfMode) => {
-      if (next === "actual") setMode("actual");
-      else handleAssume(next);
+      if (!comparison) return;
+      if (next !== "actual") {
+        // Keeping the receiver stops the pass card from changing when it is clicked.
+        handleAssume(next, choice?.receiverId ?? undefined, comparison.anchorMs);
+        return;
+      }
+      setPlaying(false);
+      setMode("actual");
+      handleTimeChange(comparison.anchorMs + (comparison.actual ? WHAT_IF_MS : 0));
     },
-    [handleAssume]
+    [comparison, choice, handleAssume, handleTimeChange]
   );
+
+  const handleWatchFromStart = useCallback(() => {
+    setMode("actual");
+    handleTimeChange(0);
+    setPlaying(true);
+  }, [handleTimeChange]);
 
   // Keyboard shortcuts: Space (play/pause), ArrowLeft (-200ms), ArrowRight (+200ms), 1-4 (mode)
   const stageReady = result !== null && !busy && !loadFailed;
@@ -368,10 +429,37 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
       whatIf?.cast && activeMode !== "actual"
         ? castQuestion(whatIf.cast, activeMode)
         : WHAT_IF_QUESTIONS[demo.id];
+    const pausedMoment =
+      activeMode === "actual" && !playing ? momentAt(loaded.result, currentMs) : null;
+    const widestAction = comparison && defaultAction(comparison);
 
     return (
       <VStack gap={5} aria-busy={busy} inert={busy} className={busy ? "opacity-60" : ""}>
         <Heading level={1}>{question ? `만약 ${question}` : demo.summary}</Heading>
+        {comparison && (
+          <WhatIfComparisonStrip
+            comparison={comparison}
+            mode={activeMode}
+            observedAction={
+              comparison.anchorMs === recommendedMs ? OBSERVED_ACTIONS[demo.id] : undefined
+            }
+            onSelect={handleSelectMode}
+            actions={
+              <>
+                <Button label="처음부터 보기 (0:00.0)" onClick={handleWatchFromStart} />
+                {widestAction && pausedMoment && pausedMoment.anchorMs !== comparison.anchorMs && (
+                  <Button label="이 순간으로 비교" onClick={() => handleAssume(widestAction)} />
+                )}
+                {comparison.anchorMs !== recommendedMs && (
+                  <Button
+                    label="추천 순간으로"
+                    onClick={() => openDecision(loaded.result, demo.id)}
+                  />
+                )}
+              </>
+            }
+          />
+        )}
         <SyncStage
           key={demo.id}
           result={loaded.result}
@@ -381,7 +469,8 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
           speed={1}
           selectedPlayerId={selectedPlayerId}
           mode={activeMode}
-          onSelectMode={handleSelectMode}
+          comparison={comparison}
+          onWatchFromStart={handleWatchFromStart}
           choice={choice}
           onAssume={handleAssume}
           onTimeChange={handleSeek}

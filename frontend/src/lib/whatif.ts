@@ -226,3 +226,105 @@ export function findDecisionScene(result: Result, scene: Scene | null): Scene | 
     ?? usable.find((s) => s.start_ms >= (scene?.end_ms ?? 0))
     ?? usable[0] ?? null;
 }
+
+export type SpaceStatus = "여유 있음" | "보통" | "막힘";
+
+/** Whole centimetres. Labels, deltas and ranking all use this, so they agree with the number shown. */
+export const toCm = (m: number): number => Math.round(m * 100 + 1e-6);
+export const formatM = (m: number): string => `${(toCm(m) / 100).toFixed(2)} m`;
+
+const statusFor = (m: number, open: number, tight: number): SpaceStatus =>
+  toCm(m) >= open ? "여유 있음" : toCm(m) >= tight ? "보통" : "막힘";
+/** Average of the five attackers. */
+export const teamStatus = (m: number) => statusFor(m, 270, 200);
+/** One attacker. */
+export const playerStatus = (m: number) => statusFor(m, 300, 180);
+
+export const COMPARE_MAX_M = 4.5;
+export const MODE_TITLES: Record<WhatIfMode, string> = {
+  actual: "실제 경기", pass: "패스 가정", drive: "돌파 가정", shot: "슛 가정",
+};
+
+export interface ActualAfter { points: XY[]; spacing: Spacing }
+
+/** Observed frame exactly 1s after the anchor. Null if missing, incomplete, or without metrics. */
+export function getActualAfter(result: Result, anchorMs: number): ActualAfter | null {
+  const frame = result.scenes.flatMap((s) => s.frames).find((f) => f.t_ms === anchorMs + WHAT_IF_MS);
+  if (!frame?.metrics) return null;
+  const points = pointsInPlayerOrder(result.players, frame.positions);
+  const spacing = computeSpacing(result.players, points);
+  return spacing && { points: points as XY[], spacing };
+}
+
+export interface Outcome {
+  mode: WhatIfMode;
+  /** At +1.0s. Null: unavailable. */
+  spacing: Spacing | null;
+  /** cm vs the real +1.0s; for "actual", vs the anchor. */
+  deltaCm: number | null;
+  widest: boolean;
+  receiver: Player | null;
+}
+export interface Comparison {
+  anchorMs: number;
+  before: Spacing;
+  actual: ActualAfter | null;
+  /** Always actual, pass, drive, shot. */
+  outcomes: Outcome[];
+}
+
+/** choice null: the scene's stored paths. */
+export function buildComparison(result: Result, scene: Scene | null, choice: WhatIfChoice | null): Comparison | null {
+  const runs = ACTIONS.map((a) => (choice ? getChosenWhatIf(result, a, choice) : getWhatIf(result, scene, a)));
+  const first = runs.find((r) => r !== null);
+  if (!first) return null;
+  const actual = getActualAfter(result, first.anchorMs);
+  const spacings = [actual?.spacing ?? null, ...runs.map((r) => r?.after ?? null)];
+  const best = Math.max(...spacings.map((s) => (s ? toCm(s.meanNearest) : -1)));
+  const outcomes = (["actual", ...ACTIONS] as WhatIfMode[]).map((mode, i): Outcome => {
+    const spacing = spacings[i];
+    const base = mode === "actual" ? first.before : actual?.spacing;
+    return {
+      mode,
+      spacing,
+      deltaCm: spacing && base ? toCm(spacing.meanNearest) - toCm(base.meanNearest) : null,
+      widest: spacing !== null && toCm(spacing.meanNearest) === best,
+      receiver: mode === "pass" ? runs[0]?.cast?.receiver ?? null : null,
+    };
+  });
+  return { anchorMs: first.anchorMs, before: first.before, actual, outcomes };
+}
+
+/** Widest simulated action, skipping what really happened when that is known. */
+export function defaultAction(c: Comparison, observed?: PredictionAction): PredictionAction | null {
+  const usable = c.outcomes.filter((o) => o.mode !== "actual" && o.spacing);
+  const others = usable.filter((o) => o.mode !== observed);
+  const pool = others.length > 0 ? others : usable;
+  if (pool.length === 0) return null;
+  return pool.reduce((a, b) => (toCm(b.spacing!.meanNearest) > toCm(a.spacing!.meanNearest) ? b : a))
+    .mode as PredictionAction;
+}
+
+export function deltaText(o: Outcome): string {
+  if (o.deltaCm === null) return "비교할 실제 기록 없음";
+  const m = (Math.abs(o.deltaCm) / 100).toFixed(2);
+  if (o.mode === "actual") return `기준 대비 ${o.deltaCm > 0 ? "+" : o.deltaCm < 0 ? "-" : ""}${m} m`;
+  if (Math.abs(o.deltaCm) <= 5) return "실제와 비슷";
+  return o.deltaCm > 0 ? `실제보다 +${m} m 여유` : `실제보다 ${m} m 더 붙음`;
+}
+
+export function comparisonHeadline(c: Comparison): string {
+  const known = c.outcomes.filter((o) => o.spacing);
+  const top = known.filter((o) => o.widest);
+  if (top.length === 0) return "1초 뒤를 비교할 수 있는 기록이 없습니다.";
+  const mean = top[0].spacing!.meanNearest;
+  const names = top.map((o) => `‘${MODE_TITLES[o.mode]}’`).join(", ");
+  const lead = `${known.length}가지 중 1초 뒤 수비와 가장 멀어지는 쪽은 ${names}입니다(평균 ${formatM(mean)} · ${teamStatus(mean)}).`;
+  if (!c.actual || top.some((o) => o.mode === "actual")) return lead;
+  const real = c.actual.spacing.meanNearest;
+  const gap = toCm(mean) - toCm(real);
+  const tail = gap <= 5
+    ? "와 비슷합니다."
+    : `보다 ${(gap / 100).toFixed(2)} m 더 여유가 생깁니다.`;
+  return `${lead} 실제 1초 뒤(${formatM(real)} · ${teamStatus(real)})${tail}`;
+}

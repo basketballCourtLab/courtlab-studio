@@ -6,10 +6,13 @@ import { AppHeader } from "../components/AppHeader";
 import { MetricsAndReviewPanel } from "../components/MetricsAndReviewPanel";
 import { NotesPanel } from "../components/NotesPanel";
 import { SyncStage } from "../components/SyncStage";
+import { WhatIfComparisonStrip } from "../components/WhatIfComparisonStrip";
 import { buildJobUrl, navigate } from "../lib/router";
 import { findSceneAtTime, JOB_STATE_META } from "../lib/sync";
 import {
   ANCHOR_TOLERANCE_MS,
+  WHAT_IF_MS,
+  buildComparison,
   findDecisionScene,
   getWhatIf,
   type WhatIfMode,
@@ -223,6 +226,13 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
   const activeMode: WhatIfMode =
     mode !== "actual" && result && getWhatIf(result, activeScene, mode) ? mode : "actual";
 
+  /** Stored paths. Null for uploads without a prediction. */
+  const comparison = useMemo(
+    () =>
+      result ? buildComparison(result, findDecisionScene(result, activeScene), null) : null,
+    [result, activeScene]
+  );
+
   const handleTimeChange = useCallback(
     (tMs: number, options?: { fromVideo?: boolean }) => {
       const maxMs = result?.clip.duration_ms ?? 0;
@@ -262,9 +272,11 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
 
   const handleSelectMode = useCallback(
     (next: WhatIfMode) => {
-      if (!result) return;
+      if (!result || !comparison) return;
       if (next === "actual") {
+        setPlaying(false);
         setMode("actual");
+        handleTimeChange(comparison.anchorMs + (comparison.actual ? WHAT_IF_MS : 0));
         return;
       }
       const target = findDecisionScene(result, activeScene);
@@ -274,8 +286,14 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
       setMode(next);
       seekTo(target.prediction.anchor_ms);
     },
-    [result, activeScene, seekTo]
+    [result, comparison, activeScene, handleTimeChange, seekTo]
   );
+
+  const handleWatchFromStart = useCallback(() => {
+    setMode("actual");
+    handleTimeChange(0);
+    setPlaying(true);
+  }, [handleTimeChange]);
 
   const handleSelectScene = useCallback(
     (scene: Scene) => {
@@ -447,47 +465,59 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
             </div>
           </section>
         ) : result ? (
-          <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
-            <SyncStage
-              result={result}
-              scene={activeScene}
-              currentMs={currentMs}
-              playing={playing}
-              speed={speed}
-              selectedPlayerId={selectedPlayerId}
-              mode={activeMode}
-              onSelectMode={handleSelectMode}
-              onTimeChange={handleTimeChange}
-              onTogglePlay={handleTogglePlay}
-              onToggleSpeed={handleToggleSpeed}
-              onSelectPlayer={setSelectedPlayerId}
-              seekRequest={seekRequest}
-              noteTimestampsMs={noteTimestampsMs}
-            />
-
-            <div className="space-y-4">
-              <MetricsAndReviewPanel
+          <>
+            {comparison && (
+              <div className="mb-6">
+                <WhatIfComparisonStrip
+                  comparison={comparison}
+                  mode={activeMode}
+                  onSelect={handleSelectMode}
+                />
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+              <SyncStage
                 result={result}
                 scene={activeScene}
                 currentMs={currentMs}
-                mode={activeMode}
-                onSelectScene={handleSelectScene}
+                playing={playing}
+                speed={speed}
                 selectedPlayerId={selectedPlayerId}
+                mode={activeMode}
+                comparison={comparison}
+                onWatchFromStart={handleWatchFromStart}
+                onTimeChange={handleTimeChange}
+                onTogglePlay={handleTogglePlay}
+                onToggleSpeed={handleToggleSpeed}
                 onSelectPlayer={setSelectedPlayerId}
+                seekRequest={seekRequest}
+                noteTimestampsMs={noteTimestampsMs}
               />
 
-              <NotesPanel
-                jobId={jobId}
-                scenes={result.scenes}
-                activeScene={activeScene}
-                currentMs={currentMs}
-                notes={notes}
-                activeNoteId={activeNoteId}
-                onNoteCreated={handleNoteCreated}
-                onSelectNote={handleSelectNote}
-              />
+              <div className="space-y-4">
+                <MetricsAndReviewPanel
+                  result={result}
+                  scene={activeScene}
+                  currentMs={currentMs}
+                  mode={activeMode}
+                  onSelectScene={handleSelectScene}
+                  selectedPlayerId={selectedPlayerId}
+                  onSelectPlayer={setSelectedPlayerId}
+                />
+
+                <NotesPanel
+                  jobId={jobId}
+                  scenes={result.scenes}
+                  activeScene={activeScene}
+                  currentMs={currentMs}
+                  notes={notes}
+                  activeNoteId={activeNoteId}
+                  onNoteCreated={handleNoteCreated}
+                  onSelectNote={handleSelectNote}
+                />
+              </div>
             </div>
-          </div>
+          </>
         ) : (
           <div className="flex items-center justify-center gap-2 rounded border border-rule bg-surface py-16 text-sm text-muted">
             <Loader2 className="h-5 w-5 animate-spin text-action" aria-hidden="true" />
