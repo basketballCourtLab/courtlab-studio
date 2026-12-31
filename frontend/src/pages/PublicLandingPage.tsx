@@ -10,8 +10,9 @@ import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { VStack } from "@astryxdesign/core/VStack";
 import { api } from "../api/client";
 import { AppHeader } from "../components/AppHeader";
-import { LoginDialog } from "../components/LoginCard";
+import { LoginDialog, LoginPanel } from "../components/LoginCard";
 import { SyncStage } from "../components/SyncStage";
+import { useMedia } from "../lib/useMedia";
 import { buildDemoUrl, navigate } from "../lib/router";
 import { findSceneAtTime } from "../lib/sync";
 import {
@@ -121,7 +122,9 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     return catalog.find((d) => d.id === initialDemoId) ?? null;
   }, [catalog, initialDemoId]);
 
-  /** The demo is open to everyone, so login only appears when asked for. */
+  /** Wide screens have room for a login panel beside the demo; others open a dialog. */
+  const hasPanel = useMedia("(min-width: 1024px)") && !user;
+  /** The demo is open to everyone, so the form only appears when asked for. */
   const [loginOpen, setLoginOpen] = useState(autoFocusLogin);
   useEffect(() => {
     if (autoFocusLogin) setLoginOpen(true);
@@ -400,41 +403,53 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
         user ? (
           <AppHeader user={user} backToJobs onLogout={onLogout} title="NBA 경기 데모" />
         ) : (
-          <AppHeader user={null} onLoginClick={() => setLoginOpen(true)} />
+          <AppHeader user={null} onLoginClick={hasPanel ? undefined : () => setLoginOpen(true)} />
         )
       }
     >
       <p className="sr-only" aria-live="polite">
         {announcement}
       </p>
-      <VStack
-        gap={5}
-        paddingInline={4}
-        paddingBlockStart={3}
-        paddingBlockEnd={10}
-        className="demo-column mx-auto w-full"
-      >
-        {catalog && catalog.length > 0 && (
-          <nav aria-label="데모 경기 선택">
-            <TabList
-              value={activeDemo?.id ?? ""}
-              onChange={(id) => {
-                const demo = catalog.find((d) => d.id === id);
-                if (demo) handleSelectDemo(demo);
-              }}
-              size="lg"
-              edge="outset"
-              hasDivider
-            >
-              {catalog.map((demo) => (
-                <Tab key={demo.id} value={demo.id} label={demo.matchup} />
-              ))}
-            </TabList>
-          </nav>
+      <div className="flex justify-center">
+        <VStack
+          gap={5}
+          paddingInline={4}
+          paddingBlockStart={3}
+          paddingBlockEnd={10}
+          className="demo-column min-w-0 flex-1"
+        >
+          {catalog && catalog.length > 0 && (
+            <nav aria-label="데모 경기 선택">
+              <TabList
+                value={activeDemo?.id ?? ""}
+                onChange={(id) => {
+                  const demo = catalog.find((d) => d.id === id);
+                  if (demo) handleSelectDemo(demo);
+                }}
+                size="lg"
+                edge="outset"
+                hasDivider
+              >
+                {catalog.map((demo) => (
+                  <Tab key={demo.id} value={demo.id} label={demo.matchup} />
+                ))}
+              </TabList>
+            </nav>
+          )}
+          {renderBody()}
+        </VStack>
+        {hasPanel && (
+          <aside aria-label="로그인" className="w-[300px] flex-none pt-3 pr-4">
+            <LoginPanel
+              showLogin={loginOpen}
+              onShowLogin={setLoginOpen}
+              onLoggedIn={onLoggedIn}
+              returnToNotice={returnToNotice}
+            />
+          </aside>
         )}
-        {renderBody()}
-      </VStack>
-      {!user && (
+      </div>
+      {!user && !hasPanel && (
         <LoginDialog
           isOpen={loginOpen}
           onClose={() => setLoginOpen(false)}
