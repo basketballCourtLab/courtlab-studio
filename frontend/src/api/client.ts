@@ -12,19 +12,26 @@ import type {
   SessionStatus,
   User,
 } from "../types/api";
+import { ApiClientError } from "./errors";
+import { staticApi } from "./staticClient";
 
-const API_PREFIX = "/api";
+export { ApiClientError };
 
-export class ApiClientError extends Error {
-  readonly status: number;
-  readonly code: string;
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+const API_PREFIX = RAW_API_BASE ? `${RAW_API_BASE}/api` : "/api";
+const USE_STATIC_MODE =
+  !RAW_API_BASE &&
+  (import.meta.env.VITE_STATIC_MODE === "1" ||
+    import.meta.env.VITE_STATIC_MODE === "true");
 
-  constructor(status: number, code: string, message: string) {
-    super(message);
-    this.name = "ApiClientError";
-    this.status = status;
-    this.code = code;
+function resolvePlaybackUrl(url: string | null): string | null {
+  if (!url || !RAW_API_BASE) {
+    return url;
   }
+  if (/^https?:\/\//i.test(url) || url.startsWith("blob:")) {
+    return url;
+  }
+  return `${RAW_API_BASE}${url.startsWith("/") ? url : `/${url}`}`;
 }
 
 async function parseError(res: Response): Promise<ApiClientError> {
@@ -77,7 +84,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return JSON.parse(text) as T;
 }
 
-export const api = {
+const httpApi = {
   me(): Promise<User> {
     return request<User>("/auth/me", { method: "GET" });
   },
@@ -119,10 +126,17 @@ export const api = {
     return request<Job>(`/jobs/${encodeURIComponent(jobId)}`, { method: "GET" });
   },
 
-  getJobResult(jobId: string): Promise<Result> {
-    return request<Result>(`/jobs/${encodeURIComponent(jobId)}/result`, {
+  async getJobResult(jobId: string): Promise<Result> {
+    const result = await request<Result>(`/jobs/${encodeURIComponent(jobId)}/result`, {
       method: "GET",
     });
+    return {
+      ...result,
+      clip: {
+        ...result.clip,
+        playback_url: resolvePlaybackUrl(result.clip.playback_url),
+      },
+    };
   },
 
   async listNotes(jobId: string): Promise<Note[]> {
@@ -145,10 +159,17 @@ export const api = {
     return data.items;
   },
 
-  getDemoResult(demoId: string): Promise<Result> {
-    return request<Result>(`/demos/${encodeURIComponent(demoId)}/result`, {
+  async getDemoResult(demoId: string): Promise<Result> {
+    const result = await request<Result>(`/demos/${encodeURIComponent(demoId)}/result`, {
       method: "GET",
     });
+    return {
+      ...result,
+      clip: {
+        ...result.clip,
+        playback_url: resolvePlaybackUrl(result.clip.playback_url),
+      },
+    };
   },
 
   async listDemoNotes(demoId: string): Promise<Note[]> {
@@ -159,3 +180,5 @@ export const api = {
     return data.items;
   },
 };
+
+export const api = USE_STATIC_MODE ? staticApi : httpApi;
