@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
+import { AppShell } from "@astryxdesign/core/AppShell";
 import { api, ApiClientError } from "../api/client";
 import { AppHeader } from "../components/AppHeader";
 import { MetricsAndReviewPanel } from "../components/MetricsAndReviewPanel";
@@ -333,7 +334,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
       if (
         target instanceof Element &&
         target.closest(
-          'input, textarea, select, button, a, [role="button"], [contenteditable]'
+          'input, textarea, select, button, a, [role="button"], [role="slider"], [role="radio"], [role="combobox"], [contenteditable]'
         )
       ) {
         return;
@@ -360,15 +361,13 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
   const headerTitle = result?.clip.title ?? job?.title;
 
   return (
-    <div className="min-h-screen bg-ground">
-      <AppHeader
+    <AppShell height="auto" variant="surface" mobileNav={false} topNav={<AppHeader
         user={user}
         backToJobs
         title={headerTitle}
         onLogout={onLogout}
-      />
-
-      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+      />}>
+      <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
         {loading ? (
           <div className="flex items-center justify-center gap-2 rounded border border-rule bg-surface py-16 text-sm text-muted">
             <Loader2 className="h-5 w-5 animate-spin text-action" aria-hidden="true" />
@@ -448,7 +447,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
             </div>
           </section>
         ) : result ? (
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+          <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
             <SyncStage
               result={result}
               scene={activeScene}
@@ -495,7 +494,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
             <span>분석 결과를 불러오는 중…</span>
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 };

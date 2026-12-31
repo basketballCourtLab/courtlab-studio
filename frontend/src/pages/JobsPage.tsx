@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { AlertCircle, ChevronRight, Clock, Film, Loader2 } from "lucide-react";
+import { AppShell } from "@astryxdesign/core/AppShell";
 import { api, ApiClientError } from "../api/client";
 import { AppHeader } from "../components/AppHeader";
 import { ClipUploader } from "../components/ClipUploader";
@@ -113,10 +114,8 @@ export const JobsPage: React.FC<JobsPageProps> = ({
   }, [hasPending, fetchJobs]);
 
   return (
-    <div className="min-h-screen bg-ground">
-      <AppHeader user={user} onLogout={onLogout} />
-
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <AppShell height="auto" variant="surface" mobileNav={false} topNav={<AppHeader user={user} onLogout={onLogout} />}>
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
         <ClipUploader
           onUploaded={(job) => {
             navigate(buildJobUrl(job.id));
@@ -242,7 +241,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
             </div>
           )}
         </section>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 };

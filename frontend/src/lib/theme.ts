@@ -16,8 +16,16 @@ export function currentTheme(): Theme {
   return savedTheme() ?? (systemDark.matches ? "dark" : "light");
 }
 
+const listeners = new Set<() => void>();
+
+export function subscribeTheme(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 function apply() {
   document.documentElement.dataset.theme = currentTheme();
+  listeners.forEach((listener) => listener());
 }
 
 /** Follow the system theme until the reader picks one. */
@@ -33,4 +41,5 @@ export function setTheme(theme: Theme) {
     // the choice then lasts until the page is reloaded
   }
   document.documentElement.dataset.theme = theme;
+  listeners.forEach((listener) => listener());
 }

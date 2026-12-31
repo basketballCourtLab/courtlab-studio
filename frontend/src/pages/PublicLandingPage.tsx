@@ -1,24 +1,32 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Check, Loader2 } from "lucide-react";
+import { AppShell } from "@astryxdesign/core/AppShell";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Center } from "@astryxdesign/core/Center";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { VStack } from "@astryxdesign/core/VStack";
 import { api } from "../api/client";
 import { AppHeader } from "../components/AppHeader";
-import { LoginCard } from "../components/LoginCard";
-import { MetricsAndReviewPanel } from "../components/MetricsAndReviewPanel";
-import { NotesPanel } from "../components/NotesPanel";
+import { LoginDialog } from "../components/LoginCard";
 import { SyncStage } from "../components/SyncStage";
 import { buildDemoUrl, navigate } from "../lib/router";
 import { findSceneAtTime } from "../lib/sync";
 import {
   ANCHOR_TOLERANCE_MS,
   findDecisionScene,
-  getWhatIf,
+  castQuestion,
+  getChosenWhatIf,
+  momentAt,
+  type WhatIfChoice,
   type WhatIfMode,
 } from "../lib/whatif";
 import type {
   DemoSummary,
-  Note,
+  PredictionAction,
   Result,
-  Scene,
   User,
 } from "../types/api";
 
@@ -36,13 +44,10 @@ export interface PublicLandingPageProps {
 interface LoadedDemo {
   demo: DemoSummary;
   result: Result;
-  notes: Note[];
 }
 
-const NO_NOTES: Note[] = [];
-
 const INTERACTIVE_SELECTOR =
-  'input, textarea, select, button, a, [role="button"], [contenteditable]';
+  'input, textarea, select, button, a, [role="button"], [role="slider"], [role="radio"], [role="tab"], [role="combobox"], [contenteditable]';
 
 /** Narrower than the Space/arrow guard: mode buttons keep focus after a click. */
 const TEXT_ENTRY_SELECTOR =
@@ -54,12 +59,6 @@ const MODE_KEYS: Partial<Record<string, WhatIfMode>> = {
   "3": "drive",
   "4": "shot",
 };
-
-const PILLARS = [
-  { title: "관측 동기화", detail: "0.2초 단위 영상 · 2D 코트" },
-  { title: "What-if 비교", detail: "패스 · 돌파 · 슛 가정 경로와 공간 변화" },
-  { title: "내 영상 분석", detail: "MP4 업로드 · WM-09 검토 · 시점 메모" },
-];
 
 /** Catalog items carry no What-if field, so the question is keyed by demo ID. */
 const WHAT_IF_QUESTIONS: Record<string, string> = {
@@ -75,59 +74,6 @@ export function demoEventLabel(demo: DemoSummary): string {
   const event = separator > 0 ? demo.title.slice(0, separator).trim() : "";
   return event && event !== demo.matchup ? event : demo.game_date.replaceAll("-", ".");
 }
-
-function focusLogin(): void {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document
-    .getElementById("coach-login")
-    ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  document.getElementById("login-email")?.focus({ preventScroll: true });
-}
-
-const DemoGameCard: React.FC<{
-  demo: DemoSummary;
-  active: boolean;
-  onSelect: (demo: DemoSummary) => void;
-}> = ({ demo, active, onSelect }) => {
-  const question = WHAT_IF_QUESTIONS[demo.id];
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={() => onSelect(demo)}
-      className={`flex min-h-[44px] w-full min-w-0 flex-col gap-1 rounded border px-3 py-2.5 text-left transition-colors ${
-        active ? "border-action bg-selected" : "border-rule bg-surface hover:bg-selected/60"
-      }`}
-    >
-      <span className="flex w-full items-center justify-between gap-2">
-        <span className="subheading text-base text-ink">{demo.matchup}</span>
-        <span className="flex flex-none items-center gap-1.5">
-          {question && (
-            <span className="rounded border border-rule bg-ground px-1.5 py-0.5 text-[11px] font-medium text-muted">
-              What-if 가능
-            </span>
-          )}
-          {active && <Check className="h-4 w-4 flex-none text-action" aria-hidden="true" />}
-        </span>
-      </span>
-      <span className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-muted">
-        <span className="font-medium text-ink">{demoEventLabel(demo)}</span>
-        <span>
-          {demo.quarter_label} · {Math.round(demo.duration_ms / 1000)}초
-        </span>
-      </span>
-      <span className="line-clamp-2 w-full text-sm font-medium text-ink">
-        {question ?? demo.summary}
-      </span>
-    </button>
-  );
-};
-
-const StageMessage: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="rounded border border-rule bg-surface px-4 py-12 text-center text-sm text-muted">
-    {children}
-  </p>
-);
 
 export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
   user,
@@ -147,16 +93,13 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
-  /** Memory only: survives demo switching, lost on refresh, never sent to the server. */
-  const [localNotesByDemo, setLocalNotesByDemo] = useState<Record<string, Note[]>>({});
 
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
   const [currentMs, setCurrentMs] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState<0.5 | 1>(1);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [mode, setMode] = useState<WhatIfMode>("actual");
-  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [choice, setChoice] = useState<WhatIfChoice | null>(null);
   const [seekRequest, setSeekRequest] = useState<{ tMs: number; nonce: number } | null>(null);
 
   // Refs keep handleTimeChange stable, so the playback loop does not restart on every seek.
@@ -178,8 +121,10 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     return catalog.find((d) => d.id === initialDemoId) ?? null;
   }, [catalog, initialDemoId]);
 
+  /** The demo is open to everyone, so login only appears when asked for. */
+  const [loginOpen, setLoginOpen] = useState(autoFocusLogin);
   useEffect(() => {
-    if (autoFocusLogin) focusLogin();
+    if (autoFocusLogin) setLoginOpen(true);
   }, [autoFocusLogin]);
 
   useEffect(() => {
@@ -207,8 +152,8 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
   useEffect(() => {
     setPlaying(false);
     setSelectedPlayerId(null);
-    setActiveNoteId(null);
     setMode("actual");
+    setChoice(null);
     setLoadFailed(false);
     if (!activeDemo) {
       setLoading(false);
@@ -219,24 +164,24 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     setLoading(true);
     void (async () => {
       try {
-        const [result, notes] = await Promise.all([
-          api.getDemoResult(activeDemo.id),
-          api.listDemoNotes(activeDemo.id),
-        ]);
+        const result = await api.getDemoResult(activeDemo.id);
         if (cancelled) return;
 
         const { sceneId, tMs } = initialMomentRef.current;
         const clampedMs =
           tMs === null ? null : Math.max(0, Math.min(result.clip.duration_ms, Math.round(tMs)));
+        // Without a moment in the URL, open where a What-if can start at once.
+        const decision = sceneId === null && tMs === null ? findDecisionScene(result, null) : null;
         const scene =
+          decision ??
           result.scenes.find((s) => s.id === sceneId) ??
           (clampedMs === null ? null : findSceneAtTime(result.scenes, clampedMs)) ??
           result.scenes[0] ??
           null;
 
-        setLoaded({ demo: activeDemo, result, notes });
+        setLoaded({ demo: activeDemo, result });
         setActiveSceneId(scene?.id ?? null);
-        seekTo(clampedMs ?? scene?.start_ms ?? 0);
+        seekTo(clampedMs ?? decision?.prediction?.anchor_ms ?? scene?.start_ms ?? 0);
         if (announceDemoIdRef.current === activeDemo.id) {
           setAnnouncement(`${activeDemo.matchup} 데모를 열었습니다.`);
         }
@@ -260,21 +205,12 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     () => result?.scenes.find((s) => s.id === activeSceneId) ?? result?.scenes[0] ?? null,
     [result, activeSceneId]
   );
-  const decisionScene = useMemo(
-    () => (result ? findDecisionScene(result, activeScene) : null),
-    [result, activeScene]
-  );
-  const activeMode: WhatIfMode =
-    mode !== "actual" && result && getWhatIf(result, activeScene, mode) ? mode : "actual";
-
-  const notes = useMemo(
+  const whatIf = useMemo(
     () =>
-      loaded
-        ? [...loaded.notes, ...(localNotesByDemo[loaded.demo.id] ?? NO_NOTES)]
-        : NO_NOTES,
-    [loaded, localNotesByDemo]
+      result && mode !== "actual" && choice ? getChosenWhatIf(result, mode, choice) : null,
+    [result, mode, choice]
   );
-  const noteTimestampsMs = useMemo(() => notes.map((n) => n.t_ms), [notes]);
+  const activeMode: WhatIfMode = whatIf ? mode : "actual";
 
   const handleSelectDemo = (demo: DemoSummary) => {
     if (demo.id === activeDemo?.id) return;
@@ -307,49 +243,51 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     [result, seekTo]
   );
 
-  const handleTogglePlay = useCallback(() => setPlaying((prev) => !prev), []);
+  // Refs keep it stable, because the playback loop restarts when this changes.
+  const atEndRef = useRef(false);
+  atEndRef.current = result !== null && currentMs >= result.clip.duration_ms;
+  const assumingRef = useRef(false);
+  assumingRef.current = activeMode !== "actual";
+  const handleTogglePlay = useCallback(() => {
+    if (assumingRef.current) {
+      // A new choice object plays the assumption again.
+      setChoice((prev) => prev && { ...prev });
+      return;
+    }
+    if (!playingRef.current && atEndRef.current) seekTo(0);
+    setPlaying((prev) => !prev);
+  }, [seekTo]);
+
+  /** Moving through time always shows what really happened. */
+  const handleSeek = useCallback(
+    (tMs: number, options?: { fromVideo?: boolean }) => {
+      setMode("actual");
+      handleTimeChange(tMs, options);
+    },
+    [handleTimeChange]
+  );
+
+  /** Starts a What-if from the moment on screen, with whoever has the ball. */
+  const handleAssume = useCallback(
+    (action: PredictionAction, receiverId?: string) => {
+      const moment = result && momentAt(result, currentMs);
+      if (!moment) return;
+      setPlaying(false);
+      setSelectedPlayerId(null);
+      setChoice({ anchorMs: moment.anchorMs, receiverId: receiverId ?? null });
+      setMode(action);
+      handleTimeChange(moment.anchorMs);
+    },
+    [result, currentMs, handleTimeChange]
+  );
 
   const handleSelectMode = useCallback(
     (next: WhatIfMode) => {
-      if (!result) return;
-      if (next === "actual") {
-        setMode("actual");
-        return;
-      }
-      const target = findDecisionScene(result, activeScene);
-      if (!target?.prediction || !getWhatIf(result, target, next)) return;
-      setPlaying(false);
-      setActiveSceneId(target.id);
-      setMode(next);
-      seekTo(target.prediction.anchor_ms);
+      if (next === "actual") setMode("actual");
+      else handleAssume(next);
     },
-    [result, activeScene, seekTo]
+    [handleAssume]
   );
-
-  const handleSelectScene = (scene: Scene) => {
-    setPlaying(false);
-    setMode("actual");
-    setActiveSceneId(scene.id);
-    setActiveNoteId(null);
-    seekTo(scene.start_ms);
-  };
-
-  const handleSelectNote = (note: Note) => {
-    setPlaying(false);
-    setMode("actual");
-    setActiveSceneId(note.scene_id);
-    setActiveNoteId(note.id);
-    seekTo(note.t_ms);
-  };
-
-  const handleNoteCreated = (note: Note) => {
-    if (!loadedDemoId) return;
-    setLocalNotesByDemo((prev) => ({
-      ...prev,
-      [loadedDemoId]: [...(prev[loadedDemoId] ?? NO_NOTES), note],
-    }));
-    setActiveNoteId(note.id);
-  };
 
   // Keyboard shortcuts: Space (play/pause), ArrowLeft (-200ms), ArrowRight (+200ms), 1-4 (mode)
   const stageReady = result !== null && !busy && !loadFailed;
@@ -373,225 +311,137 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
         if (!e.repeat) handleTogglePlay();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        handleTimeChange(currentMs - 200);
+        handleSeek(currentMs - 200);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        handleTimeChange(currentMs + 200);
+        handleSeek(currentMs + 200);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [stageReady, currentMs, handleTimeChange, handleTogglePlay, handleSelectMode]);
+  }, [stageReady, currentMs, handleSeek, handleTogglePlay, handleSelectMode]);
 
-  const renderCards = (gridClassName: string) => {
-    if (catalogFailed || catalog?.length === 0) return null;
-    return (
-      <div
-        role="group"
-        aria-label="데모 경기 선택"
-        aria-busy={catalog === null}
-        className={gridClassName}
-      >
-        {catalog === null
-          ? [0, 1, 2, 3].map((n) => (
-              <div
-                key={n}
-                aria-hidden="true"
-                className="h-[96px] rounded border border-rule bg-ground"
-              />
-            ))
-          : catalog.map((demo) => (
-              <DemoGameCard
-                key={demo.id}
-                demo={demo}
-                active={demo.id === activeDemo?.id}
-                onSelect={handleSelectDemo}
-              />
-            ))}
-      </div>
-    );
-  };
-
-  const renderStage = () => {
+  const renderBody = () => {
     if (catalogFailed || loadFailed) {
       return (
-        <div className="space-y-3 rounded border border-rule bg-surface p-4">
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
-            <span>데모를 불러오지 못했습니다.</span>
-          </div>
-          <button
-            type="button"
-            className="btn"
-            onClick={() =>
-              catalogFailed ? setCatalogAttempt((n) => n + 1) : setLoadAttempt((n) => n + 1)
+        <div role="alert">
+          <Banner
+            status="error"
+            title="데모를 불러오지 못했습니다."
+            endContent={
+              <Button
+                label="다시 시도"
+                onClick={() =>
+                  catalogFailed ? setCatalogAttempt((n) => n + 1) : setLoadAttempt((n) => n + 1)
+                }
+              />
             }
-          >
-            다시 시도
-          </button>
+          />
         </div>
       );
     }
     if (catalog?.length === 0) {
-      return <StageMessage>현재 볼 수 있는 데모가 없습니다.</StageMessage>;
+      return <EmptyState title="현재 볼 수 있는 데모가 없습니다." headingLevel={2} />;
     }
     if (catalog && !activeDemo) {
       return (
-        <StageMessage>
-          데모를 찾을 수 없습니다. 위에서 다른 경기를 선택해 주세요.
-        </StageMessage>
+        <EmptyState
+          title="데모를 찾을 수 없습니다."
+          description="위에서 다른 경기를 선택해 주세요."
+          headingLevel={2}
+        />
       );
     }
     if (!loaded) {
       return (
-        <div
-          role="status"
-          className="flex min-h-[420px] items-center justify-center gap-2 rounded border border-rule bg-surface text-sm text-muted"
-        >
-          <Loader2 className="h-5 w-5 animate-spin text-action" aria-hidden="true" />
-          <span>데모를 불러오는 중…</span>
-        </div>
+        <Center height={420}>
+          <Spinner size="lg" label="데모를 불러오는 중…" />
+        </Center>
       );
     }
 
+    const { demo } = loaded;
+    const question =
+      whatIf?.cast && activeMode !== "actual"
+        ? castQuestion(whatIf.cast, activeMode)
+        : WHAT_IF_QUESTIONS[demo.id];
+
     return (
-      <div aria-busy={busy} inert={busy} className={busy ? "pointer-events-none opacity-60" : ""}>
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 className="subheading text-base text-ink">
-            {loaded.demo.matchup} · {demoEventLabel(loaded.demo)}
-          </h2>
-          <p className="hidden text-xs text-muted lg:block">
-            Space 재생/정지 · ← → 0.2초 이동
-            {decisionScene !== null && " · 1 관측 · 2 패스 · 3 돌파 · 4 슛"}
-          </p>
-        </div>
-        {/* Keyed by demo so neither the video element nor a note draft leaks into another game. */}
-        <div
-          key={loaded.demo.id}
-          className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start"
-        >
-          <SyncStage
-            result={loaded.result}
-            scene={activeScene}
-            currentMs={currentMs}
-            playing={playing}
-            speed={speed}
-            selectedPlayerId={selectedPlayerId}
-            mode={activeMode}
-            onSelectMode={handleSelectMode}
-            onTimeChange={handleTimeChange}
-            onTogglePlay={handleTogglePlay}
-            onToggleSpeed={() => setSpeed((prev) => (prev === 1 ? 0.5 : 1))}
-            onSelectPlayer={setSelectedPlayerId}
-            seekRequest={seekRequest}
-            noteTimestampsMs={noteTimestampsMs}
-          />
-          <div className="min-w-0 space-y-4">
-            <MetricsAndReviewPanel
-              result={loaded.result}
-              scene={activeScene}
-              currentMs={currentMs}
-              mode={activeMode}
-              onSelectScene={handleSelectScene}
-              selectedPlayerId={selectedPlayerId}
-              onSelectPlayer={setSelectedPlayerId}
-            />
-            <NotesPanel
-              demoMode
-              jobId={loaded.demo.id}
-              scenes={loaded.result.scenes}
-              activeScene={activeScene}
-              currentMs={currentMs}
-              notes={notes}
-              activeNoteId={activeNoteId}
-              onNoteCreated={handleNoteCreated}
-              onSelectNote={handleSelectNote}
-              onRequestLogin={user ? undefined : focusLogin}
-            />
-          </div>
-        </div>
-      </div>
+      <VStack gap={5} aria-busy={busy} inert={busy} className={busy ? "opacity-60" : ""}>
+        <Heading level={1}>{question ? `만약 ${question}` : demo.summary}</Heading>
+        <SyncStage
+          key={demo.id}
+          result={loaded.result}
+          scene={activeScene}
+          currentMs={currentMs}
+          playing={playing}
+          speed={1}
+          selectedPlayerId={selectedPlayerId}
+          mode={activeMode}
+          onSelectMode={handleSelectMode}
+          choice={choice}
+          onAssume={handleAssume}
+          onTimeChange={handleSeek}
+          onTogglePlay={handleTogglePlay}
+          onSelectPlayer={setSelectedPlayerId}
+          seekRequest={seekRequest}
+          simple
+        />
+      </VStack>
     );
   };
 
   return (
-    <div className="min-h-screen bg-ground">
-      {user ? (
-        <AppHeader user={user} backToJobs onLogout={onLogout} title="NBA 경기 데모" />
-      ) : (
-        <AppHeader user={null} onLoginClick={focusLogin} />
-      )}
+    <AppShell
+      height="auto"
+      variant="surface"
+      mobileNav={false}
+      topNav={
+        user ? (
+          <AppHeader user={user} backToJobs onLogout={onLogout} title="NBA 경기 데모" />
+        ) : (
+          <AppHeader user={null} onLoginClick={() => setLoginOpen(true)} />
+        )
+      }
+    >
       <p className="sr-only" aria-live="polite">
         {announcement}
       </p>
-
-      <main className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        {user ? (
-          <section
-            aria-labelledby="landing-title"
-            className="min-w-0 rounded border border-rule bg-surface p-4 sm:p-5 lg:col-span-2"
-          >
-            <h1 id="landing-title" className="subheading mb-2 text-sm text-ink">
-              NBA 경기 데모
-            </h1>
-            {renderCards("grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4")}
-          </section>
-        ) : (
-          <>
-            <section
-              aria-labelledby="landing-title"
-              className="min-w-0 rounded border border-rule bg-surface p-4 sm:p-5"
+      <VStack
+        gap={5}
+        paddingInline={4}
+        paddingBlockStart={3}
+        paddingBlockEnd={10}
+        className="demo-column mx-auto w-full"
+      >
+        {catalog && catalog.length > 0 && (
+          <nav aria-label="데모 경기 선택">
+            <TabList
+              value={activeDemo?.id ?? ""}
+              onChange={(id) => {
+                const demo = catalog.find((d) => d.id === id);
+                if (demo) handleSelectDemo(demo);
+              }}
+              size="lg"
+              edge="outset"
+              hasDivider
             >
-              <span className="mb-2 inline-block flex-none rounded border border-rule bg-ground px-2 py-0.5 text-xs font-medium text-muted sm:hidden">
-                WM-09 프로토타입
-              </span>
-              <h1 id="landing-title" className="heading text-2xl text-ink sm:text-3xl">
-                만약 이 순간 패스했다면?
-              </h1>
-              <p className="mt-2 max-w-[60ch] text-sm text-muted">
-                패스 · 돌파 · 슛, 다른 선택이 10명의 움직임과 공간을 어떻게 바꾸는지 경기 영상과 2D 코트로 비교하세요.
-              </p>
-              <ol className="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded border border-rule bg-rule sm:grid-cols-3">
-                {PILLARS.map((p, i) => (
-                  <li key={p.title} className="flex min-w-0 items-baseline gap-2 bg-ground px-3 py-2">
-                    <span className="flex-none text-xs font-semibold tabular-nums text-muted">
-                      {i + 1}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-ink">{p.title}</span>
-                      <span className="block text-xs text-muted">{p.detail}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              <div className="mb-2 mt-4 flex items-baseline justify-between gap-2">
-                <h2 className="subheading text-sm text-ink">NBA 경기 데모</h2>
-                <span className="text-xs text-muted">로그인 없이 What-if 체험</span>
-              </div>
-              {renderCards("grid grid-cols-1 gap-2 sm:grid-cols-2")}
-            </section>
-
-            <section
-              id="coach-login"
-              aria-labelledby="login-title"
-              className="scroll-mt-20 rounded border border-rule bg-surface p-4 max-lg:order-last sm:p-5"
-            >
-              <LoginCard onLoggedIn={onLoggedIn} returnToNotice={returnToNotice} />
-            </section>
-          </>
+              {catalog.map((demo) => (
+                <Tab key={demo.id} value={demo.id} label={demo.matchup} />
+              ))}
+            </TabList>
+          </nav>
         )}
-
-        <section
-          id="demo-stage"
-          aria-label="NBA 경기 데모"
-          className="min-w-0 scroll-mt-20 lg:col-span-2"
-        >
-          {renderStage()}
-        </section>
-      </main>
-    </div>
+        {renderBody()}
+      </VStack>
+      {!user && (
+        <LoginDialog
+          isOpen={loginOpen}
+          onClose={() => setLoginOpen(false)}
+          onLoggedIn={onLoggedIn}
+          returnToNotice={returnToNotice}
+        />
+      )}
+    </AppShell>
   );
 };

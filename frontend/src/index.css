@@ -1,5 +1,12 @@
-@import "@fontsource-variable/archivo/wdth.css";
+/* Must stay above every import: it ranks Astryx components below Tailwind utilities. */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
 @import "tailwindcss";
+/* Astryx components. Its reset.css is left out because Tailwind's preflight already resets the
+   page, and tailwind-theme.css because it would redefine this app's bg-surface and rounded-*. */
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
+@import "@astryxdesign/theme-neutral/fonts.css";
 
 /* A phone on its side. */
 @custom-variant short {
@@ -22,41 +29,50 @@
   }
 }
 
-/* Page colors. Dark follows the system unless the reader picked a theme (lib/theme.ts). */
+/* The canvas behind the app. It sits outside the Astryx theme, so it repeats that theme's
+   body colors. Dark follows the system unless the reader picked a theme (lib/theme.ts). */
 :root {
   color-scheme: light;
-  --ground: #f5f7f6;
-  --surface: #ffffff;
-  --ink: #10201b;
-  --muted: #55655f;
-  --rule: #d9e0dd;
-  --selected: #e4ece8;
-  --action: #134a3b;
-  --on-action: #ffffff;
-  --bar: #134a3b;
-  --mark: #134a3b;
-  --danger: #a8321f;
-  --warn: #7a5200;
+  --ground: #f1f1f1;
+  --ink: #000000;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ground: #0b1411;
-  --surface: #111d19;
-  --ink: #edf2f0;
-  --muted: #9bada6;
-  --rule: #263630;
-  --selected: #203029;
-  --action: #f7f9f8;
-  --on-action: #10201b;
-  --bar: #a6cfbf;
-  --mark: #a6cfbf;
-  --danger: #ff9c8a;
-  --warn: #e8bd6a;
+  --ground: #1b1b1b;
+  --ink: #ffffff;
+}
+
+/* Everything inside the app takes its colors from the Astryx theme. */
+@layer components {
+  [data-astryx-theme] {
+    --font-family-body: var(--font-sans);
+    --font-family-heading: var(--font-sans);
+    --ground: var(--color-background-body);
+    --surface: var(--color-background-surface);
+    --ink: var(--color-text-primary);
+    --muted: var(--color-text-secondary);
+    --rule: var(--color-border-emphasized);
+    --selected: var(--color-accent-muted);
+    --action: var(--color-accent);
+    --on-action: var(--color-on-accent);
+    --bar: var(--color-accent);
+    --mark: var(--color-accent);
+    --danger: var(--color-text-error);
+    --warn: var(--color-text-warning);
+  }
+}
+
+/* The theme styles bare tags too. Base outranks that, and Astryx components outrank base. */
+@layer base {
+  h1, h2, h3, h4, h5, h6, p, small {
+    color: inherit;
+    font: inherit;
+  }
 }
 
 @theme inline {
-  --font-sans: "Archivo Variable", "Apple SD Gothic Neo", "Noto Sans KR", "Hiragino Sans", "Noto Sans JP", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Malgun Gothic", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Figtree", "Apple SD Gothic Neo", "Noto Sans KR", "Hiragino Sans", "Noto Sans JP", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Malgun Gothic", "Helvetica Neue", Arial, sans-serif;
   --color-ground: var(--ground);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
@@ -95,17 +111,17 @@
     text-size-adjust: 100%;
   }
 
-  /* Match regional CJK glyph shapes while keeping Archivo first for Latin and numerals. */
+  /* Match regional CJK glyph shapes while keeping Figtree first for Latin and numerals. */
   html:lang(ko) {
-    --font-sans: "Archivo Variable", "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Helvetica Neue", Arial, sans-serif;
+    --font-sans: "Figtree", "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Helvetica Neue", Arial, sans-serif;
   }
 
   html:lang(ja) {
-    --font-sans: "Archivo Variable", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Helvetica Neue", Arial, sans-serif;
+    --font-sans: "Figtree", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Helvetica Neue", Arial, sans-serif;
   }
 
   html:lang(zh) {
-    --font-sans: "Archivo Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    --font-sans: "Figtree", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   }
 
   /* Korean breaks between words, not inside them. */
@@ -316,6 +332,12 @@
   .court-move {
     transition: none;
   }
+}
+
+/* Demo page: as wide as the court can be while question, court and play button share one screen.
+   400px is everything but the court, which is 28 by 15. */
+.demo-column {
+  max-width: clamp(560px, (100dvh - 400px) * 28 / 15, 1040px);
 }
 
 /* Play page: question, court, answers. On wide screens the court sits on the right. */

@@ -1,5 +1,4 @@
 import React from "react";
-import type { PredictionAction } from "../types/api";
 import { COURT_END, LOGO_MARK, LOGO_ORANGE } from "../lib/court";
 
 /** Line markings of a full court, drawn lying down in centimeters (2800 x 1500). */
@@ -65,38 +64,6 @@ export const NumberedDefender: React.FC<{
 /** "#30 Curry" -> "30", "30" -> "30", "1번" -> "1" */
 export const tokenLabel = (label: string): string =>
   label.match(/\d{1,2}/)?.[0] ?? Array.from(label.trim()).slice(0, 2).join("");
-
-const GLYPH: Record<PredictionAction, string> = {
-  pass: "M3 12H56M49 5 58 12 49 19",
-  drive: "M3 12 9 5 17 19 25 5 33 19 41 5 47 12H58M50 5 59 12 50 19",
-  shot: "M3 8.5H53M3 15.5H53M49 3 60 12 49 21",
-};
-
-export const ActionGlyph: React.FC<{ action: PredictionAction; width?: number; title?: string }> = ({
-  action,
-  width = 56,
-  title,
-}) => (
-  <svg
-    viewBox="0 0 64 24"
-    width={width}
-    height={(width * 24) / 64}
-    className="block flex-none"
-    role={title ? "img" : undefined}
-    aria-label={title}
-    aria-hidden={title ? undefined : true}
-  >
-    <path
-      d={GLYPH[action]}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeDasharray={action === "pass" ? "7 6" : undefined}
-    />
-  </svg>
-);
 
 /** Same shape as public/logo.svg, in the theme's flat colors. */
 export const Logo: React.FC<{ size?: number; onCourt?: boolean }> = ({ size = 24, onCourt }) => (
