@@ -60,7 +60,7 @@ export const LoginCard: React.FC<LoginCardProps> = ({ onLoggedIn, returnToNotice
         코치 로그인
       </h2>
       <p className="mt-1 text-xs text-muted">
-        로그인하면 내 경기 영상(.mp4) 업로드와 메모 영구 저장을 사용할 수 있습니다.
+        로그인하면 내 팀 경기 영상(.mp4)을 업로드하고 시점 메모를 영구 저장할 수 있습니다.
       </p>
       {returnToNotice && (
         <p

@@ -18,9 +18,9 @@ export default function App(): React.ReactElement {
     let cancelled = false;
     void (async () => {
       try {
-        const me = await api.me();
+        const status = await api.session();
         if (!cancelled) {
-          setUser(me);
+          setUser(status.authenticated ? status.user : null);
         }
       } catch {
         if (!cancelled) {

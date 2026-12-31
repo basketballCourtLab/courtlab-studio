@@ -8,10 +8,15 @@ import { NotesPanel } from "../components/NotesPanel";
 import { SyncStage } from "../components/SyncStage";
 import { buildDemoUrl, navigate } from "../lib/router";
 import { findSceneAtTime } from "../lib/sync";
+import {
+  ANCHOR_TOLERANCE_MS,
+  findDecisionScene,
+  getWhatIf,
+  type WhatIfMode,
+} from "../lib/whatif";
 import type {
   DemoSummary,
   Note,
-  PredictionAction,
   Result,
   Scene,
   User,
@@ -39,6 +44,31 @@ const NO_NOTES: Note[] = [];
 const INTERACTIVE_SELECTOR =
   'input, textarea, select, button, a, [role="button"], [contenteditable]';
 
+/** Narrower than the Space/arrow guard: mode buttons keep focus after a click. */
+const TEXT_ENTRY_SELECTOR =
+  'input:not([type="range"]), textarea, select, [contenteditable]';
+
+const MODE_KEYS: Partial<Record<string, WhatIfMode>> = {
+  "1": "actual",
+  "2": "pass",
+  "3": "drive",
+  "4": "shot",
+};
+
+const PILLARS = [
+  { title: "관측 동기화", detail: "0.2초 단위 영상 · 2D 코트" },
+  { title: "What-if 비교", detail: "패스 · 돌파 · 슛 가정 경로와 공간 변화" },
+  { title: "내 영상 분석", detail: "MP4 업로드 · WM-09 검토 · 시점 메모" },
+];
+
+/** Catalog items carry no What-if field, so the question is keyed by demo ID. */
+const WHAT_IF_QUESTIONS: Record<string, string> = {
+  "nba-2015-xmas-cle-gsw": "르브론이 직접 돌파하지 않고 패스했다면?",
+  "nba-2016-gsw-cle": "반대편 반스에게 돌리지 않고 돌파했다면?",
+  "nba-2015-xmas-sas-hou": "약측 그린에게 넘기지 않고 돌파했다면?",
+  "nba-2015-xmas-lac-lal": "코비가 낸스에게 내주지 않고 직접 슛했다면?",
+};
+
 /** "2015 크리스마스 · CLE @ GSW" -> "2015 크리스마스"; without an event name, "2016.01.18". */
 export function demoEventLabel(demo: DemoSummary): string {
   const separator = demo.title.indexOf("·");
@@ -58,28 +88,40 @@ const DemoGameCard: React.FC<{
   demo: DemoSummary;
   active: boolean;
   onSelect: (demo: DemoSummary) => void;
-}> = ({ demo, active, onSelect }) => (
-  <button
-    type="button"
-    aria-pressed={active}
-    onClick={() => onSelect(demo)}
-    className={`flex min-h-[44px] w-full min-w-0 flex-col gap-1 rounded border px-3 py-2.5 text-left transition-colors ${
-      active ? "border-action bg-selected" : "border-rule bg-surface hover:bg-selected/60"
-    }`}
-  >
-    <span className="flex w-full items-center justify-between gap-2">
-      <span className="subheading text-base text-ink">{demo.matchup}</span>
-      {active && <Check className="h-4 w-4 flex-none text-action" aria-hidden="true" />}
-    </span>
-    <span className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-muted">
-      <span className="font-medium text-ink">{demoEventLabel(demo)}</span>
-      <span>
-        {demo.quarter_label} · {Math.round(demo.duration_ms / 1000)}초
+}> = ({ demo, active, onSelect }) => {
+  const question = WHAT_IF_QUESTIONS[demo.id];
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={() => onSelect(demo)}
+      className={`flex min-h-[44px] w-full min-w-0 flex-col gap-1 rounded border px-3 py-2.5 text-left transition-colors ${
+        active ? "border-action bg-selected" : "border-rule bg-surface hover:bg-selected/60"
+      }`}
+    >
+      <span className="flex w-full items-center justify-between gap-2">
+        <span className="subheading text-base text-ink">{demo.matchup}</span>
+        <span className="flex flex-none items-center gap-1.5">
+          {question && (
+            <span className="rounded border border-rule bg-ground px-1.5 py-0.5 text-[11px] font-medium text-muted">
+              What-if 가능
+            </span>
+          )}
+          {active && <Check className="h-4 w-4 flex-none text-action" aria-hidden="true" />}
+        </span>
       </span>
-    </span>
-    <span className="w-full truncate text-xs text-muted">전술: {demo.highlight_tag}</span>
-  </button>
-);
+      <span className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-muted">
+        <span className="font-medium text-ink">{demoEventLabel(demo)}</span>
+        <span>
+          {demo.quarter_label} · {Math.round(demo.duration_ms / 1000)}초
+        </span>
+      </span>
+      <span className="line-clamp-2 w-full text-sm font-medium text-ink">
+        {question ?? demo.summary}
+      </span>
+    </button>
+  );
+};
 
 const StageMessage: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="rounded border border-rule bg-surface px-4 py-12 text-center text-sm text-muted">
@@ -113,10 +155,15 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<0.5 | 1>(1);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
-  const [showPrediction, setShowPrediction] = useState(false);
-  const [predictionAction, setPredictionAction] = useState<PredictionAction>("pass");
+  const [mode, setMode] = useState<WhatIfMode>("actual");
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [seekRequest, setSeekRequest] = useState<{ tMs: number; nonce: number } | null>(null);
+
+  // Refs keep handleTimeChange stable, so the playback loop does not restart on every seek.
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
+  const seekRequestRef = useRef(seekRequest);
+  seekRequestRef.current = seekRequest;
 
   const [announcement, setAnnouncement] = useState("");
   const announceDemoIdRef = useRef<string | null>(null);
@@ -161,7 +208,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     setPlaying(false);
     setSelectedPlayerId(null);
     setActiveNoteId(null);
-    setShowPrediction(false);
+    setMode("actual");
     setLoadFailed(false);
     if (!activeDemo) {
       setLoading(false);
@@ -213,6 +260,12 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     () => result?.scenes.find((s) => s.id === activeSceneId) ?? result?.scenes[0] ?? null,
     [result, activeSceneId]
   );
+  const decisionScene = useMemo(
+    () => (result ? findDecisionScene(result, activeScene) : null),
+    [result, activeScene]
+  );
+  const activeMode: WhatIfMode =
+    mode !== "actual" && result && getWhatIf(result, activeScene, mode) ? mode : "actual";
 
   const notes = useMemo(
     () =>
@@ -233,7 +286,16 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
   const handleTimeChange = useCallback(
     (tMs: number, options?: { fromVideo?: boolean }) => {
       if (!result) return;
-      const clamped = Math.max(0, Math.min(result.clip.duration_ms, Math.round(tMs)));
+      // A paused video can report 7.999s for an 8.000s seek, which would flip back a scene.
+      const seek = seekRequestRef.current;
+      const settledMs =
+        options?.fromVideo &&
+        !playingRef.current &&
+        seek &&
+        Math.abs(tMs - seek.tMs) <= ANCHOR_TOLERANCE_MS
+          ? seek.tMs
+          : tMs;
+      const clamped = Math.max(0, Math.min(result.clip.duration_ms, Math.round(settledMs)));
       if (options?.fromVideo) {
         setCurrentMs(clamped);
       } else {
@@ -247,8 +309,26 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
 
   const handleTogglePlay = useCallback(() => setPlaying((prev) => !prev), []);
 
+  const handleSelectMode = useCallback(
+    (next: WhatIfMode) => {
+      if (!result) return;
+      if (next === "actual") {
+        setMode("actual");
+        return;
+      }
+      const target = findDecisionScene(result, activeScene);
+      if (!target?.prediction || !getWhatIf(result, target, next)) return;
+      setPlaying(false);
+      setActiveSceneId(target.id);
+      setMode(next);
+      seekTo(target.prediction.anchor_ms);
+    },
+    [result, activeScene, seekTo]
+  );
+
   const handleSelectScene = (scene: Scene) => {
     setPlaying(false);
+    setMode("actual");
     setActiveSceneId(scene.id);
     setActiveNoteId(null);
     seekTo(scene.start_ms);
@@ -256,6 +336,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
 
   const handleSelectNote = (note: Note) => {
     setPlaying(false);
+    setMode("actual");
     setActiveSceneId(note.scene_id);
     setActiveNoteId(note.id);
     seekTo(note.t_ms);
@@ -270,11 +351,19 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     setActiveNoteId(note.id);
   };
 
-  // Keyboard shortcuts: Space (play/pause), ArrowLeft (-200ms), ArrowRight (+200ms)
+  // Keyboard shortcuts: Space (play/pause), ArrowLeft (-200ms), ArrowRight (+200ms), 1-4 (mode)
   const stageReady = result !== null && !busy && !loadFailed;
   useEffect(() => {
     if (!stageReady) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      const nextMode = MODE_KEYS[e.key];
+      if (nextMode) {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+        if (e.target instanceof Element && e.target.closest(TEXT_ENTRY_SELECTOR)) return;
+        handleSelectMode(nextMode);
+        return;
+      }
+
       // Alt/Cmd + arrows are browser history shortcuts.
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.target instanceof Element && e.target.closest(INTERACTIVE_SELECTOR)) return;
@@ -292,7 +381,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [stageReady, currentMs, handleTimeChange, handleTogglePlay]);
+  }, [stageReady, currentMs, handleTimeChange, handleTogglePlay, handleSelectMode]);
 
   const renderCards = (gridClassName: string) => {
     if (catalogFailed || catalog?.length === 0) return null;
@@ -308,7 +397,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
               <div
                 key={n}
                 aria-hidden="true"
-                className="h-[86px] rounded border border-rule bg-ground"
+                className="h-[96px] rounded border border-rule bg-ground"
               />
             ))
           : catalog.map((demo) => (
@@ -374,7 +463,10 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
           <h2 className="subheading text-base text-ink">
             {loaded.demo.matchup} · {demoEventLabel(loaded.demo)}
           </h2>
-          <p className="hidden text-xs text-muted lg:block">Space 재생/정지 · ← → 0.2초 이동</p>
+          <p className="hidden text-xs text-muted lg:block">
+            Space 재생/정지 · ← → 0.2초 이동
+            {decisionScene !== null && " · 1 관측 · 2 패스 · 3 돌파 · 4 슛"}
+          </p>
         </div>
         {/* Keyed by demo so neither the video element nor a note draft leaks into another game. */}
         <div
@@ -388,14 +480,12 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
             playing={playing}
             speed={speed}
             selectedPlayerId={selectedPlayerId}
-            showPrediction={showPrediction}
-            predictionAction={predictionAction}
+            mode={activeMode}
+            onSelectMode={handleSelectMode}
             onTimeChange={handleTimeChange}
             onTogglePlay={handleTogglePlay}
             onToggleSpeed={() => setSpeed((prev) => (prev === 1 ? 0.5 : 1))}
             onSelectPlayer={setSelectedPlayerId}
-            onTogglePrediction={() => setShowPrediction((prev) => !prev)}
-            onChangePredictionAction={setPredictionAction}
             seekRequest={seekRequest}
             noteTimestampsMs={noteTimestampsMs}
           />
@@ -404,6 +494,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
               result={loaded.result}
               scene={activeScene}
               currentMs={currentMs}
+              mode={activeMode}
               onSelectScene={handleSelectScene}
               selectedPlayerId={selectedPlayerId}
               onSelectPlayer={setSelectedPlayerId}
@@ -457,15 +548,28 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
               <span className="mb-2 inline-block flex-none rounded border border-rule bg-ground px-2 py-0.5 text-xs font-medium text-muted sm:hidden">
                 WM-09 프로토타입
               </span>
-              <h1 id="landing-title" className="heading text-2xl text-ink">
-                경기 영상과 2D 코트를 한 화면에서 검토하세요
+              <h1 id="landing-title" className="heading text-2xl text-ink sm:text-3xl">
+                만약 이 순간 패스했다면?
               </h1>
               <p className="mt-2 max-w-[60ch] text-sm text-muted">
-                경기 영상과 2D 코트를 0.2초 단위로 동기화해 스페이싱과 전술을 검토합니다.
+                패스 · 돌파 · 슛, 다른 선택이 10명의 움직임과 공간을 어떻게 바꾸는지 경기 영상과 2D 코트로 비교하세요.
               </p>
-              <div className="mb-2 mt-5 flex items-baseline justify-between gap-2">
+              <ol className="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded border border-rule bg-rule sm:grid-cols-3">
+                {PILLARS.map((p, i) => (
+                  <li key={p.title} className="flex min-w-0 items-baseline gap-2 bg-ground px-3 py-2">
+                    <span className="flex-none text-xs font-semibold tabular-nums text-muted">
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-ink">{p.title}</span>
+                      <span className="block text-xs text-muted">{p.detail}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <div className="mb-2 mt-4 flex items-baseline justify-between gap-2">
                 <h2 className="subheading text-sm text-ink">NBA 경기 데모</h2>
-                <span className="text-xs text-muted">로그인 없이 체험</span>
+                <span className="text-xs text-muted">로그인 없이 What-if 체험</span>
               </div>
               {renderCards("grid grid-cols-1 gap-2 sm:grid-cols-2")}
             </section>

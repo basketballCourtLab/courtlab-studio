@@ -224,3 +224,8 @@ class UserResponse(StrictModel):
     id: str
     email: str
     name: str
+
+
+class SessionStatusResponse(StrictModel):
+    authenticated: bool
+    user: UserResponse | None

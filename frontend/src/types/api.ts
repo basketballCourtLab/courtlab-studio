@@ -193,6 +193,11 @@ export interface User {
   name: string;
 }
 
+export interface SessionStatus {
+  authenticated: boolean;
+  user: User | null;
+}
+
 export interface LoginInput {
   email: string;
   password: string;

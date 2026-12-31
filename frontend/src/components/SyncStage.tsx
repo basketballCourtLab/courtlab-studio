@@ -1,13 +1,13 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  Eye,
   Pause,
   Play,
-  Sparkles,
   VideoOff,
 } from "lucide-react";
-import { Attacker, CourtFloor, NumberedDefender, tokenLabel } from "./Court";
+import { ActionGlyph, Attacker, CourtFloor, NumberedDefender, tokenLabel } from "./Court";
 import { DataSourceBadge } from "./MetricsAndReviewPanel";
 import { COURT_L, landscape } from "../lib/court";
 import {
@@ -16,6 +16,18 @@ import {
   resolveFrameAtTime,
 } from "../lib/sync";
 import { PHONE, useMedia } from "../lib/useMedia";
+import {
+  ACTION_LABELS,
+  ACTIONS,
+  ANCHOR_TOLERANCE_MS,
+  availableActions,
+  computeSpacing,
+  findDecisionScene,
+  getWhatIf,
+  pointsInPlayerOrder,
+  WHAT_IF_MS,
+  type WhatIfMode,
+} from "../lib/whatif";
 import type {
   Player,
   PredictionAction,
@@ -30,22 +42,36 @@ export interface SyncStageProps {
   playing: boolean;
   speed: 0.5 | 1;
   selectedPlayerId: string | null;
-  showPrediction: boolean;
-  predictionAction: PredictionAction;
+  mode: WhatIfMode;
   onTimeChange: (tMs: number, options?: { fromVideo?: boolean }) => void;
   onTogglePlay: () => void;
   onToggleSpeed: () => void;
   onSelectPlayer: (playerId: string | null) => void;
-  onTogglePrediction: () => void;
-  onChangePredictionAction: (action: PredictionAction) => void;
+  onSelectMode: (mode: WhatIfMode) => void;
   seekRequest: { tMs: number; nonce: number } | null;
   noteTimestampsMs?: number[];
 }
 
-const ACTION_LABELS: Record<PredictionAction, string> = {
-  pass: "패스",
-  drive: "돌파",
-  shot: "슛",
+const MODES: WhatIfMode[] = ["actual", ...ACTIONS];
+
+const ATTACK_TRACK: Record<PredictionAction, { stroke: string; dash?: string; legendDash?: string }> = {
+  pass: { stroke: "var(--color-pass)", dash: "24 18", legendDash: "5 3" },
+  drive: { stroke: "var(--color-chalk)", dash: "44 16 6 16", legendDash: "8 3 1 3" },
+  shot: { stroke: "var(--color-shot)" },
+};
+
+/** Hypothetical-path sizes in viewBox units (centimeters). */
+const TRACK_SIZES = {
+  default: {
+    attack: { line: 12, ringR: 34, ring: 8 },
+    defense: { line: 7, ringR: 24, ring: 6 },
+    gapFont: 48,
+  },
+  phone: {
+    attack: { line: 15, ringR: 42, ring: 10 },
+    defense: { line: 9, ringR: 30, ring: 7 },
+    gapFont: 60,
+  },
 };
 
 /** Court token sizes in viewBox units (centimeters). */
@@ -130,31 +156,15 @@ const PlayerCallout: React.FC<{ label: string; cx: number; cy: number; size: Tok
   );
 };
 
-function extractPredictionPaths(
-  scene: Scene | null,
-  action: PredictionAction
-): Array<{ id: string; points: [number, number][] }> {
-  const pred = scene?.prediction;
-  if (!pred || !Array.isArray(pred.paths)) return [];
-
-  const matched = pred.paths.find((p) => p.action === action);
-  if (!matched || !Array.isArray(matched.positions_m)) return [];
-
-  // positions_m can be [playerIdx][stepIdx] = [x, y]
-  const out: Array<{ id: string; points: [number, number][] }> = [];
-  matched.positions_m.forEach((track, idx) => {
-    if (Array.isArray(track) && track.length >= 2) {
-      const pts = track.filter(
-        (xy): xy is [number, number] =>
-          Array.isArray(xy) && xy.length === 2 && Number.isFinite(xy[0]) && Number.isFinite(xy[1])
-      );
-      if (pts.length >= 2) {
-        out.push({ id: `${action}-${idx}`, points: pts });
-      }
-    }
-  });
-  return out;
-}
+const LegendSwatch: React.FC<{ stroke: string; width: number; dash?: string }> = ({
+  stroke,
+  width,
+  dash,
+}) => (
+  <svg viewBox="0 0 28 12" width="28" height="12" className="rounded-sm bg-court" aria-hidden="true">
+    <path d="M3 6H25" stroke={stroke} strokeWidth={width} strokeDasharray={dash} />
+  </svg>
+);
 
 export const SyncStage: React.FC<SyncStageProps> = ({
   result,
@@ -163,17 +173,16 @@ export const SyncStage: React.FC<SyncStageProps> = ({
   playing,
   speed,
   selectedPlayerId,
-  showPrediction,
-  predictionAction,
+  mode,
   onTimeChange,
   onTogglePlay,
   onToggleSpeed,
   onSelectPlayer,
-  onTogglePrediction,
-  onChangePredictionAction,
+  onSelectMode,
   seekRequest,
   noteTimestampsMs = [],
 }) => {
+  const [showGaps, setShowGaps] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const pendingSeekMsRef = useRef<number | null>(null);
   const currentMsRef = useRef(currentMs);
@@ -264,10 +273,45 @@ export const SyncStage: React.FC<SyncStageProps> = ({
     return buildPlayerTrail(scene, selectedPlayerId, obs.frameIdx);
   }, [scene, selectedPlayerId, obs.hasObservation, obs.frameIdx]);
 
-  const predictionPaths = useMemo(() => {
-    if (!showPrediction || !scene?.prediction) return [];
-    return extractPredictionPaths(scene, predictionAction);
-  }, [showPrediction, scene, predictionAction]);
+  const spacing = useMemo(
+    () =>
+      obs.frame?.metrics
+        ? computeSpacing(result.players, pointsInPlayerOrder(result.players, obs.frame.positions))
+        : null,
+    [result.players, obs.frame]
+  );
+  const gaps = showGaps ? spacing : null;
+
+  const actions = useMemo(() => availableActions(result, scene), [result, scene]);
+  const decisionScene = useMemo(() => findDecisionScene(result, scene), [result, scene]);
+  const whatIf = useMemo(
+    () => (mode === "actual" ? null : getWhatIf(result, scene, mode)),
+    [result, scene, mode]
+  );
+  const pathsVisible =
+    whatIf !== null &&
+    whatIf.anchorMs - ANCHOR_TOLERANCE_MS <= currentMs &&
+    currentMs <= whatIf.anchorMs + WHAT_IF_MS;
+
+  // Draw order: defense, attack, then the selected player on top.
+  const drawnTracks = useMemo(() => {
+    const rank = (p: Player) =>
+      p.id === selectedPlayerId ? 2 : p.role === "attack" ? 1 : 0;
+    return [...(whatIf?.tracks ?? [])].sort((p, q) => rank(p.player) - rank(q.player));
+  }, [whatIf, selectedPlayerId]);
+
+  // Announce mode changes only, never the initial mode.
+  const [announcement, setAnnouncement] = useState("");
+  const announcedModeRef = useRef(mode);
+  useEffect(() => {
+    if (announcedModeRef.current === mode) return;
+    announcedModeRef.current = mode;
+    setAnnouncement(
+      mode === "actual"
+        ? "관측 화면으로 돌아왔습니다."
+        : `${ACTION_LABELS[mode]} 가정 경로를 표시합니다.`
+    );
+  }, [mode]);
 
   const positionByPlayerId = useMemo(() => {
     const map = new Map<string, [number, number] | null>();
@@ -284,7 +328,9 @@ export const SyncStage: React.FC<SyncStageProps> = ({
     return result.players.filter((p) => positionByPlayerId.get(p.id) == null);
   }, [obs.hasObservation, obs.frame, result.players, positionByPlayerId]);
 
-  const size = useMedia(PHONE) ? TOKEN_SIZES.phone : TOKEN_SIZES.default;
+  const isPhone = useMedia(PHONE);
+  const size = isPhone ? TOKEN_SIZES.phone : TOKEN_SIZES.default;
+  const trackSize = isPhone ? TRACK_SIZES.phone : TRACK_SIZES.default;
 
   // Draw order: defenders, attackers, then the selected player on top.
   const drawnPlayers = useMemo(() => {
@@ -311,6 +357,11 @@ export const SyncStage: React.FC<SyncStageProps> = ({
   const stepBy = (deltaMs: number) => {
     const next = Math.max(0, Math.min(durationMs, currentMs + deltaMs));
     onTimeChange(next);
+  };
+
+  const seekAnchor = (anchorMs: number) => {
+    if (playing) onTogglePlay();
+    onTimeChange(anchorMs);
   };
 
   const sceneStartPct =
@@ -391,40 +442,77 @@ export const SyncStage: React.FC<SyncStageProps> = ({
               )}
             </div>
 
-            {scene?.prediction != null && (
-              <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              aria-pressed={showGaps && spacing !== null}
+              disabled={spacing === null}
+              title={spacing === null ? "간격 지표가 없는 프레임입니다" : undefined}
+              onClick={() => setShowGaps((v) => !v)}
+              className="pick !min-h-[32px] border border-rule !px-2 text-xs disabled:cursor-not-allowed disabled:opacity-50 max-sm:!min-h-[40px]"
+            >
+              수비 간격선
+            </button>
+          </div>
+
+          {/* What-if toolbar */}
+          {decisionScene?.prediction &&
+            (decisionScene.id !== scene?.id ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-ground px-3 py-2">
+                <span className="text-xs text-muted">
+                  패스 · 돌파 · 슛을 비교할 수 있는 장면이 있습니다.
+                </span>
                 <button
                   type="button"
-                  aria-pressed={showPrediction}
-                  onClick={onTogglePrediction}
-                  className="pick !min-h-[30px] inline-flex items-center gap-1 border border-rule !px-2 text-xs"
+                  onClick={() => onSelectMode(availableActions(result, decisionScene)[0])}
+                  className="btn btn-primary !min-h-[40px] !px-3 text-sm max-sm:w-full"
                 >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>실험용 예측 경로 (기본 꺼짐)</span>
+                  결정의 순간 보기 ({formatMs(decisionScene.prediction.anchor_ms)})
                 </button>
-
-                {showPrediction && (
-                  <div
-                    className="inline-flex overflow-hidden rounded border border-rule"
-                    role="group"
-                    aria-label="예측 액션 선택"
-                  >
-                    {(["pass", "drive", "shot"] as PredictionAction[]).map((act) => (
-                      <button
-                        key={act}
-                        type="button"
-                        aria-pressed={predictionAction === act}
-                        onClick={() => onChangePredictionAction(act)}
-                        className="pick !min-h-[30px] !rounded-none !px-2 text-xs"
-                      >
-                        {ACTION_LABELS[act]}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
-            )}
-          </div>
+            ) : (
+              <div className="flex flex-col gap-2 border-b border-rule bg-ground px-3 py-2 2xl:flex-row 2xl:items-center">
+                <div
+                  role="group"
+                  aria-label="관측과 What-if 선택"
+                  className="grid min-w-0 flex-1 grid-cols-4 gap-px overflow-hidden rounded border border-rule bg-rule"
+                >
+                  {MODES.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={mode === m}
+                      disabled={m !== "actual" && !actions.includes(m)}
+                      title={m === "actual" ? "관측 (Actual)" : undefined}
+                      onClick={() => onSelectMode(m)}
+                      className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-xs focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+                        mode === m
+                          ? "bg-action font-semibold text-on-action"
+                          : "bg-surface font-medium text-ink hover:bg-selected"
+                      }`}
+                    >
+                      {m === "actual" ? (
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <ActionGlyph action={m} width={32} />
+                      )}
+                      <span className="whitespace-nowrap">
+                        {m === "actual" ? "관측" : `${ACTION_LABELS[m]} 가정`}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => seekAnchor(decisionScene.prediction!.anchor_ms)}
+                  className="btn !min-h-[40px] flex-none !px-3 text-xs tabular-nums"
+                >
+                  기준 시점 ({formatMs(decisionScene.prediction.anchor_ms)})
+                </button>
+              </div>
+            ))}
+          <p className="sr-only" aria-live="polite">
+            {announcement}
+          </p>
 
           <div className="relative flex flex-1 items-center justify-center bg-court-run p-0 sm:p-3">
             <svg
@@ -435,29 +523,72 @@ export const SyncStage: React.FC<SyncStageProps> = ({
             >
               <CourtFloor />
 
-              {/* Experimental prediction dashed paths */}
-              {showPrediction &&
-                predictionPaths.map((path) => {
-                  const pts = path.points
-                    .map((xy) => landscape(xy).join(","))
-                    .join(" ");
-                  return (
-                    <polyline
-                      key={path.id}
-                      points={pts}
-                      fill="none"
-                      stroke="var(--color-pass)"
-                      strokeWidth={10}
-                      strokeDasharray="18 14"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      opacity={0.9}
-                    />
-                  );
-                })}
+              {/* Observed gap from each attacker to the nearest defender */}
+              {gaps && (
+                <g pointerEvents="none" aria-hidden="true">
+                  {gaps.openness.map((o) => {
+                    const [x1, y1] = landscape(o.from);
+                    const [x2, y2] = landscape(o.to);
+                    const isMax = o === gaps.mostOpen;
+                    return (
+                      <line
+                        key={o.player.id}
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke={isMax ? "var(--color-chalk)" : "var(--color-court-muted)"}
+                        strokeWidth={isMax ? 9 : 5}
+                        strokeDasharray={isMax ? "2 18" : "10 14"}
+                        strokeLinecap={isMax ? "round" : undefined}
+                        opacity={isMax ? 1 : 0.7}
+                      />
+                    );
+                  })}
+                </g>
+              )}
 
-              {/* Selected player contiguous prior trail */}
-              {playerTrail.length >= 2 && (
+              {/* What-if player paths: anchor to +1.0s */}
+              {pathsVisible && mode !== "actual" && (
+                <g pointerEvents="none" aria-hidden="true">
+                  {drawnTracks.map(({ player, points }) => {
+                    const isAttack = player.role === "attack";
+                    const stroke = isAttack ? ATTACK_TRACK[mode].stroke : "var(--color-defense)";
+                    const dims = trackSize[player.role];
+                    const opacity =
+                      player.id === selectedPlayerId
+                        ? 1
+                        : selectedPlayerId
+                          ? isAttack ? 0.45 : 0.3
+                          : isAttack ? 1 : 0.55;
+                    const [endX, endY] = landscape(points[5]);
+                    return (
+                      <g key={player.id} opacity={opacity}>
+                        <polyline
+                          points={points.map((xy) => landscape(xy).join(",")).join(" ")}
+                          fill="none"
+                          stroke={stroke}
+                          strokeWidth={dims.line}
+                          strokeDasharray={isAttack ? ATTACK_TRACK[mode].dash : "12 16"}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <circle
+                          cx={endX}
+                          cy={endY}
+                          r={dims.ringR}
+                          fill="none"
+                          stroke={stroke}
+                          strokeWidth={dims.ring}
+                        />
+                      </g>
+                    );
+                  })}
+                </g>
+              )}
+
+              {/* Selected player contiguous prior trail: chalk like the drive paths, so 관측 only */}
+              {mode === "actual" && playerTrail.length >= 2 && (
                 <polyline
                   points={playerTrail.map((xy) => landscape(xy).join(",")).join(" ")}
                   fill="none"
@@ -562,6 +693,26 @@ export const SyncStage: React.FC<SyncStageProps> = ({
                 })}
               </g>
 
+              {/* Distance label of the most open attacker */}
+              {gaps && (
+                <text
+                  x={(landscape(gaps.mostOpen.from)[0] + landscape(gaps.mostOpen.to)[0]) / 2}
+                  y={(landscape(gaps.mostOpen.from)[1] + landscape(gaps.mostOpen.to)[1]) / 2}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={trackSize.gapFont}
+                  fontWeight={650}
+                  fill="var(--color-chalk)"
+                  stroke="var(--color-court-run)"
+                  strokeWidth={12}
+                  paintOrder="stroke"
+                  pointerEvents="none"
+                  aria-hidden="true"
+                >
+                  {gaps.mostOpen.distance.toFixed(1)}m
+                </text>
+              )}
+
               {/* Selected player callout */}
               {selectedDrawn && (
                 <PlayerCallout
@@ -606,7 +757,32 @@ export const SyncStage: React.FC<SyncStageProps> = ({
               </span>
             )}
             {ballStatus === "unverified_hidden" && <span>공 위치 미채택 · 숨김</span>}
+            {mode !== "actual" && (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  <LegendSwatch
+                    stroke={ATTACK_TRACK[mode].stroke}
+                    width={2.5}
+                    dash={ATTACK_TRACK[mode].legendDash}
+                  />
+                  공격 가정 이동
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <LegendSwatch stroke="var(--color-defense)" width={1.5} dash="3 3" />
+                  수비 가정 반응
+                </span>
+                <span>◯ +1.0초 위치</span>
+                <span>선은 선수 이동이며 공의 궤적이 아닙니다</span>
+              </>
+            )}
           </div>
+
+          {mode !== "actual" && (
+            <p role="note" className="border-t border-rule bg-selected px-3 py-2 text-xs text-ink">
+              실험용 What-if 가정 경로 (기준 시점 +1.0초) · 득점 확률이나 정답 추천이 아닌 선택별 공간 변화 탐색용입니다.
+              {!pathsVisible && " 경로를 다시 보려면 ‘기준 시점’을 누르세요."}
+            </p>
+          )}
 
           {/* Missing players chips */}
           {missingPlayers.length > 0 && (

@@ -58,6 +58,12 @@ def test_health_and_auth_lifecycle(tmp_path: Path) -> None:
         assert health.status_code == 200
         assert health.json()["status"] == "ok"
 
+        anonymous_session = {"authenticated": False, "user": None}
+        session_before = client.get("/api/auth/session")
+        assert session_before.status_code == 200
+        assert session_before.json() == anonymous_session
+        assert client.get("/api/auth/me").status_code == 401
+
         protected_requests = [
             ("GET", "/api/jobs", None),
             ("GET", "/api/jobs/demo-job-01", None),
@@ -90,12 +96,32 @@ def test_health_and_auth_lifecycle(tmp_path: Path) -> None:
         assert me_res.status_code == 200
         assert me_res.json()["id"] == "coach-a"
 
+        session_active = client.get("/api/auth/session")
+        assert session_active.status_code == 200
+        assert session_active.json() == {
+            "authenticated": True,
+            "user": me_res.json(),
+        }
+        session_token = client.cookies["courtlab_session"]
+
         logout_res = client.post("/api/auth/logout")
         assert logout_res.status_code == 204
 
         me_after = client.get("/api/auth/me")
         assert me_after.status_code == 401
         assert me_after.json()["error"]["code"] == "unauthenticated"
+
+        session_after = client.get("/api/auth/session")
+        assert session_after.status_code == 200
+        assert session_after.json() == anonymous_session
+
+        # A stale cookie for a revoked session is also reported as anonymous.
+        stale = client.get(
+            "/api/auth/session",
+            headers={"Cookie": f"courtlab_session={session_token}"},
+        )
+        assert stale.status_code == 200
+        assert stale.json() == anonymous_session
 
 
 def test_ownership_isolation(tmp_path: Path) -> None:

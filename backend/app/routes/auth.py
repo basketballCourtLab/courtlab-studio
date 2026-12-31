@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request, Response
 
 from app.auth import SESSION_COOKIE, get_current_user
 from app.errors import ApiError
-from app.schemas import LoginInput, UserResponse
+from app.schemas import LoginInput, SessionStatusResponse, UserResponse
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -53,3 +53,16 @@ def logout(request: Request, response: Response) -> Response:
 @router.get("/me", response_model=UserResponse)
 def me(user: dict[str, Any] = Depends(get_current_user)) -> UserResponse:
     return UserResponse(id=user["id"], email=user["email"], name=user["name"])
+
+
+@router.get("/session", response_model=SessionStatusResponse)
+def session_status(request: Request) -> SessionStatusResponse:
+    """Report login state without a 401, so anonymous page loads stay quiet."""
+    token = request.cookies.get(SESSION_COOKIE)
+    user = request.app.state.db.get_user_by_session(token) if token else None
+    if user is None:
+        return SessionStatusResponse(authenticated=False, user=None)
+    return SessionStatusResponse(
+        authenticated=True,
+        user=UserResponse(id=user["id"], email=user["email"], name=user["name"]),
+    )

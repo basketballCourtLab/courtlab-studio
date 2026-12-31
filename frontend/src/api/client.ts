@@ -9,6 +9,7 @@ import type {
   NoteInput,
   NoteListResponse,
   Result,
+  SessionStatus,
   User,
 } from "../types/api";
 
@@ -79,6 +80,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   me(): Promise<User> {
     return request<User>("/auth/me", { method: "GET" });
+  },
+
+  /** Session check that answers 200 for signed-out visitors too. */
+  session(): Promise<SessionStatus> {
+    return request<SessionStatus>("/auth/session", { method: "GET" });
   },
 
   login(input: LoginInput): Promise<User> {

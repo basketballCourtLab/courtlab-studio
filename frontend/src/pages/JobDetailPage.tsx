@@ -7,10 +7,15 @@ import { NotesPanel } from "../components/NotesPanel";
 import { SyncStage } from "../components/SyncStage";
 import { buildJobUrl, navigate } from "../lib/router";
 import { findSceneAtTime, JOB_STATE_META } from "../lib/sync";
+import {
+  ANCHOR_TOLERANCE_MS,
+  findDecisionScene,
+  getWhatIf,
+  type WhatIfMode,
+} from "../lib/whatif";
 import type {
   Job,
   Note,
-  PredictionAction,
   Result,
   Scene,
   User,
@@ -26,6 +31,17 @@ export interface JobDetailPageProps {
 }
 
 const POLL_INTERVAL_MS = 2000;
+
+/** Narrower than the Space/arrow guard: mode buttons keep focus after a click. */
+const TEXT_ENTRY_SELECTOR =
+  'input:not([type="range"]), textarea, select, [contenteditable]';
+
+const MODE_KEYS: Partial<Record<string, WhatIfMode>> = {
+  "1": "actual",
+  "2": "pass",
+  "3": "drive",
+  "4": "shot",
+};
 
 export const JobDetailPage: React.FC<JobDetailPageProps> = ({
   jobId,
@@ -47,12 +63,22 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<0.5 | 1>(1);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
-  const [showPrediction, setShowPrediction] = useState(false);
-  const [predictionAction, setPredictionAction] = useState<PredictionAction>("pass");
+  const [mode, setMode] = useState<WhatIfMode>("actual");
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [seekRequest, setSeekRequest] = useState<{ tMs: number; nonce: number } | null>(
     null
   );
+
+  // Refs keep handleTimeChange stable, so the playback loop does not restart on every seek.
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
+  const seekRequestRef = useRef(seekRequest);
+  seekRequestRef.current = seekRequest;
+
+  const seekTo = useCallback((tMs: number) => {
+    setCurrentMs(tMs);
+    setSeekRequest({ tMs, nonce: Date.now() });
+  }, []);
 
   const initializedResultJobIdRef = useRef<string | null>(null);
 
@@ -95,7 +121,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
     setPlaying(false);
     setActiveNoteId(null);
     setSelectedPlayerId(null);
-    setShowPrediction(false);
+    setMode("actual");
 
     void (async () => {
       await loadJob();
@@ -193,10 +219,22 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
     return result.scenes[0] ?? null;
   }, [result, activeSceneId]);
 
+  const activeMode: WhatIfMode =
+    mode !== "actual" && result && getWhatIf(result, activeScene, mode) ? mode : "actual";
+
   const handleTimeChange = useCallback(
     (tMs: number, options?: { fromVideo?: boolean }) => {
       const maxMs = result?.clip.duration_ms ?? 0;
-      const clamped = Math.max(0, Math.min(maxMs, Math.round(tMs)));
+      // A paused video can report 7.999s for an 8.000s seek, which would flip back a scene.
+      const seek = seekRequestRef.current;
+      const settledMs =
+        options?.fromVideo &&
+        !playingRef.current &&
+        seek &&
+        Math.abs(tMs - seek.tMs) <= ANCHOR_TOLERANCE_MS
+          ? seek.tMs
+          : tMs;
+      const clamped = Math.max(0, Math.min(maxMs, Math.round(settledMs)));
       setCurrentMs(clamped);
 
       if (!options?.fromVideo) {
@@ -221,9 +259,27 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
     setSpeed((prev) => (prev === 1 ? 0.5 : 1));
   }, []);
 
+  const handleSelectMode = useCallback(
+    (next: WhatIfMode) => {
+      if (!result) return;
+      if (next === "actual") {
+        setMode("actual");
+        return;
+      }
+      const target = findDecisionScene(result, activeScene);
+      if (!target?.prediction || !getWhatIf(result, target, next)) return;
+      setPlaying(false);
+      setActiveSceneId(target.id);
+      setMode(next);
+      seekTo(target.prediction.anchor_ms);
+    },
+    [result, activeScene, seekTo]
+  );
+
   const handleSelectScene = useCallback(
     (scene: Scene) => {
       setPlaying(false);
+      setMode("actual");
       setActiveSceneId(scene.id);
       setActiveNoteId(null);
       setCurrentMs(scene.start_ms);
@@ -238,6 +294,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
   const handleSelectNote = useCallback(
     (note: Note) => {
       setPlaying(false);
+      setMode("actual");
       setActiveSceneId(note.scene_id);
       setCurrentMs(note.t_ms);
       setActiveNoteId(note.id);
@@ -260,10 +317,18 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
     [jobId]
   );
 
-  // Keyboard shortcuts: Space (play/pause), ArrowLeft (-200ms), ArrowRight (+200ms)
+  // Keyboard shortcuts: Space (play/pause), ArrowLeft (-200ms), ArrowRight (+200ms), 1-4 (mode)
   useEffect(() => {
     if (!result) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      const nextMode = MODE_KEYS[e.key];
+      if (nextMode) {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+        if (e.target instanceof Element && e.target.closest(TEXT_ENTRY_SELECTOR)) return;
+        handleSelectMode(nextMode);
+        return;
+      }
+
       const target = e.target;
       if (
         target instanceof Element &&
@@ -288,7 +353,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [result, currentMs, handleTimeChange]);
+  }, [result, currentMs, handleTimeChange, handleSelectMode]);
 
   const noteTimestampsMs = useMemo(() => notes.map((n) => n.t_ms), [notes]);
 
@@ -391,14 +456,12 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
               playing={playing}
               speed={speed}
               selectedPlayerId={selectedPlayerId}
-              showPrediction={showPrediction}
-              predictionAction={predictionAction}
+              mode={activeMode}
+              onSelectMode={handleSelectMode}
               onTimeChange={handleTimeChange}
               onTogglePlay={handleTogglePlay}
               onToggleSpeed={handleToggleSpeed}
               onSelectPlayer={setSelectedPlayerId}
-              onTogglePrediction={() => setShowPrediction((prev) => !prev)}
-              onChangePredictionAction={setPredictionAction}
               seekRequest={seekRequest}
               noteTimestampsMs={noteTimestampsMs}
             />
@@ -408,6 +471,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({
                 result={result}
                 scene={activeScene}
                 currentMs={currentMs}
+                mode={activeMode}
                 onSelectScene={handleSelectScene}
                 selectedPlayerId={selectedPlayerId}
                 onSelectPlayer={setSelectedPlayerId}

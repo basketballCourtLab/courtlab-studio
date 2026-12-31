@@ -8,6 +8,8 @@ videos/{demo_id}.mp4. Raw archives stay in the cache directory, outside the repo
     /tmp/courtlab-demo-render-venv/bin/pip install pillow
     /tmp/courtlab-demo-render-venv/bin/python -I scripts/build_nba_demos.py
 
+Pass --json-only to rebuild the JSON and keep the existing videos (no Pillow needed).
+
 Needs ffmpeg/ffprobe on PATH and a tar that reads .7z (macOS bsdtar).
 01.14.2016.CLE.at.SAS.7z is an empty archive upstream, so SAS @ HOU stands in.
 """
@@ -23,6 +25,7 @@ import urllib.request
 from bisect import bisect_right
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
+from itertools import permutations
 from pathlib import Path
 from typing import Any
 
@@ -37,22 +40,24 @@ FPS = 25
 W, H, SS = 854, 480, 2  # output size and supersampling factor
 CAVEAT = (
     "선수와 공은 SportVU 실측 좌표입니다. "
-    "영상은 이 좌표로 만든 프리뷰이며 중계 화면이 아닙니다."
+    "영상은 이 좌표로 만든 프리뷰이며 중계 화면이 아닙니다. "
+    "What-if 경로는 실측 위치와 속도에서 출발한 규칙 기반 가상 시나리오입니다."
 )
 
 # `rim_clock` is the game clock (s) when the ball reaches the rim; the possession
 # spans `pre_ms` before it to `post_ms` after it. In note text, {aw}/{dw}/{nd} are
 # the frame metrics at t_ms and {gap:Name} is that attacker's nearest-defender
-# distance, so the numbers always come from the exported frame.
+# distance, so the numbers always come from the exported frame. `whatif_ms` is the
+# decision moment in scene-02 where the What-if rollouts branch off.
 DEMOS: list[dict[str, Any]] = [
     {
         "id": "nba-2015-xmas-cle-gsw",
         "archive": "12.25.2015.CLE.at.GSW",
         "title": "2015 크리스마스 · CLE @ GSW",
         "period": 4, "rim_clock": 207.64, "pre_ms": 13400, "post_ms": 1200,
-        "attack": "CLE", "split_ms": 8000,
+        "attack": "CLE", "split_ms": 8000, "whatif_ms": 10400,
         "scenes": ["하프코트 진입 · 르브론 탑 아이솔레이션", "커리 스위치 공략 · 르브론 드라이브"],
-        "summary": "4쿼터 승부처, 르브론이 톱에서 커리와의 매치업을 만든 뒤 직접 림을 공략하는 포제션",
+        "summary": "4쿼터 승부처, 르브론이 커리 매치업에서 직접 돌파하는 대신 킥아웃 패스나 점퍼를 선택했다면 수비가 어떻게 움직였을까?",
         "tag": "아이솔레이션 · 림 어택",
         "notes": [
             (
@@ -74,9 +79,9 @@ DEMOS: list[dict[str, Any]] = [
         "archive": "01.18.2016.GSW.at.CLE",
         "title": "73승 워리어스 원정 · GSW @ CLE",
         "period": 1, "rim_clock": 452.78, "pre_ms": 14600, "post_ms": 1000,
-        "attack": "GSW", "split_ms": 9200,
+        "attack": "GSW", "split_ms": 9200, "whatif_ms": 12200,
         "scenes": ["전개 · 그린-커리 연계", "약측 전환 · 반스 코너 슛"],
-        "summary": "반스-그린-커리-보것을 거쳐 반대쪽 코너의 반스로 마무리되는 볼 무브먼트",
+        "summary": "73승 워리어스의 코너 스윙 모션, 그린이 반스에게 패스하는 대신 직접 돌파하거나 외곽 슛을 시도했다면?",
         "tag": "스페이싱 · 볼 무브먼트",
         "notes": [
             (
@@ -98,9 +103,9 @@ DEMOS: list[dict[str, Any]] = [
         "archive": "12.25.2015.SAS.at.HOU",
         "title": "2015 크리스마스 · SAS @ HOU",
         "period": 1, "rim_clock": 382.35, "pre_ms": 14600, "post_ms": 1000,
-        "attack": "SAS", "split_ms": 8000,
+        "attack": "SAS", "split_ms": 8000, "whatif_ms": 9000,
         "scenes": ["하이 세트 · 파커-던컨 연계", "약측 전환 · 그린 윙 슛"],
-        "summary": "파커·던컨·알드리지를 거쳐 약측의 대니 그린에게 연결되는 스퍼스 모션 오펜스",
+        "summary": "파커·던컨·알드리지의 스퍼스 모션 오펜스, 약측 대니 그린 패스 외에 중앙 돌파·미드레인지 슛 선택 시 공간 변화 비교",
         "tag": "모션 오펜스 · 약측 전환",
         "notes": [
             (
@@ -122,9 +127,9 @@ DEMOS: list[dict[str, Any]] = [
         "archive": "12.25.2015.LAC.at.LAL",
         "title": "코비 마지막 크리스마스 · LAC @ LAL",
         "period": 3, "rim_clock": 379.09, "pre_ms": 14600, "post_ms": 1000,
-        "attack": "LAL", "split_ms": 8000,
+        "attack": "LAL", "split_ms": 8000, "whatif_ms": 10400,
         "scenes": ["코비 코너 캐치 · 사이드 전개", "코비 중앙 공략 · 낸스 킥아웃"],
-        "summary": "코비가 히버트와 주고받은 뒤 중앙을 파고들어 베이스라인의 낸스를 살리는 포제션",
+        "summary": "코비와 히버트의 투맨 게임, 베이스라인 낸스 킥아웃 대신 코비가 직접 페인트 돌파나 풀업 슛을 택했다면?",
         "tag": "투맨 게임 · 킥아웃",
         "notes": [
             (
@@ -173,6 +178,32 @@ def load_game(archive: str, cache: Path) -> dict[str, Any]:
         subprocess.run(["tar", "-xf", str(packed), "-C", str(unpacked)], check=True)
     (path,) = unpacked.glob("*.json")
     return json.loads(path.read_text())
+
+
+def load_window(demo: dict[str, Any], cache: Path) -> dict[str, Any]:
+    """The game trimmed to this possession; cached, since raw games are ~100 MB."""
+    window = "-".join(str(demo[k]) for k in ("period", "rim_clock", "pre_ms", "post_ms"))
+    path = cache / demo["archive"] / f"window-{window}.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    game = load_game(demo["archive"], cache)
+    margin = max(demo["pre_ms"], demo["post_ms"]) / 1000 + 5
+    # Same period and near rim_clock in game time; the clock only runs within a possession.
+    game["events"] = [
+        {
+            **event,
+            "moments": [
+                m for m in event["moments"]
+                if m[0] == demo["period"] and abs(m[2] - demo["rim_clock"]) <= margin
+            ],
+        }
+        for event in game["events"]
+    ]
+    game["events"] = game["events"][:1] + [e for e in game["events"][1:] if e["moments"]]
+    part = path.with_suffix(".part")
+    part.write_text(json.dumps(game))
+    part.rename(path)
+    return game
 
 
 class Possession:
@@ -274,6 +305,173 @@ def build_frame(pos: Possession, t_ms: int) -> dict[str, Any]:
     }
 
 
+# --- What-if rollouts ------------------------------------------------------------
+# Rule-based, not learned: each action gives every player a goal, and players steer
+# there from their observed position and velocity under speed and acceleration caps.
+
+Vec = tuple[float, float]
+WHATIF_STEPS = 5
+SUBSTEPS = 10  # integration steps per STEP_MS
+MAX_ACCEL = 9.0  # m/s^2
+MAX_X, MAX_Y = 13.6, 7.1
+
+
+def clamp_court(p: Vec) -> Vec:
+    return min(max(p[0], -MAX_X), MAX_X), min(max(p[1], -MAX_Y), MAX_Y)
+
+
+def toward(a: Vec, b: Vec, metres: float) -> Vec:
+    """The point `metres` from a in the direction of b (negative: away from b)."""
+    d = math.dist(a, b) or 1.0
+    return a[0] + (b[0] - a[0]) / d * metres, a[1] + (b[1] - a[1]) / d * metres
+
+
+def lerp(a: Vec, b: Vec, k: float) -> Vec:
+    return a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k
+
+
+def cap(v: Vec, limit: float) -> Vec:
+    n = math.hypot(*v)
+    return v if n <= limit else (v[0] * limit / n, v[1] * limit / n)
+
+
+class WhatIf:
+    """Roles at the anchor frame, and each player's (goal, top speed) per action."""
+
+    def __init__(self, before: list[Vec], anchor: list[Vec], ball: Vec) -> None:
+        self.start = anchor
+        dt = STEP_MS / 1000
+        # Backward difference: the rollout must not peek at the observed future.
+        self.velocity = [
+            cap(((b[0] - a[0]) / dt, (b[1] - a[1]) / dt), 6.0)
+            for a, b in zip(before, anchor)
+        ]
+        attack, defense = anchor[:5], anchor[5:]
+        self.hoop = (math.copysign(12.425, sum(p[0] for p in attack)), 0.0)
+        self.handler = min(range(5), key=lambda i: math.dist(attack[i], ball))
+        # One-to-one matchups with the smallest total distance.
+        pairs = min(
+            permutations(range(5)),
+            key=lambda perm: sum(math.dist(attack[i], defense[d]) for i, d in enumerate(perm)),
+        )
+        self.guard = {i: d + 5 for i, d in enumerate(pairs)}  # attacker -> defender
+        self.others = sorted(
+            (i for i in range(5) if i != self.handler),
+            key=lambda i: math.dist(attack[i], self.hoop),
+        )  # off-ball attackers, nearest the rim first
+
+        def pass_value(i: int) -> float:
+            openness = min(math.dist(attack[i], d) for d in defense)
+            weak_side = attack[i][1] * attack[self.handler][1] < 0
+            return openness + 1.5 * weak_side
+
+        perimeter = [i for i in self.others if math.dist(attack[i], self.hoop) > 4.0]
+        self.target = max(perimeter or self.others, key=pass_value)
+
+    def _space_out(self, i: int, metres: float) -> Vec:
+        """Slide toward the near sideline while easing off the rim."""
+        x, y = self.start[i]
+        side = math.copysign(1.0, y)
+        return clamp_court((x - math.copysign(0.3 * metres, self.hoop[0]), y + side * metres))
+
+    def goals(self, action: str, now: list[Vec]) -> list[tuple[Vec, float]]:
+        out = {"pass": self._pass, "drive": self._drive, "shot": self._shot}[action](now)
+        return [out[i] for i in range(10)]
+
+    def _pass(self, now: list[Vec]) -> dict[int, tuple[Vec, float]]:
+        h, t, hoop = self.handler, self.target, self.hoop
+        side = math.copysign(1.0, self.start[t][1])
+        out = {h: (toward(self.start[h], hoop, -0.5), 2.5), t: (self._space_out(t, 0.9), 4.0)}
+        for i in self.others:
+            if i != t:
+                out[i] = (self._space_out(i, 1.8), 4.0)
+        for i, d in self.guard.items():
+            if i == t:  # hard closeout
+                out[d] = (toward(now[t], hoop, 0.9), 6.2)
+            else:  # shift with the ball, sagging off the man
+                sag = lerp(self.start[i], hoop, 0.3)
+                out[d] = ((sag[0], sag[1] + 1.2 * side), 4.0)
+        return out
+
+    def _drive(self, now: list[Vec]) -> dict[int, tuple[Vec, float]]:
+        h, hoop = self.handler, self.hoop
+        out = {h: (toward(hoop, now[h], 0.6), 6.2)}
+        for i in self.others:
+            out[i] = (self._space_out(i, 0.8), 3.0)
+        on_ball = self.guard[h]
+        out[on_ball] = (toward(now[h], hoop, 0.9), 5.6)
+        helpers = [d for d in self.guard.values() if d != on_ball]
+        rim = min(helpers, key=lambda d: math.dist(self.start[d], hoop))
+        out[rim] = (toward(hoop, now[h], 1.3), 5.0)
+        helpers.remove(rim)
+        lane = lerp(self.start[h], hoop, 0.6)
+        nearest = min(helpers, key=lambda d: math.dist(self.start[d], lane))
+        out[nearest] = (lane, 5.0)
+        helpers.remove(nearest)
+        for d in helpers:  # sink toward the paint, leaving the shooters
+            out[d] = (lerp(self.start[d], toward(hoop, (0.0, 0.0), 2.5), 0.4), 4.0)
+        return out
+
+    def _shot(self, now: list[Vec]) -> dict[int, tuple[Vec, float]]:
+        h, hoop = self.handler, self.hoop
+        vx, vy = self.velocity[h]
+        x, y = self.start[h]
+        out = {h: (clamp_court((x + 0.15 * vx, y + 0.15 * vy)), 2.0)}
+        crash, back = self.others[:2], self.others[2:]
+        for i in crash:
+            out[i] = (toward(hoop, self.start[i], 1.6), 5.0)
+        for i in back:
+            bx, by = self.start[i]
+            out[i] = ((bx - math.copysign(4.0, hoop[0]), by * 0.7), 5.0)
+        for i, d in self.guard.items():
+            if i == h:
+                out[d] = (toward(now[h], hoop, 0.6), 6.2)
+            else:  # get inside position between the man and the rim
+                out[d] = (toward(hoop, self.start[i], 2.3 if i in crash else 2.6), 4.5)
+        return out
+
+    def rollout(self, action: str) -> list[list[list[float]]]:
+        dt = STEP_MS / 1000 / SUBSTEPS
+        now, velocity = list(self.start), list(self.velocity)
+        steps = []
+        for n in range(1, WHATIF_STEPS * SUBSTEPS + 1):
+            nxt = []
+            for i, (goal, speed) in enumerate(self.goals(action, now)):
+                p, v = now[i], velocity[i]
+                want = cap(((goal[0] - p[0]) / 0.35, (goal[1] - p[1]) / 0.35), speed)
+                for j, q in enumerate(now):  # bodies do not overlap
+                    gap = math.dist(p, q)
+                    if j != i and 0 < gap < 0.8:
+                        push = 6.0 * (1 - gap / 0.8) / gap
+                        want = want[0] + (p[0] - q[0]) * push, want[1] + (p[1] - q[1]) * push
+                want = cap(want, 6.2)
+                dv = cap((want[0] - v[0], want[1] - v[1]), MAX_ACCEL * dt)
+                velocity[i] = v = (v[0] + dv[0], v[1] + dv[1])
+                nxt.append(clamp_court((p[0] + v[0] * dt, p[1] + v[1] * dt)))
+            now = nxt
+            if n % SUBSTEPS == 0:
+                steps.append([[round(x, 2), round(y, 2)] for x, y in now])
+        return steps
+
+
+def build_prediction(frames: list[dict[str, Any]], anchor_ms: int) -> dict[str, Any]:
+    k = next(n for n, f in enumerate(frames) if f["t_ms"] == anchor_ms)
+    if k == 0 or k + WHATIF_STEPS >= len(frames):
+        raise ValueError(f"no room around What-if anchor {anchor_ms}")
+    before, anchor = ([tuple(p["xy_m"]) for p in f["positions"]] for f in frames[k - 1 : k + 1])
+    model = WhatIf(before, anchor, tuple(frames[k]["ball_xy_m"]))
+    return {
+        "label": "experimental",
+        "model_version": "playif-whatif-demo-v1",
+        "anchor_ms": anchor_ms,
+        "step_ms": STEP_MS,
+        "paths": [
+            {"action": action, "positions_m": model.rollout(action)}
+            for action in ("pass", "drive", "shot")
+        ],
+    }
+
+
 def build_result(pos: Possession, demo: dict[str, Any]) -> dict[str, Any]:
     split, end = demo["split_ms"], pos.duration
     scenes = [
@@ -291,6 +489,7 @@ def build_result(pos: Possession, demo: dict[str, Any]) -> dict[str, Any]:
             zip(demo["scenes"], (0, split), (split, end)), 1
         )
     ]
+    scenes[1]["prediction"] = build_prediction(scenes[1]["frames"], demo["whatif_ms"])
     return {
         "schema_version": 1,
         "job_id": demo["id"],
@@ -684,7 +883,7 @@ def write_json(path: Path, data: Any) -> None:
 
 
 def build_demo(demo: dict[str, Any], cache: Path, out: Path, video: bool) -> dict[str, Any]:
-    pos = Possession(load_game(demo["archive"], cache), demo)
+    pos = Possession(load_window(demo, cache), demo)
     result = build_result(pos, demo)
     notes = build_notes(pos, demo, result)
     write_json(out / demo["id"] / "result.json", result)
@@ -704,10 +903,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--cache", type=Path, default=Path("/tmp/nba-sportvu-cache"))
     parser.add_argument("--out", type=Path, default=REPO / "data" / "demos")
-    parser.add_argument("--skip-video", action="store_true", help="only rebuild JSON")
+    parser.add_argument(
+        "--json-only", "--skip-video", "--skip-videos", dest="json_only",
+        action="store_true", help="only rebuild JSON and keep the existing videos",
+    )  # fmt: skip
     args = parser.parse_args()
 
-    job = partial(build_demo, cache=args.cache, out=args.out, video=not args.skip_video)
+    job = partial(build_demo, cache=args.cache, out=args.out, video=not args.json_only)
     with ProcessPoolExecutor(max_workers=len(DEMOS)) as pool:
         items = list(pool.map(job, DEMOS))
     write_json(args.out / "catalog.json", {"items": items})
