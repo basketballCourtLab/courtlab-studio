@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { Pause, Play, RotateCcw } from "lucide-react";
 import { useLocale, useT } from "../i18n";
 import { playerLabel } from "../lib/serverCopy";
 import { useMedia } from "../lib/useMedia";
 import { ACTIONS, playerName, WHAT_IF_MS, type WhatIf, type XY } from "../lib/whatif";
 import {
+  computeCourtFocus,
   eligiblePassReceivers,
+  nearestDefenderAt,
   sampleBallAt,
   sampleTrackAt,
   type ReferenceReplay,
@@ -19,6 +21,8 @@ export interface CompareCourtsProps {
   reference: ReferenceReplay;
   chosen: WhatIf;
   action: PredictionAction;
+  /** What the reference play went on to do, for its title. */
+  referenceAction?: PredictionAction | null;
   /** A new value restarts both courts from the anchor. */
   replayNonce: number;
   onReplay: () => void;
@@ -32,44 +36,74 @@ export interface CompareCourtsProps {
 
 type Tracks = ReferenceReplay["tracks"];
 
+type Speed = 0.5 | 1;
+
 /**
- * The one clock both courts are drawn from: 0 to 1000 in real time, then it stops. It reads 0 in
- * the very render where runKey changes, so a new choice never flashes its end position.
+ * The one clock both courts are drawn from: 0 to 1000, then it stops. It reads 0 in the very render
+ * where runKey changes, so a new choice never flashes its end position.
  */
-function useCompareClock(runKey: string): number {
+function useCompareClock(runKey: string) {
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
-  const [run, setRun] = useState({ key: runKey, elapsedMs: 0 });
+  // Half speed: one second is too short to follow two courts.
+  const [speed, setSpeed] = useState<Speed>(0.5);
+  const [stored, setRun] = useState({ key: runKey, elapsedMs: 0, playing: true });
+  const run = stored.key === runKey ? stored : { key: runKey, elapsedMs: 0, playing: true };
+  const { elapsedMs, playing } = run;
+
   useEffect(() => {
+    if (!playing) return;
+    const from = elapsedMs;
     let startedAt: number | null = null;
     let rafId = requestAnimationFrame(function tick(now) {
       startedAt ??= now;
-      const passed = Math.min(Math.round(now - startedAt), WHAT_IF_MS);
-      // With reduced motion: the start position for a second, then the end position.
-      const elapsedMs = reduced && passed < WHAT_IF_MS ? 0 : passed;
+      const passed = Math.min(Math.round(from + (now - startedAt) * speed), WHAT_IF_MS);
+      const ended = passed >= WHAT_IF_MS;
+      // With reduced motion: stay in place for as long as the playback takes, then the end position.
+      const next = { key: runKey, elapsedMs: reduced && !ended ? from : passed, playing: !ended };
       setRun((prev) =>
-        prev.key === runKey && prev.elapsedMs === elapsedMs ? prev : { key: runKey, elapsedMs }
+        prev.key === runKey && (!prev.playing || (prev.elapsedMs === next.elapsedMs && !ended))
+          ? prev
+          : next
       );
-      if (passed < WHAT_IF_MS) rafId = requestAnimationFrame(tick);
+      if (!ended) rafId = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(rafId);
-  }, [runKey, reduced]);
-  return run.key === runKey ? run.elapsedMs : 0;
+    // Not elapsedMs: it is only where this stretch of playback starts.
+  }, [runKey, playing, speed, reduced]);
+
+  return {
+    elapsedMs,
+    playing,
+    speed,
+    toggleSpeed: () => setSpeed((s) => (s === 1 ? 0.5 : 1)),
+    /** Play at the end starts over. */
+    togglePlay: () =>
+      setRun({
+        key: runKey,
+        elapsedMs: !playing && elapsedMs >= WHAT_IF_MS ? 0 : elapsedMs,
+        playing: !playing,
+      }),
+    scrubTo: (ms: number) => setRun({ key: runKey, elapsedMs: ms, playing: false }),
+  };
 }
 
-/** Each player's way from the anchor until now, split wherever it was not observed. */
-function trailsUntil(tracks: Tracks, elapsedMs: number): NonNullable<GameCourtProps["trails"]> {
-  return tracks.flatMap(({ player, points }) => {
-    const passed = Math.floor((elapsedMs / WHAT_IF_MS) * (points.length - 1)) + 1;
-    const pieces: XY[][] = [[]];
-    for (const p of [...points.slice(0, passed), sampleTrackAt(points, elapsedMs)]) {
-      if (p) pieces[pieces.length - 1].push(p);
-      else pieces.push([]);
-    }
-    return pieces
-      .filter((piece) => piece.length > 1)
-      .map((piece) => ({ playerId: player.id, role: player.role, points: piece }));
-  });
+/** The way from the anchor until now, split wherever it was not observed. The last piece leads to now. */
+function piecesUntil(points: (XY | null)[], elapsedMs: number): XY[][] {
+  const passed = Math.floor((elapsedMs / WHAT_IF_MS) * (points.length - 1)) + 1;
+  const pieces: XY[][] = [[]];
+  for (const p of [...points.slice(0, passed), sampleTrackAt(points, elapsedMs)]) {
+    if (p) pieces[pieces.length - 1].push(p);
+    else pieces.push([]);
+  }
+  return pieces;
 }
+
+const trailsUntil = (tracks: Tracks, elapsedMs: number): NonNullable<GameCourtProps["trails"]> =>
+  tracks.flatMap(({ player, points }) =>
+    piecesUntil(points, elapsedMs)
+      .filter((piece) => piece.length > 1)
+      .map((piece) => ({ playerId: player.id, role: player.role, points: piece }))
+  );
 
 /** Who has the ball, judged from where it is. Null while it is in flight or an attacker is unobserved. */
 function holderId(players: Player[], positions: (XY | null)[], ball: XY): string | null {
@@ -103,6 +137,7 @@ export function CompareCourts({
   reference,
   chosen,
   action,
+  referenceAction = null,
   replayNonce,
   onReplay,
   availableActions,
@@ -114,7 +149,7 @@ export function CompareCourts({
   const locale = useLocale();
   const { players } = result;
   const { anchorMs } = reference;
-  const elapsedMs = useCompareClock(
+  const { elapsedMs, playing, speed, toggleSpeed, togglePlay, scrubTo } = useCompareClock(
     JSON.stringify([result.job_id, anchorMs, action, selectedReceiverId, replayNonce])
   );
   const nameOf = (player: Player) =>
@@ -135,6 +170,17 @@ export function CompareCourts({
   const assumedHolder =
     !chosen.ballTrack && (action === "drive" || elapsedMs === 0) ? actorId : null;
 
+  /** Who the choice is about. Followed on both courts, so the two distances can be compared. */
+  const focusPlayerId = action === "pass" ? receiverId : actorId;
+  const courtFocus = computeCourtFocus([
+    ...[...reference.tracks, ...chosen.tracks].map((track) => track.points),
+    reference.ballTrack ?? [],
+    chosen.ballTrack ?? [],
+  ]);
+
+  const referenceTitle = referenceAction
+    ? `${t.game.leftCourtTitle} · ${t.game.action[referenceAction]}`
+    : t.game.leftCourtTitle;
   const chosenTitle =
     action !== "pass"
       ? t.game.rightCourtWithAction(t.game.action[action])
@@ -153,9 +199,23 @@ export function CompareCourts({
   const shared = {
     players,
     trailLeadId: actorId,
+    highlightPlayerId: focusPlayerId,
+    focus: courtFocus,
     "data-elapsed-ms": Math.round(elapsedMs),
     "data-anchor-ms": anchorMs,
   };
+  /** What a court draws on top of the players. `ball` is null unless a verified one is known now. */
+  const story = (
+    tracks: Tracks,
+    positions: (XY | null)[],
+    ball: XY | null,
+    ballTrack: (XY | null)[] | null | undefined
+  ) => ({
+    trails: trailsUntil(tracks, elapsedMs),
+    startPositions: tracks.map((track) => track.points[0] ?? null),
+    focusGap: nearestDefenderAt(players, positions, focusPlayerId),
+    ballTrail: ball && ballTrack ? piecesUntil(ballTrack, elapsedMs).at(-1) : undefined,
+  });
   // Header, court and note share rows, so the courts line up when only one title wraps.
   const figure = "flex min-w-0 flex-col gap-2 md:row-span-3 md:grid md:grid-rows-subgrid";
 
@@ -164,17 +224,17 @@ export function CompareCourts({
       <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2 md:gap-y-2">
         <figure className={figure}>
           <CourtHeader
-            title={t.game.leftCourtTitle}
+            title={referenceTitle}
             badge={fictional ? t.game.referenceLabelFictional : t.game.referenceLabelObserved}
             solid={!fictional}
           />
           <GameCourt
             {...shared}
+            {...story(reference.tracks, referencePositions, referenceBall, reference.ballTrack)}
             positions={referencePositions}
             ball={referenceBall}
-            trails={trailsUntil(reference.tracks, elapsedMs)}
             handlerId={referenceBall && holderId(players, referencePositions, referenceBall)}
-            ariaLabel={t.game.leftCourtTitle}
+            ariaLabel={referenceTitle}
             data-testid="compare-court-reference"
           />
         </figure>
@@ -191,9 +251,9 @@ export function CompareCourts({
           />
           <GameCourt
             {...shared}
+            {...story(chosen.tracks, chosenPositions, chosenBall, chosen.ballTrack)}
             positions={chosenPositions}
             ball={chosenBall}
-            trails={trailsUntil(chosen.tracks, elapsedMs)}
             handlerId={chosenBall ? holderId(players, chosenPositions, chosenBall) : assumedHolder}
             selectedReceiverId={receiverId}
             ariaLabel={chosenTitle}
@@ -214,13 +274,42 @@ export function CompareCourts({
             <RotateCcw className="h-4 w-4 flex-none" aria-hidden="true" />
             {t.game.replayBoth}
           </button>
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-rule" aria-hidden="true">
-              <div
-                className="h-full origin-left bg-ball"
-                style={{ transform: `scaleX(${elapsedMs / WHAT_IF_MS})` }}
-              />
-            </div>
+          <button
+            type="button"
+            className="btn max-sm:flex-1"
+            onClick={togglePlay}
+            data-testid="compare-play-btn"
+          >
+            {playing ? (
+              <Pause className="h-4 w-4 flex-none" aria-hidden="true" />
+            ) : (
+              <Play className="h-4 w-4 flex-none" aria-hidden="true" />
+            )}
+            {playing ? t.stage.pause : t.stage.play}
+          </button>
+          <button
+            type="button"
+            className="btn tabular-nums"
+            onClick={toggleSpeed}
+            aria-label={t.stage.speedLabel(speed)}
+            title={t.stage.speedTip}
+            data-testid="compare-speed-btn"
+          >
+            {speed}×
+          </button>
+          <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:basis-full">
+            <input
+              type="range"
+              className="studio-slider min-w-0 flex-1"
+              min={0}
+              max={WHAT_IF_MS}
+              step={1}
+              value={Math.round(elapsedMs)}
+              onChange={(e) => scrubTo(Number(e.target.value))}
+              aria-label={t.stage.timelineLabel}
+              aria-valuetext={`+${(elapsedMs / 1000).toFixed(2)} s`}
+              data-testid="compare-scrubber"
+            />
             <span
               className="whitespace-nowrap text-sm font-semibold tabular-nums text-ink"
               data-testid="compare-elapsed"

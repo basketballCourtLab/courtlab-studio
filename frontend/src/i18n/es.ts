@@ -256,6 +256,20 @@ export const es: TranslationDict = {
     obsDeltaTighter: (m: string): string =>
       `-${m} respecto al inicio`,
     obsDeltaSimilar: "similar al inicio",
+    contrastFocusGap: (name: string): string => `Defensor más cercano a ${name}`,
+    contrastRefAtOneSec: "Jugada de referencia (+1.0 s)",
+    contrastChosenAtOneSec: "Tu elección (+1.0 s)",
+    contrastStartToEnd: (beforeM: string, afterM: string): string =>
+      `Decisión ${beforeM} → +1.0 s ${afterM}`,
+    contrastVsRefWider: (m: string): string => `+${m} más espacio vs referencia`,
+    contrastVsRefTighter: (m: string): string => `${m} menos espacio vs referencia`,
+    contrastVsRefSimilar: "Similar a la referencia",
+    metricPassLane: "Margen en línea de pase",
+    metricDriveSpace: "Margen en penetración",
+    metricDriveOpen: "Carril abierto hacia el aro",
+    metricRimGain: "Avance hacia el aro (1 s)",
+    metricShotZone: "Posición de tiro",
+    metricRimDist: "Distancia al aro",
   },
   stage: {
     keyResult: (

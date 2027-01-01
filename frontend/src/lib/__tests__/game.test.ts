@@ -26,10 +26,12 @@ import { DICTS } from "../../i18n";
 import { buildAnalysisUrl, buildGameUrl, parseRoute, withBasePath } from "../router";
 import { ACTIONS, defaultChoiceForScene, type XY } from "../whatif";
 import {
+  computeCourtFocus,
   decisionOptions,
   defaultWhatIfEngine as engine,
   eligiblePassReceivers,
   interpolateFrameAt,
+  nearestDefenderAt,
   sampleBallAt,
   sampleTrackAt,
 } from "../whatifEngine";
@@ -477,6 +479,97 @@ test("decisionOptions offers only what can be compared", () => {
   assert.deepEqual(decisionOptions(result, scene, anchorMs).actions, ["pass", "shot"]);
   scene.prediction!.paths = [];
   assert.deepEqual(decisionOptions(result, scene, anchorMs).actions, []);
+});
+
+// --- Court view and nearest defender ---------------------------------------------------------
+
+test("computeCourtFocus: one half view holds every position of each curated demo", () => {
+  const expected = { [DEMOS[0]]: "right", [DEMOS[1]]: "left", [DEMOS[2]]: "right" };
+  for (const id of DEMOS) {
+    const { result, anchorMs, frameAt, resolve } = setup(id);
+    const reference = engine.resolveReference(result, anchorMs)!;
+    const receivers = eligiblePassReceivers(result, anchorMs)!.receivers;
+    const rollouts = [
+      resolve("drive"),
+      resolve("shot"),
+      resolve("pass"),
+      ...receivers.map((p) => resolve("pass", p.id)),
+    ];
+    const pointsOf = (tracks: { points: (XY | null)[] }[]) => tracks.map((t) => t.points);
+
+    for (const rollout of rollouts) {
+      // As CompareCourts does it.
+      const sets = [
+        ...pointsOf([...reference.tracks, ...rollout.tracks]),
+        reference.ballTrack ?? [],
+        rollout.ballTrack ?? [],
+      ];
+      const focus = computeCourtFocus(sets);
+      assert.equal(focus, expected[id], id);
+      const [min, max] = focus === "right" ? [-2, 14] : [-14, 2];
+      const anchor = frameAt(anchorMs).positions.map((p) => p.xy_m);
+      for (const p of [...anchor, ...sets.flat()]) {
+        ok(p && p[0] > min && p[0] < max && Math.abs(p[1]) < 7.5, `${id}: ${p}`);
+      }
+    }
+  }
+});
+
+test("computeCourtFocus: full court across both halves, limits, and gaps", () => {
+  assert.equal(computeCourtFocus([[[-8, 0]], [[8, 0]]]), "full");
+  assert.equal(computeCourtFocus([[[-1.5, 0], [13, 2]]]), "right");
+  assert.equal(computeCourtFocus([[[-1.51, 0], [13, 2]]]), "full");
+  assert.equal(computeCourtFocus([[[1.5, 0], [-13, 2]]]), "left");
+  assert.equal(computeCourtFocus([[[1.51, 0], [-13, 2]]]), "full");
+  assert.equal(computeCourtFocus([[null, [5, 0], [NaN, 0]], []]), "right");
+  assert.equal(computeCourtFocus([]), "full");
+  assert.equal(computeCourtFocus([[null]]), "full");
+});
+
+test("nearestDefenderAt: the closest defender, or null when anyone needed is unobserved", () => {
+  const { result } = setup(DEMOS[0]);
+  const { players } = result;
+  const attack = players.filter((p) => p.role === "attack");
+  const defense = players.filter((p) => p.role === "defense");
+  const spots = new Map<string, XY>([
+    ...attack.map((p, i): [string, XY] => [p.id, [i, 0]]),
+    ...defense.map((p, i): [string, XY] => [p.id, [10 + i, 0]]),
+    [defense[3].id, [3, 4]],
+  ]);
+  const at = (hidden?: string) => players.map((p) => (p.id === hidden ? null : spots.get(p.id)!));
+
+  assert.deepEqual(nearestDefenderAt(players, at(), attack[0].id), {
+    attackerId: attack[0].id,
+    defenderId: defense[3].id,
+    attackerXY: [0, 0],
+    defenderXY: [3, 4],
+    distanceM: 5,
+  });
+  for (const p of [attack[0], ...defense]) {
+    assert.equal(nearestDefenderAt(players, at(p.id), attack[0].id), null, p.id);
+  }
+  ok(nearestDefenderAt(players, at(attack[1].id), attack[0].id), "other attackers do not matter");
+  for (const id of [null, "nobody", defense[0].id]) {
+    assert.equal(nearestDefenderAt(players, at(), id), null);
+  }
+});
+
+test("the distance on the court is the one in the observations", () => {
+  for (const id of DEMOS) {
+    const { result, anchorMs, resolve } = setup(id);
+    const reference = engine.resolveReference(result, anchorMs)!;
+    const whatIf = resolve("drive");
+    const o = computeActionObservation(result, reference, whatIf, "drive");
+    ok(o.action === "drive");
+    const gapAfter = (tracks: { points: (XY | null)[] }[]) =>
+      nearestDefenderAt(
+        result.players,
+        tracks.map((t) => sampleTrackAt(t.points, 1000)),
+        o.handler!.id
+      )!.distanceM;
+    close(o.refHandlerGapAfterM, gapAfter(reference.tracks));
+    close(o.chosenHandlerGapAfterM, gapAfter(whatIf.tracks));
+  }
 });
 
 // --- Copy and addresses ----------------------------------------------------------------------

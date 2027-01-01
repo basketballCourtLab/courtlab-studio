@@ -255,6 +255,20 @@ export const ja: TranslationDict = {
     obsDeltaTighter: (m: string): string =>
       `開始時より -${m} 狭い`,
     obsDeltaSimilar: "開始時とほぼ同じ間隔",
+    contrastFocusGap: (name: string): string => `${name}の最近接守備距離`,
+    contrastRefAtOneSec: "基準の展開 (+1.0秒)",
+    contrastChosenAtOneSec: "選択した展開 (+1.0秒)",
+    contrastStartToEnd: (beforeM: string, afterM: string): string =>
+      `判断時 ${beforeM} → 1秒後 ${afterM}`,
+    contrastVsRefWider: (m: string): string => `基準より +${m} 広い`,
+    contrastVsRefTighter: (m: string): string => `基準より ${m} 狭い`,
+    contrastVsRefSimilar: "基準とほぼ同じ間隔",
+    metricPassLane: "パスコース守備距離",
+    metricDriveSpace: "ドライブ経路守備距離",
+    metricDriveOpen: "前方の守備が少なくオープン",
+    metricRimGain: "1秒のリング方向前進",
+    metricShotZone: "シュート位置",
+    metricRimDist: "リングまでの距離",
   },
   stage: {
     keyResult: (

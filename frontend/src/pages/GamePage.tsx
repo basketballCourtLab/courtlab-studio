@@ -26,8 +26,17 @@ import { computeActionObservation, type ActionObservationData } from "../lib/gam
 import { buildAnalysisUrl, buildGameUrl, navigate, withBasePath } from "../lib/router";
 import { playerLabel, serverText } from "../lib/serverCopy";
 import { useMedia } from "../lib/useMedia";
-import { ACTIONS, findDecisionScene, formatM, momentAt, playerName, toCm } from "../lib/whatif";
 import {
+  ACTIONS,
+  findDecisionScene,
+  formatM,
+  hasVerifiedBall,
+  momentAt,
+  playerName,
+  toCm,
+} from "../lib/whatif";
+import {
+  computeCourtFocus,
   decisionOptions,
   defaultWhatIfEngine,
   eligiblePassReceivers,
@@ -66,6 +75,13 @@ const REDUCED_WATCH_MS = 1000;
 /** Smaller differences count as "about the same". */
 const SIMILAR_CM = 5;
 const MIN_RIM_GAIN_M = 0.05;
+
+/** Reference action for curated scenarios; used ONLY in Compare after the user has chosen. */
+const REFERENCE_ACTIONS: Partial<Record<string, PredictionAction>> = {
+  "curated-pick-and-roll": "drive",
+  "curated-weakside-kickout": "pass",
+  "curated-transition-split": "shot",
+};
 
 function toScenario(result: Result): Scenario | null {
   const scene = findDecisionScene(result, null);
@@ -246,6 +262,10 @@ function SceneCard({
     () => scenario && interpolateFrameAt(scenario.result, scenario.anchorMs),
     [scenario]
   );
+  const focus = useMemo(
+    () => (frozen ? computeCourtFocus([frozen.positions, [frozen.ball]]) : "full"),
+    [frozen]
+  );
   const titleId = `scene-title-${demo.id}`;
 
   return (
@@ -253,13 +273,14 @@ function SceneCard({
       {scenario && frozen ? (
         <GameCourt
           compact
+          focus={focus}
           players={scenario.result.players}
           positions={frozen.positions}
           ball={frozen.ball}
           handlerId={scenario.handler?.id}
         />
       ) : (
-        <div className="aspect-[28/15] rounded-lg bg-court" aria-hidden="true" />
+        <div className="aspect-[1740/1640] rounded-lg bg-court" aria-hidden="true" />
       )}
       <div className="flex flex-1 flex-col gap-2 px-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -327,6 +348,18 @@ function PlayStage({
   const currentMs = watchMs ?? anchorMs;
   const frame = interpolateFrameAt(result, currentMs);
   const holderId = watching ? momentAt(result, currentMs)?.holder.id : handler?.id;
+  // Same half-court zoom through Watch and Decide, using only frames up to the decision anchor.
+  const playFocus = useMemo(() => {
+    const verifiedBall = hasVerifiedBall(result);
+    const preFrames = result.scenes
+      .flatMap((s) => s.frames)
+      .filter((f) => f.t_ms >= watchStartMs && f.t_ms <= anchorMs);
+    const sets = preFrames.flatMap((f) => [
+      f.positions.map((p) => p.xy_m),
+      [verifiedBall ? (f.ball_xy_m ?? null) : null],
+    ]);
+    return computeCourtFocus(sets);
+  }, [result, watchStartMs, anchorMs]);
 
   /** The teammate shown on the court while picking a pass. Null: the picker is closed. */
   const [passPreviewId, setPassPreviewId] = useState<string | null>(null);
@@ -349,18 +382,27 @@ function PlayStage({
 
   return (
     <div className="flex flex-col gap-4">
-      <GameCourt
-        players={result.players}
-        positions={frame?.positions ?? result.players.map(() => null)}
-        ball={frame?.ball ?? null}
-        handlerId={holderId}
-        selectableReceiverIds={watching ? undefined : receivers.map((p) => p.id)}
-        selectedReceiverId={picking ? passPreviewId : null}
-        onSelectReceiver={watching ? undefined : (id) => onChoose("pass", id)}
-        data-testid="game-court"
-        data-elapsed-ms={Math.round(currentMs - watchStartMs)}
-        data-anchor-ms={anchorMs}
-      />
+      <div
+        className={
+          playFocus === "full"
+            ? "w-full"
+            : "mx-auto w-full max-w-[clamp(320px,calc((100dvh-330px)*1.06),640px)]"
+        }
+      >
+        <GameCourt
+          focus={playFocus}
+          players={result.players}
+          positions={frame?.positions ?? result.players.map(() => null)}
+          ball={frame?.ball ?? null}
+          handlerId={holderId}
+          selectableReceiverIds={watching ? undefined : receivers.map((p) => p.id)}
+          selectedReceiverId={picking ? passPreviewId : null}
+          onSelectReceiver={watching ? undefined : (id) => onChoose("pass", id)}
+          data-testid="game-court"
+          data-elapsed-ms={Math.round(currentMs - watchStartMs)}
+          data-anchor-ms={anchorMs}
+        />
+      </div>
 
       {watching ? (
         <div className="flex flex-col gap-2">
@@ -495,6 +537,98 @@ function CompareStage({
     );
   }, [result, scene, anchorMs, action, receiverId]);
   const explained = outcome && describeObservation(outcome.observation, t, locale);
+  const referenceAction = REFERENCE_ACTIONS[result.job_id] ?? null;
+
+  // Build focused 1:1 contrast data for the chosen action's focus player (never a team ranking).
+  const contrast = useMemo(() => {
+    if (!outcome) return null;
+    const obs = outcome.observation;
+    const focusPlayer =
+      obs.action === "pass"
+        ? obs.receiver
+        : obs.action === "drive"
+          ? obs.handler
+          : obs.shooter;
+    const beforeM =
+      obs.action === "pass"
+        ? obs.chosenReceiverGapBeforeM
+        : obs.action === "drive"
+          ? obs.chosenHandlerGapBeforeM
+          : obs.chosenShooterGapBeforeM;
+    const chosenAfterM =
+      obs.action === "pass"
+        ? obs.chosenReceiverGapAfterM
+        : obs.action === "drive"
+          ? obs.chosenHandlerGapAfterM
+          : obs.chosenShooterGapAfterM;
+    const refAfterM =
+      obs.action === "pass"
+        ? obs.refReceiverGapAfterM
+        : obs.action === "drive"
+          ? obs.refHandlerGapAfterM
+          : obs.refShooterGapAfterM;
+
+    const chips: { label: string; value: string }[] = [];
+    if (obs.action === "pass" && obs.passingLaneClearanceM !== null) {
+      chips.push({ label: t.game.metricPassLane, value: formatM(obs.passingLaneClearanceM) });
+    } else if (obs.action === "drive") {
+      if (obs.drivingSpaceM !== null) {
+        chips.push({ label: t.game.metricDriveSpace, value: formatM(obs.drivingSpaceM) });
+      } else if (beforeM !== null && obs.rimGainM !== null) {
+        chips.push({ label: t.game.metricDriveSpace, value: t.game.metricDriveOpen });
+      }
+      if (obs.rimGainM !== null && obs.rimGainM > MIN_RIM_GAIN_M) {
+        chips.push({ label: t.game.metricRimGain, value: `+${formatM(obs.rimGainM)}` });
+      }
+    } else if (obs.action === "shot") {
+      if (obs.shotZone !== null) {
+        chips.push({ label: t.game.metricShotZone, value: t.game.shotZone[obs.shotZone] });
+      }
+      if (obs.rimDistanceM !== null) {
+        chips.push({ label: t.game.metricRimDist, value: formatM(obs.rimDistanceM) });
+      }
+    }
+
+    let vsRefText: string | null = null;
+    let vsRefTone: "wider" | "tighter" | "similar" = "similar";
+    if (chosenAfterM !== null && refAfterM !== null) {
+      const diffCm = toCm(chosenAfterM) - toCm(refAfterM);
+      if (Math.abs(diffCm) <= SIMILAR_CM) {
+        vsRefText = t.game.contrastVsRefSimilar;
+        vsRefTone = "similar";
+      } else {
+        const diffStr = formatM(Math.abs(diffCm) / 100);
+        if (diffCm > 0) {
+          vsRefText = t.game.contrastVsRefWider(diffStr);
+          vsRefTone = "wider";
+        } else {
+          vsRefText = t.game.contrastVsRefTighter(diffStr);
+          vsRefTone = "tighter";
+        }
+      }
+    }
+
+    const receiver = action === "pass" ? outcome.chosen.cast?.receiver ?? null : null;
+    const chosenSummary =
+      action === "pass" && receiver
+        ? t.game.choosePass(nameIn(receiver, locale))
+        : t.game.action[action];
+    const refSummary = referenceAction
+      ? `${t.game.leftCourtTitle} · ${t.game.action[referenceAction]}`
+      : t.game.leftCourtTitle;
+
+    return {
+      focusPlayer,
+      beforeM,
+      chosenAfterM,
+      refAfterM,
+      vsRefText,
+      vsRefTone,
+      chips,
+      chosenSummary,
+      refSummary,
+    };
+  }, [outcome, action, referenceAction, t, locale]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -504,6 +638,7 @@ function CompareStage({
           reference={outcome.reference}
           chosen={outcome.chosen}
           action={action}
+          referenceAction={referenceAction}
           replayNonce={replayNonce}
           onReplay={onReplay}
           availableActions={scenario.actions}
@@ -517,21 +652,102 @@ function CompareStage({
         </div>
       )}
 
-      {explained && (
+      {explained && contrast && (
         <section
           aria-labelledby="explain-title"
-          className="flex flex-col gap-2 rounded-xl border border-rule bg-surface p-4"
+          className="flex flex-col gap-3 rounded-xl border border-rule bg-surface p-4"
           data-testid="compare-explain"
         >
-          <h2 id="explain-title" className="subheading text-base text-ink">
-            {t.game.explainTitle}
-          </h2>
-          {explained.lines.map((line) => (
-            <p key={line} className="text-ink">
-              {line}
-            </p>
-          ))}
-          {explained.reference && <p className="text-sm text-muted">{explained.reference}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="explain-title" className="subheading text-base text-ink">
+              {t.game.explainTitle}
+            </h2>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+              <span className="rounded border border-rule bg-ground px-2 py-0.5 text-muted">
+                {contrast.refSummary}
+              </span>
+              <span className="text-muted" aria-hidden="true">
+                vs
+              </span>
+              <span className="rounded border border-action bg-selected px-2 py-0.5 text-ink">
+                {contrast.chosenSummary}
+              </span>
+            </div>
+          </div>
+
+          {contrast.focusPlayer && (contrast.refAfterM !== null || contrast.chosenAfterM !== null) && (
+            <div
+              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+              data-testid="compare-contrast-cards"
+            >
+              <div className="flex flex-col gap-1 rounded-lg border border-rule bg-ground p-3">
+                <span className="text-xs font-medium text-muted">
+                  {t.game.contrastRefAtOneSec}
+                </span>
+                <span className="text-xs text-muted">
+                  {t.game.contrastFocusGap(nameIn(contrast.focusPlayer, locale))}
+                </span>
+                <span className="text-2xl font-bold tabular-nums text-ink">
+                  {contrast.refAfterM !== null ? formatM(contrast.refAfterM) : "–"}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1 rounded-lg border border-action bg-selected p-3">
+                <span className="text-xs font-semibold text-ink">
+                  {t.game.contrastChosenAtOneSec}
+                </span>
+                <span className="text-xs text-muted">
+                  {t.game.contrastFocusGap(nameIn(contrast.focusPlayer, locale))}
+                </span>
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="text-2xl font-bold tabular-nums text-ink">
+                    {contrast.chosenAfterM !== null ? formatM(contrast.chosenAfterM) : "–"}
+                  </span>
+                  {contrast.vsRefText && (
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums ${
+                        contrast.vsRefTone === "wider"
+                          ? "bg-action text-on-action"
+                          : "border border-rule bg-surface text-ink"
+                      }`}
+                      data-testid="compare-vs-ref-delta"
+                    >
+                      {contrast.vsRefText}
+                    </span>
+                  )}
+                </div>
+                {contrast.beforeM !== null && contrast.chosenAfterM !== null && (
+                  <span className="text-xs tabular-nums text-muted">
+                    {t.game.contrastStartToEnd(
+                      formatM(contrast.beforeM),
+                      formatM(contrast.chosenAfterM)
+                    )}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {contrast.chips.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {contrast.chips.map((chip) => (
+                <span
+                  key={chip.label}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rule bg-ground px-2.5 py-1 text-xs"
+                >
+                  <span className="text-muted">{chip.label}</span>
+                  <span className="font-semibold tabular-nums text-ink">{chip.value}</span>
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1">
+            {explained.lines.map((line) => (
+              <p key={line} className="text-sm text-ink">
+                {line}
+              </p>
+            ))}
+          </div>
           <p className="text-xs text-muted">{t.game.explainFootnote}</p>
         </section>
       )}

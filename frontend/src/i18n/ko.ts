@@ -263,6 +263,20 @@ export const ko = {
     obsDeltaTighter: (m: string): string =>
       `시작 대비 -${m} 좁아짐`,
     obsDeltaSimilar: "시작과 비슷한 간격",
+    contrastFocusGap: (name: string): string => `${name} 최근접 수비 거리`,
+    contrastRefAtOneSec: "기준 전개 (+1.0초)",
+    contrastChosenAtOneSec: "내가 선택한 전개 (+1.0초)",
+    contrastStartToEnd: (beforeM: string, afterM: string): string =>
+      `판단 시점 ${beforeM} → 1초 뒤 ${afterM}`,
+    contrastVsRefWider: (m: string): string => `기준 전개보다 +${m} 더 여유`,
+    contrastVsRefTighter: (m: string): string => `기준 전개보다 ${m} 더 좁아짐`,
+    contrastVsRefSimilar: "기준 전개와 비슷한 간격",
+    metricPassLane: "패스 경로 수비 거리",
+    metricDriveSpace: "돌파 경로 수비 거리",
+    metricDriveOpen: "전방 수비 적음 (열린 공간)",
+    metricRimGain: "1초 림 방향 전진",
+    metricShotZone: "슛 위치",
+    metricRimDist: "림까지 거리",
   },
   stage: {
     keyResult: (

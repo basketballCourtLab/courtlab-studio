@@ -113,6 +113,56 @@ export function sampleTrackAt(
   return at === i ? from : between(from, points[i + 1], at - i);
 }
 
+/** Which part of the court to draw. The half views reach 2 m past the halfway line. */
+export type CourtFocus = "full" | "left" | "right";
+
+/** Half a metre inside the edge of a half view, so a whole token fits. */
+const FOCUS_LIMIT_M = 1.5;
+
+/** The half that holds every known position, else the full court. Courts shown together must share one. */
+export function computeCourtFocus(positionSets: readonly (readonly (XY | null)[])[]): CourtFocus {
+  const xs = positionSets.flatMap((set) => set.flatMap((p) => (p && Number.isFinite(p[0]) ? [p[0]] : [])));
+  if (xs.length === 0) return "full";
+  if (xs.every((x) => x >= -FOCUS_LIMIT_M)) return "right";
+  if (xs.every((x) => x <= FOCUS_LIMIT_M)) return "left";
+  return "full";
+}
+
+export interface DefenderGap {
+  attackerId: string;
+  defenderId: string;
+  attackerXY: XY;
+  defenderXY: XY;
+  distanceM: number;
+}
+
+/**
+ * The defender closest to an attacker. `positions` is in `players` order. Null unless the attacker
+ * and all five defenders are observed: the missing one could be the closest.
+ */
+export function nearestDefenderAt(
+  players: Player[],
+  positions: (XY | null)[],
+  attackerId: string | null
+): DefenderGap | null {
+  const at = players.findIndex((p) => p.id === attackerId && p.role === "attack");
+  const attackerXY = known(positions[at]);
+  if (!attackerXY) return null;
+  const defenders = players.flatMap((player, i) => {
+    const xy = player.role === "defense" ? known(positions[i]) : null;
+    return xy ? [{ player, xy, distanceM: Math.hypot(xy[0] - attackerXY[0], xy[1] - attackerXY[1]) }] : [];
+  });
+  if (defenders.length !== 5) return null;
+  const nearest = defenders.reduce((best, d) => (d.distanceM < best.distanceM ? d : best));
+  return {
+    attackerId: players[at].id,
+    defenderId: nearest.player.id,
+    attackerXY,
+    defenderXY: nearest.xy,
+    distanceM: nearest.distanceM,
+  };
+}
+
 /**
  * The alternative's ball, only as far as its path provides one. Unlike assumedBallAt, nothing is
  * illustrated for an action whose path has no ball.

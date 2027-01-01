@@ -250,6 +250,20 @@ export const zh: TranslationDict = {
     obsDeltaTighter: (m: string): string =>
       `较开始时少 ${m}`,
     obsDeltaSimilar: "与开始时间距相近",
+    contrastFocusGap: (name: string): string => `${name} 最近防守距离`,
+    contrastRefAtOneSec: "基准回合 (+1.0秒)",
+    contrastChosenAtOneSec: "你的选择 (+1.0秒)",
+    contrastStartToEnd: (beforeM: string, afterM: string): string =>
+      `决策时 ${beforeM} → 1秒后 ${afterM}`,
+    contrastVsRefWider: (m: string): string => `较基准多 ${m} 空间`,
+    contrastVsRefTighter: (m: string): string => `较基准少 ${m} 空间`,
+    contrastVsRefSimilar: "与基准间距相近",
+    metricPassLane: "传球路线防守距离",
+    metricDriveSpace: "突破路线防守距离",
+    metricDriveOpen: "前方防守较少（空间开放）",
+    metricRimGain: "1秒向篮筐推进",
+    metricShotZone: "投篮位置",
+    metricRimDist: "距篮筐距离",
   },
   stage: {
     keyResult: (
