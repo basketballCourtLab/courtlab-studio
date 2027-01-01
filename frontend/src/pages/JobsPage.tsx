@@ -141,7 +141,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
             className="flex flex-col gap-2 rounded border border-rule bg-surface px-4 py-3 lg:flex-row lg:items-center lg:gap-4"
           >
             <h2 id="demo-strip-title" className="subheading flex-none text-sm text-ink">
-              {t.jobs.nbaDemoTitle}
+              {t.landing.demoTitle}
             </h2>
             <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 lg:grid-cols-4">
               {demos.map((demo) => (

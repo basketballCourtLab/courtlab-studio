@@ -68,11 +68,11 @@ export const hoopFor = (attackers: Vec[]): Vec => [
 ];
 
 /** Off-ball attackers, nearest the rim first. */
-const offBall = ({ anchor, hoop }: RolloutInput, actor: number): number[] =>
+const offBall = ({ anchor, hoop }: Pick<RolloutInput, "anchor" | "hoop">, actor: number): number[] =>
   FIVE.filter((i) => i !== actor).sort((i, j) => dist(anchor[i], hoop) - dist(anchor[j], hoop));
 
 /** Most open perimeter teammate, with a bonus for the weak side. */
-export function defaultReceiver(input: RolloutInput, actor: number): number {
+export function defaultReceiver(input: Pick<RolloutInput, "anchor" | "hoop">, actor: number): number {
   const { anchor, hoop } = input;
   const others = offBall(input, actor);
   const perimeter = others.filter((i) => dist(anchor[i], hoop) > 4);

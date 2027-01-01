@@ -46,20 +46,21 @@
 - `Frame.ball_xy_m`: 코트 중심 원점의 `[x, y]` 미터 좌표 또는 `null`
 - 공은 `ball_status`가 `verified`이고 `ball_xy_m`이 있을 때만 그립니다. `pipeline_meta`가 없으면 미검증으로 취급합니다.
 
-스키마는 `ball_status`와 `ball_xy_m`의 조합을 검사하지 않습니다. 워커는 미검증 공 좌표를 `null`로 내보내야 합니다.
+스키마는 `ball_status`와 `ball_xy_m`의 조합을 검사하지 않습니다. 워커는 저장 전에 미검증 공 좌표를 예측 경로의 `ball_positions_m`까지 포함해 `null`로 바꿉니다.
 
 ## 5. 데이터 출처 분리
 
-| | `user_video` | `nba_sportvu_demo` |
+| | `user_video` | `fictional_curated_demo` |
 |---|---|---|
 | 경로 | `/api/jobs/**` | `/api/demos/**` |
-| 접근 | 세션 인증, 소유자만 조회 | 비로그인 공개, `GET` 전용 |
-| 좌표 | 업로드 영상 분석 결과 (`mock` 모드는 합성 좌표) | 2015–16 NBA SportVU 선수·공 좌표, 25 Hz → 5 Hz(200 ms) |
+| 접근 | 세션 인증, 소유자만 조회 | 비로그인 공개, `GET` 전용, `data/demos/public_allowlist.json`에 있는 데모만 |
+| 좌표 | 업로드 영상 분석 결과 (`mock` 모드는 합성 좌표) | 직접 창작한 가상 장면 3개의 선수·공 좌표, 5 Hz(200 ms) |
 | `ball_status` | `unverified_hidden` | `verified` |
-| 영상 | 사용자가 올린 원본 MP4 | 좌표로 미리 렌더링한 중계 시점 프리뷰 MP4 (실제 중계 영상 아님) |
+| 영상 | 사용자가 올린 원본 MP4 | 기본 제공 영상 없음 |
 | 메모 | DB에 저장 | 제공 메모는 읽기 전용, 체험 메모는 서버에 전송하지 않음 |
 
-- SportVU 좌표는 WM-09 비전 모델의 출력이 아니므로 데모 화면을 업로드 분석 성능의 근거로 제시하지 않습니다.
+- 공개 데모 좌표는 가상 데이터이며 WM-09 비전 모델의 출력이 아니므로 데모 화면을 업로드 분석 성능의 근거로 제시하지 않습니다.
+- NBA SportVU 데이터(`nba_sportvu_demo`)는 내부 전용이며 공개 번들에서 제외합니다. 데이터별 사용 범위와 What-if 모델 기준은 [DATASET_AND_WHATIF_STRATEGY.md](DATASET_AND_WHATIF_STRATEGY.md)를 따릅니다.
 - 데모 데이터는 `COURTLAB_DEMO_DIR`(기본 `data/demos`)에서 읽습니다. `COURTLAB_DEMO_VIDEOS_DIR`을 지정하면 MP4 디렉터리만 바꿀 수 있습니다.
-- 프리뷰 MP4가 없으면 `has_video`는 `false`, `clip.playback_url`은 `null`이며 좌표와 지표는 그대로 제공합니다.
+- 데모 MP4가 없으면 `has_video`는 `false`, `clip.playback_url`은 `null`이며 좌표와 지표는 그대로 제공합니다.
 - 영상 응답은 HTTP Range를 지원합니다(`200`, `206`, `416`). 없는 데모는 `404 not_found`입니다.

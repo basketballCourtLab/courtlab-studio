@@ -1,0 +1,16 @@
+.git
+
+# Local state, uploads and internal-only NBA SportVU assets
+data/courtlab.db*
+data/storage
+data/internal
+data/demos/nba-*
+data/demos/videos/nba-*
+
+# Dependencies, build output and caches
+backend/.venv
+frontend/node_modules
+frontend/dist
+**/.pytest_cache
+**/__pycache__
+**/*.pyc

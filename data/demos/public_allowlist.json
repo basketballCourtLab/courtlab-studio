@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "allow_unconfirmed_third_party_assets": false,
+  "allowed_demo_ids": [
+    "curated-pick-and-roll",
+    "curated-weakside-kickout",
+    "curated-transition-split"
+  ],
+  "excluded_training_sources": [
+    "skillcorner_acb_raw",
+    "nba_sportvu_raw",
+    "teamtrack_raw",
+    "trackid3x3_raw"
+  ],
+  "notes": "Original fictional scenes only, built by scripts/build_curated_demos.py. NBA SportVU demos are internal-only and must not be listed here."
+}

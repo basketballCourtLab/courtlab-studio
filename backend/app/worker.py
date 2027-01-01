@@ -225,6 +225,9 @@ def _clear_unverified_ball(result: Result) -> None:
     for scene in result.scenes:
         for frame in scene.frames:
             frame.ball_xy_m = None
+        if scene.prediction is not None:
+            for path in scene.prediction.paths:
+                path.ball_positions_m = None
 
 
 class JobWorker:

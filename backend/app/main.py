@@ -34,7 +34,10 @@ def create_app(
     storage = LocalStorage(resolved_settings.storage_dir)
     worker = JobWorker(resolved_settings, db, storage)
     demos = DemoRepository(
-        resolved_settings.demo_dir, resolved_settings.demo_videos_dir
+        resolved_settings.demo_dir,
+        resolved_settings.demo_videos_dir,
+        resolved_settings.demo_allowlist_path,
+        allow_unrestricted=resolved_settings.allow_unrestricted_demos,
     )
 
     # Initialize eagerly so non-lifespan TestClient usage works out of the box.

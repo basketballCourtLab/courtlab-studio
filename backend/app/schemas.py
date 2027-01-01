@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 
 ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
 
@@ -41,7 +41,15 @@ PlayerRole = Literal["attack", "defense"]
 
 PredictionAction = Literal["pass", "drive", "shot"]
 
-DataSource = Literal["synthetic", "user_video", "nba_sportvu_demo", "open_dataset_demo"]
+DataSource = Literal[
+    "synthetic",
+    "user_video",
+    "nba_sportvu_demo",
+    "open_dataset_demo",
+    "fictional_curated_demo",
+]
+
+PredictionSource = Literal["validated_model", "rule_based_rollout"]
 
 BallStatus = Literal["verified", "unverified_hidden", "not_available"]
 
@@ -128,6 +136,12 @@ class PredictionPath(StrictModel):
     positions_m: list[Annotated[list[XYCoord], Field(min_length=10, max_length=10)]] = (
         Field(min_length=5, max_length=5)
     )
+    # Pass conditioning; set only with reliable labels and model support.
+    target_player_id: Identifier | None = None
+    # Predicted ball at +0.2s..+1.0s; individual steps may be null.
+    ball_positions_m: list[XYCoord | None] | None = Field(
+        default=None, min_length=5, max_length=5
+    )
 
 
 class Prediction(StrictModel):
@@ -136,6 +150,7 @@ class Prediction(StrictModel):
     anchor_ms: int = Field(ge=0, le=30000)
     step_ms: Literal[200]
     paths: list[PredictionPath] = Field(min_length=1, max_length=3)
+    prediction_source: PredictionSource = "rule_based_rollout"
 
 
 class Scene(StrictModel):
@@ -213,6 +228,14 @@ class DemoSummary(StrictModel):
 
 class DemoListResponse(StrictModel):
     items: list[DemoSummary]
+
+
+class PublicDemoAllowlist(StrictModel):
+    schema_version: Literal[1] = 1
+    allow_unconfirmed_third_party_assets: StrictBool
+    allowed_demo_ids: list[Identifier]
+    excluded_training_sources: list[str]
+    notes: str | None = None
 
 
 class LoginInput(StrictModel):

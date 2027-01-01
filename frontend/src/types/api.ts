@@ -62,7 +62,8 @@ export type DataSource =
   | "synthetic"
   | "user_video"
   | "nba_sportvu_demo"
-  | "open_dataset_demo";
+  | "open_dataset_demo"
+  | "fictional_curated_demo";
 
 export type BallStatus = "verified" | "unverified_hidden" | "not_available";
 
@@ -112,9 +113,15 @@ export interface Frame {
 
 export type PredictionAction = "pass" | "drive" | "shot";
 
+export type PredictionSource = "validated_model" | "rule_based_rollout";
+
 export interface PredictionPath {
   action: PredictionAction;
   positions_m: [number, number][][];
+  /** Who a pass goes to. */
+  target_player_id?: string | null;
+  /** Ball at +0.2s ... +1.0s; single steps may be unknown. */
+  ball_positions_m?: ([number, number] | null)[] | null;
 }
 
 export interface Prediction {
@@ -123,6 +130,8 @@ export interface Prediction {
   anchor_ms: number;
   step_ms: 200;
   paths: PredictionPath[];
+  /** Omitted: rule_based_rollout. */
+  prediction_source?: PredictionSource;
 }
 
 export interface Scene {
@@ -185,6 +194,15 @@ export interface DemoSummary {
 
 export interface DemoListResponse {
   items: DemoSummary[];
+}
+
+/** data/demos/public_allowlist.json */
+export interface PublicDemoAllowlist {
+  schema_version: 1;
+  allow_unconfirmed_third_party_assets: boolean;
+  allowed_demo_ids: string[];
+  excluded_training_sources: string[];
+  notes?: string | null;
 }
 
 export interface User {

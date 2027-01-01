@@ -17,6 +17,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { Switch } from "@astryxdesign/core/Switch";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Attacker, CourtFloor, NumberedDefender, tokenLabel } from "./Court";
+import { SourceBadge } from "./WhatIfComparisonStrip";
 import { useLocale, useT } from "../i18n";
 import { COURT_L, landscape } from "../lib/court";
 import { playerLabel } from "../lib/serverCopy";
@@ -32,6 +33,7 @@ import {
   computeSpacing,
   findDecisionScene,
   getWhatIf,
+  hasVerifiedBall,
   pointsInPlayerOrder,
   WHAT_IF_MS,
   getChosenWhatIf,
@@ -420,7 +422,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
   const castRing = (playerId: string): "actor" | "receiver" | null => {
     if (!pathsVisible || !whatIf?.cast) return null;
     if (playerId === whatIf.cast.actor.id) return "actor";
-    return mode === "pass" && playerId === whatIf.cast.receiver.id ? "receiver" : null;
+    return mode === "pass" && playerId === whatIf.cast.receiver?.id ? "receiver" : null;
   };
 
   const positionByPlayerId = useMemo(() => {
@@ -460,13 +462,17 @@ export const SyncStage: React.FC<SyncStageProps> = ({
   const selectedDrawn = drawnPlayers.find(({ player }) => player.id === selectedPlayerId);
 
   // The observed ball is shown only where it was measured: never held, interpolated or inferred.
-  // While an assumption plays, an illustrative one with a dashed ring takes its place.
+  // While an assumption plays, the assumed one with a dashed ring takes its place. Neither is
+  // drawn for a result whose ball is not verified.
   const ballStatus = result.pipeline_meta?.ball_status;
+  const ballVerified = hasVerifiedBall(result);
   const observedBall =
-    ballStatus === "verified" && obs.hasObservation ? obs.frame?.ball_xy_m ?? null : null;
+    ballVerified && obs.hasObservation ? obs.frame?.ball_xy_m ?? null : null;
   const ballXy =
-    assumed && moment && mode !== "actual"
-      ? assumedBallAt(assumed, mode, moment.input, assumedS)
+    assumed && mode !== "actual"
+      ? ballVerified
+        ? assumedBallAt(assumed, mode, moment?.input ?? null, assumedS)
+        : null
       : observedBall;
   const ballPoint = ballXy ? landscape(ballXy) : null;
 
@@ -482,7 +488,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
 
   const namedIds = new Set(
     pathsVisible && whatIf?.cast
-      ? [whatIf.cast.actor.id, ...(mode === "pass" ? [whatIf.cast.receiver.id] : [])]
+      ? [whatIf.cast.actor.id, ...(mode === "pass" && whatIf.cast.receiver ? [whatIf.cast.receiver.id] : [])]
       : moment
         ? [moment.holder.id]
         : []
@@ -856,7 +862,7 @@ export const SyncStage: React.FC<SyncStageProps> = ({
       <HStack gap={3} vAlign="center" wrap="wrap">
         <Text type="supporting">{t.stage.legendOffense}</Text>
         <Text type="supporting">{t.stage.legendDefense}</Text>
-        {ballStatus === "verified" && (
+        {ballVerified && (
           <HStack gap={1.5} vAlign="center">
             <span className="h-2.5 w-2.5 rounded-full bg-ball" aria-hidden="true" />
             <Text type="supporting">{ballPoint ? t.stage.legendBall : t.stage.legendNoBall}</Text>
@@ -1021,9 +1027,13 @@ export const SyncStage: React.FC<SyncStageProps> = ({
             />
           ) : (
             <Text as="p" color="secondary">
-              {moment
-                ? t.stage.simpleHintCanAssume
-                : t.stage.simpleHintBallMoving}
+              {whatIf && mode !== "actual"
+                ? t.stage.showingMode(t.action[mode])
+                : moment
+                  ? t.stage.simpleHintCanAssume
+                  : ballVerified
+                    ? t.stage.simpleHintBallMoving
+                    : t.ball[ballStatus ?? "not_available"]}
             </Text>
           )}
         </HStack>
@@ -1035,11 +1045,12 @@ export const SyncStage: React.FC<SyncStageProps> = ({
             {t.stage.simpleActualLegend}
           </Text>
         )}
-        <Text type="supporting" as="p">
-          {mode === "actual"
-            ? t.stage.simpleObservedCaption
-            : t.stage.simpleAssumedCaption}
-        </Text>
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          {whatIf && <SourceBadge source={whatIf.source} modelVersion={whatIf.modelVersion} />}
+          <Text type="supporting" as="p">
+            {whatIf ? t.stage.simpleAssumedCaption[whatIf.source] : t.stage.simpleObservedCaption}
+          </Text>
+        </HStack>
       </VStack>
     );
   }
@@ -1060,6 +1071,9 @@ export const SyncStage: React.FC<SyncStageProps> = ({
           status="info"
           title={t.stage.experimentalTitle}
           description={t.stage.experimentalDesc(pathsVisible)}
+          endContent={
+            whatIf && <SourceBadge source={whatIf.source} modelVersion={whatIf.modelVersion} />
+          }
         />
       )}
 

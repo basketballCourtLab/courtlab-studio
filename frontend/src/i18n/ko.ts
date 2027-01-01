@@ -93,6 +93,10 @@ export const ko = {
       label: "공개 데이터셋 데모",
       caveat: "공개 데이터셋으로 만든 데모입니다. 원본 자료와 함께 확인하세요.",
     },
+    fictional_curated_demo: {
+      label: "가상 창작 시나리오",
+      caveat: "팀, 선수, 움직임을 모두 직접 창작한 가상 장면이며 실제 경기가 아닙니다.",
+    },
   } as Record<DataSource, { label: string; caveat: string }>,
   ball: {
     verified: "공 위치 표시",
@@ -100,6 +104,10 @@ export const ko = {
     not_available: "공 정보 없음",
   } as Record<BallStatus, string>,
   compare: {
+    sourceBadge: {
+      validated_model: "검증된 모델",
+      rule_based_rollout: "규칙 기반 롤아웃",
+    },
     title: "1초 뒤, 수비와 얼마나 떨어질까?",
     from: (time: string): string => `기준 ${time}`,
     plusOneSec: "(+1.0초)",
@@ -108,9 +116,9 @@ export const ko = {
     mostOpen: (player: string, dist: string): string => `최대 여유: ${player} · ${dist}`,
     receiver: (name: string): string => `받는 선수: ${name}`,
     realAlso: (actionLabel: string): string =>
-      `실제 선택도 ${actionLabel} · 규칙으로 계산한 경로`,
+      `실제 선택도 ${actionLabel} · 계산한 가정 경로`,
     disclaimer:
-      "득점 확률이나 ‘정답’이 아닌 수비 거리 기준 공간 비교입니다. 공격수 5명의 최근접 수비 거리 평균 기준: 여유 있음 ≥ 2.7 m · 보통 2.0–2.7 m · 막힘 < 2.0 m (가정 경로는 규칙 기반 실험 시나리오)",
+      "득점 확률이나 ‘정답’이 아닌 수비 거리 기준 공간 비교입니다. 공격수 5명의 최근접 수비 거리 평균 기준: 여유 있음 ≥ 2.7 m · 보통 2.0–2.7 m · 막힘 < 2.0 m (가정 경로는 실험 시나리오)",
     deltaNone: "비교할 실제 기록 없음",
     deltaActual: (signedM: string): string => `기준 대비 ${signedM} m`,
     deltaSimilar: "실제와 비슷",
@@ -129,9 +137,14 @@ export const ko = {
   question: {
     pass: (actor: string, receiver: string): string =>
       `만약 ${actor} 선수가 ${receiver} 선수에게 패스했다면?`,
+    /** The receiver is not known. */
+    passUnknown: (actor: string): string => `만약 ${actor} 선수가 패스했다면?`,
     drive: (actor: string): string => `만약 ${actor} 선수가 돌파했다면?`,
     shot: (actor: string): string => `만약 ${actor} 선수가 슛했다면?`,
     demo: {
+      "curated-pick-and-roll": "만약 솔베인이 직접 돌파하지 않고 패스했다면?",
+      "curated-weakside-kickout": "만약 노바린이 반대편 윙으로 패스하지 않고 돌파했다면?",
+      "curated-transition-split": "만약 벡슬리가 풀업 3점 대신 패스했다면?",
       "nba-2015-xmas-cle-gsw": "만약 르브론이 직접 돌파하지 않고 패스했다면?",
       "nba-2016-gsw-cle": "만약 반대편 반스에게 돌리지 않고 돌파했다면?",
       "nba-2015-xmas-sas-hou": "만약 약측 그린에게 넘기지 않고 돌파했다면?",
@@ -140,7 +153,7 @@ export const ko = {
   },
   landing: {
     demoTabsAria: "데모 경기 선택",
-    demoTitle: "NBA 경기 데모",
+    demoTitle: "전술 What-if 데모",
     loginAsideAria: "로그인",
     loadError: "데모를 불러오지 못했습니다.",
     retry: "다시 시도",
@@ -220,8 +233,12 @@ export const ko = {
     simpleHintBallMoving: "공이 이동 중이라 지금은 가정할 수 없습니다.",
     simpleActualLegend: "번호 원: 가정 이동 · ◯ 출발 위치 · ◇ 실제 +1초 위치",
     simpleObservedCaption: "흰 원은 공격, ×는 수비입니다.",
-    simpleAssumedCaption:
-      "선수의 1초를 규칙으로 계산한 가정이며, 공은 이해를 돕는 그림입니다. 득점 확률이 아닙니다.",
+    simpleAssumedCaption: {
+      validated_model:
+        "선수의 1초를 검증된 모델로 미리 계산한 가정입니다. 모델의 공 경로가 없는 구간에는 공을 표시하지 않습니다. 득점 확률이 아닙니다.",
+      rule_based_rollout:
+        "선수의 1초를 규칙으로 계산한 가정이며, 공은 이해를 돕는 그림입니다. 득점 확률이 아닙니다.",
+    },
     experimentalTitle: "실험용 가정 경로입니다",
     experimentalDesc: (pathsVisible: boolean): string =>
       `기준 시점부터 1초 동안의 선수 이동만 보여 주며, 공의 궤적이나 득점 확률이 아닙니다.${
@@ -313,9 +330,9 @@ export const ko = {
     tabLogin: "로그인",
     tabGuest: "비로그인",
     guestTitle: "로그인 없이 보는 중",
-    guestSubtitle: "NBA 경기 데모는 모두 볼 수 있습니다.",
+    guestSubtitle: "전술 데모는 모두 볼 수 있습니다.",
     canDoNowHeader: "지금 할 수 있는 것",
-    canDoWatch: "NBA 경기 장면 보기",
+    canDoWatch: "가상 전술 장면 보기",
     canDoWhatIf: "패스·돌파·슛 가정해 보기",
     loginAddsHeader: "로그인하면 추가로",
     loginAddsUpload: "내 팀 경기 영상 분석",
@@ -345,7 +362,6 @@ export const ko = {
   jobs: {
     loadError: "작업 목록을 불러오지 못했습니다.",
     networkError: "네트워크 오류로 작업 목록을 불러오지 못했습니다.",
-    nbaDemoTitle: "NBA 경기 데모",
     openDemoAria: (matchup: string, event: string): string =>
       `${matchup}, ${event} 데모 열기`,
     recentTitle: "최근 분석 작업",

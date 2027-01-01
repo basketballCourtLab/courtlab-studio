@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Check, Eye } from "lucide-react";
 import { useLocale, useT, type Locale, type TranslationDict } from "../i18n";
-import type { PredictionAction } from "../types/api";
+import type { PredictionAction, PredictionSource } from "../types/api";
 import { playerLabel } from "../lib/serverCopy";
 import { formatMs } from "../lib/sync";
 import {
@@ -63,6 +63,27 @@ export function SpaceBadge({ status }: { status: SpaceStatus }) {
       className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 text-xs font-semibold ${BADGE[status]}`}
     >
       {t.space[status]}
+    </span>
+  );
+}
+
+/** Whether a What-if path is a validated model's output or a rule-based rollout. */
+export function SourceBadge({
+  source,
+  modelVersion,
+}: {
+  source: PredictionSource;
+  modelVersion?: string | null;
+}) {
+  const t = useT();
+  return (
+    <span
+      title={modelVersion ?? undefined}
+      className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 text-xs font-semibold text-ink ${
+        source === "validated_model" ? "border-action bg-selected" : "border-dashed border-rule bg-surface"
+      }`}
+    >
+      {t.compare.sourceBadge[source]}
     </span>
   );
 }
@@ -132,7 +153,10 @@ export function WhatIfComparisonStrip({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="compare-title" className="subheading min-w-0 text-base text-ink">
           {t.compare.title}{" "}
-          <span className="text-sm font-normal tabular-nums text-muted">{t.compare.from(formatMs(comparison.anchorMs))}</span>
+          <span className="text-sm font-normal tabular-nums text-muted">{t.compare.from(formatMs(comparison.anchorMs))}</span>{" "}
+          {comparison.source && (
+            <SourceBadge source={comparison.source} modelVersion={comparison.modelVersion} />
+          )}
         </h2>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
@@ -163,6 +187,11 @@ export function WhatIfComparisonStrip({
                 </span>
                 {selected && <Check className="h-4 w-4 flex-none" aria-hidden="true" />}
               </span>
+              {!comparison.source && o.source && (
+                <span>
+                  <SourceBadge source={o.source} modelVersion={o.modelVersion} />
+                </span>
+              )}
               <OutcomeDetails o={o} observedAction={observedAction} />
             </button>
           );

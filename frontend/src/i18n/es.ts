@@ -87,6 +87,10 @@ export const es: TranslationDict = {
       label: "Demo de datos abiertos",
       caveat: "Demo creada con un conjunto de datos público. Contrasta con la fuente original.",
     },
+    fictional_curated_demo: {
+      label: "Escenario ficticio original",
+      caveat: "Los equipos, jugadores y movimientos son inventados. No es un partido real.",
+    },
   },
   ball: {
     verified: "Posición del balón visible",
@@ -94,6 +98,10 @@ export const es: TranslationDict = {
     not_available: "Sin datos del balón",
   },
   compare: {
+    sourceBadge: {
+      validated_model: "Modelo validado",
+      rule_based_rollout: "Simulación por reglas",
+    },
     title: "¿A qué distancia queda la defensa 1 s después?",
     from: (time: string): string => `Desde ${time}`,
     plusOneSec: "(+1.0 s)",
@@ -102,9 +110,9 @@ export const es: TranslationDict = {
     mostOpen: (player: string, dist: string): string => `Más libre: ${player} · ${dist}`,
     receiver: (name: string): string => `Receptor: ${name}`,
     realAlso: (actionLabel: string): string =>
-      `La jugada real también fue ${actionLabel.toLowerCase()} · ruta por reglas`,
+      `La jugada real también fue ${actionLabel.toLowerCase()} · ruta calculada`,
     disclaimer:
-      "Compara el espacio según la distancia defensiva. No es una probabilidad de anotar ni la «respuesta correcta». Distancia media al defensor más cercano de los 5 atacantes: Abierto ≥ 2.7 m · Medio 2.0–2.7 m · Cerrado < 2.0 m. (Las rutas What-if son escenarios experimentales basados en reglas.)",
+      "Compara el espacio según la distancia defensiva. No es una probabilidad de anotar ni la «respuesta correcta». Distancia media al defensor más cercano de los 5 atacantes: Abierto ≥ 2.7 m · Medio 2.0–2.7 m · Cerrado < 2.0 m. (Las rutas What-if son escenarios experimentales.)",
     deltaNone: "Sin datos reales para comparar",
     deltaActual: (signedM: string): string => `${signedM} m vs. inicio`,
     deltaSimilar: "Similar a la real",
@@ -123,9 +131,14 @@ export const es: TranslationDict = {
   question: {
     pass: (actor: string, receiver: string): string =>
       `¿Y si ${actor} hubiera pasado a ${receiver}?`,
+    /** The receiver is not known. */
+    passUnknown: (actor: string): string => `¿Y si ${actor} hubiera pasado el balón?`,
     drive: (actor: string): string => `¿Y si ${actor} hubiera penetrado?`,
     shot: (actor: string): string => `¿Y si ${actor} hubiera tirado?`,
     demo: {
+      "curated-pick-and-roll": "¿Y si Solvane hubiera pasado en vez de penetrar?",
+      "curated-weakside-kickout": "¿Y si Novarin hubiera penetrado en vez de pasar al ala opuesta?",
+      "curated-transition-split": "¿Y si Vexley hubiera pasado en vez de lanzar el triple tras bote?",
       "nba-2015-xmas-cle-gsw": "¿Y si LeBron hubiera pasado en vez de penetrar?",
       "nba-2016-gsw-cle":
         "¿Y si los Warriors hubieran penetrado en vez de pasar a Barnes?",
@@ -136,7 +149,7 @@ export const es: TranslationDict = {
   },
   landing: {
     demoTabsAria: "Elegir partido de demostración",
-    demoTitle: "Demos de partidos NBA",
+    demoTitle: "Demos tácticas seleccionadas",
     loginAsideAria: "Iniciar sesión",
     loadError: "No se pudo cargar la demo.",
     retry: "Reintentar",
@@ -218,8 +231,12 @@ export const es: TranslationDict = {
       "El balón está en el aire; no se puede crear un escenario aquí.",
     simpleActualLegend: "Círculos numerados: escenario · ◯ inicio · ◇ real +1 s",
     simpleObservedCaption: "Los círculos blancos son ataque; las × son defensa.",
-    simpleAssumedCaption:
-      "Estimación basada en reglas de 1 s de movimiento de los jugadores. El balón es solo ilustrativo. No es una probabilidad de anotar.",
+    simpleAssumedCaption: {
+      validated_model:
+        "Estimación precalculada por un modelo validado de 1 s de movimiento de los jugadores. Donde el modelo no da la posición del balón, este no se muestra. No es una probabilidad de anotar.",
+      rule_based_rollout:
+        "Estimación basada en reglas de 1 s de movimiento de los jugadores. El balón es solo ilustrativo. No es una probabilidad de anotar.",
+    },
     experimentalTitle: "Rutas experimentales",
     experimentalDesc: (pathsVisible: boolean): string =>
       `Muestra solo 1 s estimado de movimiento de jugadores desde la base; no la trayectoria del balón ni probabilidad de anotar.${
@@ -310,9 +327,9 @@ export const es: TranslationDict = {
     tabLogin: "Entrar",
     tabGuest: "Invitado",
     guestTitle: "Modo invitado",
-    guestSubtitle: "Puedes explorar todas las demos NBA.",
+    guestSubtitle: "Puedes explorar todas las demos tácticas.",
     canDoNowHeader: "Disponible ahora",
-    canDoWatch: "Ver jugadas NBA",
+    canDoWatch: "Ver jugadas tácticas ficticias",
     canDoWhatIf: "Probar pase, penetración y tiro",
     loginAddsHeader: "Con cuenta de entrenador",
     loginAddsUpload: "Analizar vídeos de tu equipo",
@@ -342,7 +359,6 @@ export const es: TranslationDict = {
   jobs: {
     loadError: "No se pudo cargar la lista de trabajos.",
     networkError: "Error de red al cargar los trabajos.",
-    nbaDemoTitle: "Demos NBA",
     openDemoAria: (matchup: string, event: string): string =>
       `Abrir demo ${matchup}, ${event}`,
     recentTitle: "Análisis recientes",

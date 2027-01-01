@@ -1,5 +1,14 @@
 import type { TranslationDict } from "../i18n/ko";
-import type { FramePosition, Player, PredictionAction, Result, Scene } from "../types/api";
+import type {
+  Frame,
+  FramePosition,
+  Player,
+  PredictionAction,
+  PredictionPath,
+  PredictionSource,
+  Result,
+  Scene,
+} from "../types/api";
 import {
   ballHolder,
   defaultReceiver,
@@ -62,30 +71,51 @@ export interface WhatIf {
   after: Spacing;
   /** One track per player: [anchor, +0.2s, +0.4s, +0.6s, +0.8s, +1.0s] */
   tracks: { player: Player; points: XY[] }[];
-  /** Null for paths that came with the result rather than from a moment the user chose. */
+  /** Null when a stored path does not tell who has the ball or who gets it. */
   cast: Cast | null;
+  source: PredictionSource;
+  modelVersion: string;
+  /** Precomputed ball, in step with `tracks`. Null or absent: the path has none. */
+  ballTrack?: (XY | null)[] | null;
 }
 
 /** When, and to whom. Who is not a choice: it is whoever has the ball at that moment. */
 export interface WhatIfChoice {
   anchorMs: number;
-  /** Null: the most open teammate. Used by passes only. */
+  /**
+   * Used by passes only. Null: nobody in particular, so only a stored pass without a target
+   * matches, and a rollout picks the most open teammate.
+   */
   receiverId: string | null;
 }
 
-export interface Cast { actor: Player; receiver: Player }
+export interface Cast {
+  actor: Player;
+  /** Null when a model predicted a pass without saying to whom. */
+  receiver: Player | null;
+}
+
+/** Only a verified ball may be shown, or decide who has it. */
+export const hasVerifiedBall = (result: Result): boolean =>
+  result.pipeline_meta?.ball_status === "verified";
+
+const isReady = (frame: Frame): boolean => frame.review_state === "ready" && frame.metrics !== null;
 
 /** A moment a What-if can start from. */
 export interface Moment { anchorMs: number; holder: Player; input: RolloutInput }
 
-/** Null when the ball is in flight, positions are missing, or this result has no rollout rules. */
+/** Null when the ball is unverified or in flight, frames need review, or this result has no usable prediction. */
 export function momentAt(result: Result, tMs: number): Moment | null {
+  if (!hasVerifiedBall(result)) return null;
   const { players } = result;
   if (players.length !== 10) return null;
   if (!players.every((p, i) => p.role === (i < 5 ? "attack" : "defense"))) return null;
 
   const frames = result.scenes.flatMap((s) => s.frames);
-  const pred = result.scenes.find((s) => s.prediction?.model_version === ROLLOUT_MODEL)?.prediction;
+  const pred = result.scenes.find(
+    ({ prediction: p }) =>
+      p?.model_version === ROLLOUT_MODEL || p?.prediction_source === "validated_model"
+  )?.prediction;
   const setUp = frames.find((f) => f.t_ms === pred?.anchor_ms);
   if (!pred || !setUp) return null;
   const attackers = pointsInPlayerOrder(players, setUp.positions).slice(0, 5);
@@ -97,6 +127,7 @@ export function momentAt(result: Result, tMs: number): Moment | null {
   });
   if (k < 1) return null;
   const [prev, frame] = [frames[k - 1], frames[k]];
+  if (!isReady(prev) || !isReady(frame)) return null;
   if (tMs - frame.t_ms > pred.step_ms || frame.t_ms - prev.t_ms !== pred.step_ms) return null;
 
   const before = pointsInPlayerOrder(players, prev.positions);
@@ -118,15 +149,17 @@ export const playerName = (player: Player): string => player.label.replace(/^#?\
 /** "What if James passed to Love?" in the language of `t`. */
 export function castQuestion(cast: Cast, action: PredictionAction, t: TranslationDict): string {
   const actor = playerName(cast.actor);
-  return action === "pass"
+  if (action !== "pass") return t.question[action](actor);
+  return cast.receiver
     ? t.question.pass(actor, playerName(cast.receiver))
-    : t.question[action](actor);
+    : t.question.passUnknown(actor);
 }
 
-/** Room around the player with the ball next: the receiver of a pass, else the actor. */
+/** Room around the player with the ball next: the receiver of a pass, else the actor. Null if unknown. */
 export function keyOpenness(whatIf: WhatIf, action: PredictionAction) {
   if (!whatIf.cast) return null;
   const player = action === "pass" ? whatIf.cast.receiver : whatIf.cast.actor;
+  if (!player) return null;
   const of = (s: Spacing) => s.openness.find((o) => o.player.id === player.id)?.distance;
   const before = of(whatIf.before);
   const after = of(whatIf.after);
@@ -142,15 +175,35 @@ export function trackAt(points: XY[], seconds: number): XY {
   return between(points[i], points[i + 1], at - i);
 }
 
+/** The precomputed ball. Null at a step the model left unknown, and anywhere next to one. */
+function storedBallAt(track: (XY | null)[], seconds: number): XY | null {
+  const last = track.length - 1;
+  const at = Math.min(Math.max((seconds * 1000 * last) / WHAT_IF_MS, 0), last);
+  const i = Math.floor(at);
+  const from = track[i];
+  if (at === i) return from;
+  const to = track[i + 1];
+  return from && to ? between(from, to, at - i) : null;
+}
+
 /**
- * A ball to draw while a What-if plays. The rollout only moves players, so this is an
- * illustration: passed or shot at a typical speed, or carried on a drive.
+ * A ball to draw while a What-if plays: the precomputed one if the path has it, gaps included.
+ * Otherwise only players were moved. For a rule-based path the ball is then an illustration:
+ * passed or shot at a typical speed, or carried on a drive. A model's path gets no ball.
+ * Callers must check hasVerifiedBall first.
  */
-export function assumedBallAt(whatIf: WhatIf, action: PredictionAction, input: RolloutInput, seconds: number): XY | null {
-  const pointsOf = (player?: Player) => whatIf.tracks.find((t) => t.player.id === player?.id)?.points;
+export function assumedBallAt(
+  whatIf: WhatIf,
+  action: PredictionAction,
+  input: RolloutInput | null,
+  seconds: number
+): XY | null {
+  if (whatIf.ballTrack) return storedBallAt(whatIf.ballTrack, seconds);
+  if (whatIf.source !== "rule_based_rollout" || !input) return null;
+  const pointsOf = (player?: Player | null) =>
+    whatIf.tracks.find((t) => t.player.id === player?.id)?.points;
   const actor = pointsOf(whatIf.cast?.actor);
-  const receiver = pointsOf(whatIf.cast?.receiver);
-  if (!actor || !receiver) return null;
+  if (!actor) return null;
   const { ball, hoop } = input;
   const hand: XY = [ball[0] - actor[0][0], ball[1] - actor[0][1]];
   const inHand = (points: XY[], t: number): XY => {
@@ -162,6 +215,8 @@ export function assumedBallAt(whatIf: WhatIf, action: PredictionAction, input: R
 
   if (action === "drive") return inHand(actor, seconds);
   if (action === "shot") return between(ball, hoop, Math.min(seconds / flight(hoop, 9), 1));
+  const receiver = pointsOf(whatIf.cast?.receiver);
+  if (!receiver) return null;
   const lands = flight(receiver[0], 11);
   return seconds < lands
     ? between(ball, inHand(receiver, lands), seconds / lands)
@@ -173,7 +228,7 @@ function buildWhatIf(
   anchorMs: number,
   start: (XY | null)[],
   steps: XY[][],
-  cast: Cast | null
+  origin: Pick<WhatIf, "cast" | "source" | "modelVersion" | "ballTrack">
 ): WhatIf | null {
   const before = computeSpacing(players, start);
   const after = computeSpacing(players, steps[4]);
@@ -183,12 +238,43 @@ function buildWhatIf(
     before,
     after,
     tracks: players.map((player, i) => ({ player, points: [start[i] as XY, ...steps.map((s) => s[i])] })),
-    cast,
+    ...origin,
   };
 }
 
-/** What-if from a moment the user chose, computed in the browser. */
+/** The scene's stored moment, with its stored pass target as the receiver. Null: no prediction. */
+export function defaultChoiceForScene(scene: Scene): WhatIfChoice | null {
+  const pred = scene.prediction;
+  if (!pred) return null;
+  const pass = pred.paths.find((p) => p.action === "pass");
+  return { anchorMs: pred.anchor_ms, receiverId: pass?.target_player_id ?? null };
+}
+
+/** The choice at a moment when no receiver was picked: the stored pass target at a stored anchor. */
+export function defaultChoiceAt(result: Result, anchorMs: number): WhatIfChoice {
+  const scene = result.scenes.find((s) => s.prediction?.anchor_ms === anchorMs);
+  return (scene && defaultChoiceForScene(scene)) ?? { anchorMs, receiverId: null };
+}
+
+/**
+ * The result's own path for this choice, if it has one. A pass must match on the receiver
+ * exactly, including "no receiver given", like the backend's whatif_eval.py.
+ */
+function getStoredWhatIf(result: Result, action: PredictionAction, choice: WhatIfChoice): WhatIf | null {
+  for (const scene of result.scenes) {
+    if (scene.prediction?.anchor_ms !== choice.anchorMs) continue;
+    const target = scene.prediction.paths.find((p) => p.action === action)?.target_player_id;
+    if (action === "pass" && (target ?? null) !== choice.receiverId) continue;
+    const stored = getWhatIf(result, scene, action);
+    if (stored) return stored;
+  }
+  return null;
+}
+
+/** What-if from a moment the user chose: the stored path if there is one, else rules run in the browser. */
 export function getChosenWhatIf(result: Result, action: PredictionAction, choice: WhatIfChoice): WhatIf | null {
+  const stored = getStoredWhatIf(result, action, choice);
+  if (stored) return stored;
   const moment = momentAt(result, choice.anchorMs);
   if (!moment) return null;
   const { players } = result;
@@ -197,25 +283,58 @@ export function getChosenWhatIf(result: Result, action: PredictionAction, choice
   const receiver = chosen >= 0 ? chosen : defaultReceiver(moment.input, actor);
   const steps = rollout(moment.input, action, actor, receiver);
   return buildWhatIf(players, moment.anchorMs, moment.input.anchor, steps, {
-    actor: players[actor],
-    receiver: players[receiver],
+    cast: { actor: players[actor], receiver: players[receiver] },
+    source: "rule_based_rollout",
+    modelVersion: ROLLOUT_MODEL,
   });
+}
+
+/**
+ * Who a stored path is about: the ball holder and the pass target. Rule-based paths without a
+ * target used the default receiver; a model's path without one has no known receiver.
+ */
+function castOf(
+  players: Player[],
+  path: PredictionPath,
+  source: PredictionSource,
+  anchor: (XY | null)[],
+  ball: unknown
+): Cast | null {
+  if (players.length !== 10 || !players.every((p, i) => p.role === (i < 5 ? "attack" : "defense"))) return null;
+  if (!anchor.every(isXY) || !isXY(ball)) return null;
+  const actor = ballHolder(anchor, ball);
+  if (actor === null) return null;
+  if (!path.target_player_id && source === "validated_model") {
+    return { actor: players[actor], receiver: null };
+  }
+  const receiver = path.target_player_id
+    ? players.findIndex((p, i) => i < 5 && i !== actor && p.id === path.target_player_id)
+    : defaultReceiver({ anchor, hoop: hoopFor(anchor.slice(0, 5)) }, actor);
+  return receiver < 0 ? null : { actor: players[actor], receiver: players[receiver] };
 }
 
 /** Paths stored in the result. Null when anything is missing or malformed: that action is then unavailable. */
 export function getWhatIf(result: Result, scene: Scene | null, action: PredictionAction): WhatIf | null {
   const pred = scene?.prediction;
-  const steps = pred?.paths.find((p) => p.action === action)?.positions_m;
+  const path = pred?.paths.find((p) => p.action === action);
+  const steps = path?.positions_m;
   const anchor = scene?.frames.find((f) => f.t_ms === pred?.anchor_ms);
-  if (!pred || !anchor?.metrics || steps?.length !== 5) return null;
+  if (!pred || !path || !anchor?.metrics || steps?.length !== 5) return null;
   if (!steps.every((s) => s.length === 10 && s.every(isXY))) return null;
-  return buildWhatIf(
-    result.players,
-    pred.anchor_ms,
-    pointsInPlayerOrder(result.players, anchor.positions),
-    steps,
-    null
-  );
+  const start = pointsInPlayerOrder(result.players, anchor.positions);
+  const source = pred.prediction_source ?? "rule_based_rollout";
+  // An unverified ball says neither where it goes nor who has it: keep the players only.
+  const ball = hasVerifiedBall(result) ? anchor.ball_xy_m : null;
+  const ballSteps = path.ball_positions_m;
+  return buildWhatIf(result.players, pred.anchor_ms, start, steps, {
+    cast: castOf(result.players, path, source, start, ball),
+    source,
+    modelVersion: pred.model_version,
+    ballTrack:
+      hasVerifiedBall(result) && ballSteps?.length === 5
+        ? [ball, ...ballSteps].map((p) => (isXY(p) ? p : null))
+        : null,
+  });
 }
 
 export const availableActions = (result: Result, scene: Scene | null): PredictionAction[] =>
@@ -263,6 +382,9 @@ export interface Outcome {
   deltaCm: number | null;
   widest: boolean;
   receiver: Player | null;
+  /** Where the path came from. Null: observed or unavailable. */
+  source: PredictionSource | null;
+  modelVersion: string | null;
 }
 export interface Comparison {
   anchorMs: number;
@@ -270,6 +392,9 @@ export interface Comparison {
   actual: ActualAfter | null;
   /** Always actual, pass, drive, shot. */
   outcomes: Outcome[];
+  /** Shared by every What-if outcome. Null: they differ, so label each one. */
+  source: PredictionSource | null;
+  modelVersion: string | null;
 }
 
 /** choice null: the scene's stored paths. */
@@ -283,15 +408,28 @@ export function buildComparison(result: Result, scene: Scene | null, choice: Wha
   const outcomes = (["actual", ...ACTIONS] as WhatIfMode[]).map((mode, i): Outcome => {
     const spacing = spacings[i];
     const base = mode === "actual" ? first.before : actual?.spacing;
+    const run = mode === "actual" ? null : runs[i - 1];
     return {
       mode,
       spacing,
       deltaCm: spacing && base ? toCm(spacing.meanNearest) - toCm(base.meanNearest) : null,
       widest: spacing !== null && toCm(spacing.meanNearest) === best,
       receiver: mode === "pass" ? runs[0]?.cast?.receiver ?? null : null,
+      source: run?.source ?? null,
+      modelVersion: run?.modelVersion ?? null,
     };
   });
-  return { anchorMs: first.anchorMs, before: first.before, actual, outcomes };
+  const uniform = runs.every(
+    (r) => !r || (r.source === first.source && r.modelVersion === first.modelVersion)
+  );
+  return {
+    anchorMs: first.anchorMs,
+    before: first.before,
+    actual,
+    outcomes,
+    source: uniform ? first.source : null,
+    modelVersion: uniform ? first.modelVersion : null,
+  };
 }
 
 /** Widest simulated action, skipping what really happened when that is known. */

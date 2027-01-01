@@ -87,6 +87,10 @@ export const ja: TranslationDict = {
       label: "公開データセットデモ",
       caveat: "公開データセットによるデモです。元データと併せて確認してください。",
     },
+    fictional_curated_demo: {
+      label: "オリジナルの架空シナリオ",
+      caveat: "チーム、選手、動きはすべて創作した架空のシーンであり、実際の試合ではありません。",
+    },
   },
   ball: {
     verified: "ボール位置を表示",
@@ -94,6 +98,10 @@ export const ja: TranslationDict = {
     not_available: "ボール情報なし",
   },
   compare: {
+    sourceBadge: {
+      validated_model: "検証済みモデル",
+      rule_based_rollout: "ルールベース計算",
+    },
     title: "1秒後、守備との距離は？",
     from: (time: string): string => `基準 ${time}`,
     plusOneSec: "(+1.0秒)",
@@ -103,9 +111,9 @@ export const ja: TranslationDict = {
       `最も余裕のある選手: ${player} · ${dist}`,
     receiver: (name: string): string => `受け手: ${name}`,
     realAlso: (actionLabel: string): string =>
-      `実際の選択も${actionLabel} · ルール計算の想定`,
+      `実際の選択も${actionLabel} · 計算による想定`,
     disclaimer:
-      "守備との距離でスペースを比べたもので、得点確率や「正解」ではありません。攻撃5人の最も近い守備者との平均距離：余裕あり ≥ 2.7 m · 普通 2.0–2.7 m · 密着 < 2.0 m（想定の動きはルールに基づく実験的シナリオです）",
+      "守備との距離でスペースを比べたもので、得点確率や「正解」ではありません。攻撃5人の最も近い守備者との平均距離：余裕あり ≥ 2.7 m · 普通 2.0–2.7 m · 密着 < 2.0 m（想定の動きは実験的シナリオです）",
     deltaNone: "比較できる実測なし",
     deltaActual: (signedM: string): string => `基準比 ${signedM} m`,
     deltaSimilar: "実際とほぼ同じ",
@@ -124,9 +132,14 @@ export const ja: TranslationDict = {
   question: {
     pass: (actor: string, receiver: string): string =>
       `もし${actor}が${receiver}にパスしていたら？`,
+    /** The receiver is not known. */
+    passUnknown: (actor: string): string => `もし${actor}がパスしていたら？`,
     drive: (actor: string): string => `もし${actor}がドライブしていたら？`,
     shot: (actor: string): string => `もし${actor}がシュートしていたら？`,
     demo: {
+      "curated-pick-and-roll": "もしソルベインがドライブせずパスしていたら？",
+      "curated-weakside-kickout": "もしノバリンが逆サイドのウイングにパスせずドライブしていたら？",
+      "curated-transition-split": "もしベクスリーがプルアップ3Pを打たずパスしていたら？",
       "nba-2015-xmas-cle-gsw": "もしレブロンがドライブせずパスしていたら？",
       "nba-2016-gsw-cle": "もしバーンズに展開せずドライブしていたら？",
       "nba-2015-xmas-sas-hou": "もし逆サイドのグリーンに渡さずドライブしていたら？",
@@ -135,7 +148,7 @@ export const ja: TranslationDict = {
   },
   landing: {
     demoTabsAria: "デモ試合を選択",
-    demoTitle: "NBA 試合デモ",
+    demoTitle: "戦術 What-if デモ",
     loginAsideAria: "ログイン",
     loadError: "デモを読み込めませんでした。",
     retry: "再試行",
@@ -216,8 +229,12 @@ export const ja: TranslationDict = {
     simpleHintBallMoving: "ボール移動中のため、この瞬間は想定できません。",
     simpleActualLegend: "番号円: 想定移動 · ◯ 開始位置 · ◇ 実際 +1秒位置",
     simpleObservedCaption: "白い円はオフェンス、×はディフェンスです。",
-    simpleAssumedCaption:
-      "選手の1秒間の動きをルールで計算した想定です。ボールは説明用のイメージで、得点確率ではありません。",
+    simpleAssumedCaption: {
+      validated_model:
+        "選手の1秒間の動きを検証済みモデルで事前計算した想定です。モデルのボール位置がない区間では、ボールを表示しません。得点確率ではありません。",
+      rule_based_rollout:
+        "選手の1秒間の動きをルールで計算した想定です。ボールは説明用のイメージで、得点確率ではありません。",
+    },
     experimentalTitle: "実験用の想定軌跡です",
     experimentalDesc: (pathsVisible: boolean): string =>
       `基準時点から1秒間の選手移動のみを示しており、ボール軌道や得点確率ではありません。${
@@ -308,9 +325,9 @@ export const ja: TranslationDict = {
     tabLogin: "ログイン",
     tabGuest: "ゲスト",
     guestTitle: "ゲスト表示中",
-    guestSubtitle: "NBA試合デモはすべて閲覧できます。",
+    guestSubtitle: "戦術デモはすべて閲覧できます。",
     canDoNowHeader: "今できること",
-    canDoWatch: "NBA試合シーンを見る",
+    canDoWatch: "架空の戦術シーンを見る",
     canDoWhatIf: "パス・ドライブ・シュートを想定する",
     loginAddsHeader: "ログインするとさらに",
     loginAddsUpload: "自チームの試合映像を分析",
@@ -340,7 +357,6 @@ export const ja: TranslationDict = {
   jobs: {
     loadError: "分析一覧を読み込めませんでした。",
     networkError: "ネットワークエラーで分析一覧を読み込めませんでした。",
-    nbaDemoTitle: "NBA 試合デモ",
     openDemoAria: (matchup: string, event: string): string =>
       `${matchup}、${event}のデモを開く`,
     recentTitle: "最近の分析",

@@ -7,6 +7,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { api } from "../api/client";
 import { AppHeader } from "../components/AppHeader";
@@ -24,6 +25,8 @@ import {
   buildComparison,
   castQuestion,
   defaultAction,
+  defaultChoiceAt,
+  defaultChoiceForScene,
   findDecisionScene,
   getChosenWhatIf,
   momentAt,
@@ -70,6 +73,9 @@ const MODE_KEYS: Partial<Record<string, WhatIfMode>> = {
 
 /** What the player really did at each demo's stored anchor. From the catalog summaries. */
 const OBSERVED_ACTIONS: Record<string, PredictionAction> = {
+  "curated-pick-and-roll": "drive",
+  "curated-weakside-kickout": "pass",
+  "curated-transition-split": "shot",
   "nba-2015-xmas-cle-gsw": "drive",
   "nba-2016-gsw-cle": "pass",
   "nba-2015-xmas-sas-hou": "pass",
@@ -167,11 +173,8 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
   const openDecision = useCallback(
     (res: Result, demoId: string): boolean => {
       const decision = findDecisionScene(res, null);
-      if (!decision?.prediction) return false;
-      const nextChoice: WhatIfChoice = {
-        anchorMs: decision.prediction.anchor_ms,
-        receiverId: null,
-      };
+      const nextChoice = decision && defaultChoiceForScene(decision);
+      if (!nextChoice) return false;
       const comp = buildComparison(res, decision, nextChoice);
       setPlaying(false);
       setSelectedPlayerId(null);
@@ -259,7 +262,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     return buildComparison(
       result,
       decisionScene,
-      choice ?? { anchorMs: recommendedMs, receiverId: null }
+      choice ?? defaultChoiceAt(result, recommendedMs)
     );
   }, [result, decisionScene, recommendedMs, choice]);
 
@@ -318,14 +321,18 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     [handleTimeChange]
   );
 
-  /** Starts a What-if with whoever has the ball, by default from the moment on screen. */
+  /** Starts a What-if with whoever has the ball, from the moment on screen. */
   const handleAssume = useCallback(
-    (action: PredictionAction, receiverId?: string, atMs: number = currentMs) => {
-      const moment = result && momentAt(result, atMs);
-      if (!moment) return;
+    (action: PredictionAction, receiverId?: string) => {
+      const moment = result && momentAt(result, currentMs);
+      if (!result || !moment) return;
       setPlaying(false);
       setSelectedPlayerId(null);
-      setChoice({ anchorMs: moment.anchorMs, receiverId: receiverId ?? null });
+      setChoice(
+        receiverId === undefined
+          ? defaultChoiceAt(result, moment.anchorMs)
+          : { anchorMs: moment.anchorMs, receiverId }
+      );
       setMode(action);
       handleTimeChange(moment.anchorMs);
     },
@@ -334,17 +341,23 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
 
   const handleSelectMode = useCallback(
     (next: WhatIfMode) => {
-      if (!comparison) return;
+      if (!result || !comparison) return;
       if (next !== "actual") {
+        // Not handleAssume: stored paths stay selectable where the ball is not verified.
+        if (!comparison.outcomes.some((o) => o.mode === next && o.spacing)) return;
+        setPlaying(false);
+        setSelectedPlayerId(null);
         // Keeping the receiver stops the pass card from changing when it is clicked.
-        handleAssume(next, choice?.receiverId ?? undefined, comparison.anchorMs);
+        setChoice(choice ? { ...choice } : defaultChoiceAt(result, comparison.anchorMs));
+        setMode(next);
+        handleTimeChange(comparison.anchorMs);
         return;
       }
       setPlaying(false);
       setMode("actual");
       handleTimeChange(comparison.anchorMs + (comparison.actual ? WHAT_IF_MS : 0));
     },
-    [comparison, choice, handleAssume, handleTimeChange]
+    [result, comparison, choice, handleTimeChange]
   );
 
   const handleWatchFromStart = useCallback(() => {
@@ -432,7 +445,10 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     const question =
       whatIf?.cast && activeMode !== "actual"
         ? castQuestion(
-            { actor: localized(whatIf.cast.actor), receiver: localized(whatIf.cast.receiver) },
+            {
+              actor: localized(whatIf.cast.actor),
+              receiver: whatIf.cast.receiver && localized(whatIf.cast.receiver),
+            },
             activeMode,
             t
           )
@@ -443,7 +459,10 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
 
     return (
       <VStack gap={5} aria-busy={busy} inert={busy} className={busy ? "opacity-60" : ""}>
-        <Heading level={1}>{question || demo.summary}</Heading>
+        <VStack gap={1}>
+          <Heading level={1}>{question || serverText(demo.summary, locale)}</Heading>
+          <Text type="supporting">{t.source[loaded.result.data_source].label}</Text>
+        </VStack>
         {comparison && (
           <WhatIfComparisonStrip
             comparison={comparison}

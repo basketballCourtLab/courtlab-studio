@@ -458,7 +458,10 @@ def test_public_demos_without_auth_and_range_streaming(tmp_path: Path) -> None:
     outside.write_bytes(mp4_bytes)
     (videos_dir / "demo-b.mp4").symlink_to(outside)
 
-    app = create_app(_make_settings(tmp_path, demo_dir=demo_dir), start_worker=False)
+    settings = _make_settings(
+        tmp_path, demo_dir=demo_dir, allow_unrestricted_demos=True
+    )
+    app = create_app(settings, start_worker=False)
     with TestClient(app) as client:
         listing = client.get("/api/demos")
         assert listing.status_code == 200
@@ -522,7 +525,10 @@ def test_public_demos_without_auth_and_range_streaming(tmp_path: Path) -> None:
 
 def test_demo_catalog_missing_or_invalid_entries(tmp_path: Path) -> None:
     demo_dir = tmp_path / "demos"
-    app = create_app(_make_settings(tmp_path, demo_dir=demo_dir), start_worker=False)
+    settings = _make_settings(
+        tmp_path, demo_dir=demo_dir, allow_unrestricted_demos=True
+    )
+    app = create_app(settings, start_worker=False)
     with TestClient(app) as client:
         assert client.get("/api/demos").json() == {"items": []}
 
@@ -531,7 +537,7 @@ def test_demo_catalog_missing_or_invalid_entries(tmp_path: Path) -> None:
         json.dumps([_demo_summary("../bad"), _demo_summary("absent"), _demo_summary("good")]),
         encoding="utf-8",
     )
-    app = create_app(_make_settings(tmp_path, demo_dir=demo_dir), start_worker=False)
+    app = create_app(settings, start_worker=False)
     with TestClient(app) as client:
         assert [d["id"] for d in client.get("/api/demos").json()["items"]] == ["good"]
 
@@ -687,7 +693,10 @@ def test_demo_video_symlinked_directory_is_rejected(
     (outside / "video.mp4").write_bytes(b"private")
     (demo_dir / linked_dir).symlink_to(outside, target_is_directory=True)
 
-    app = create_app(_make_settings(tmp_path, demo_dir=demo_dir), start_worker=False)
+    settings = _make_settings(
+        tmp_path, demo_dir=demo_dir, allow_unrestricted_demos=True
+    )
+    app = create_app(settings, start_worker=False)
     assert app.state.demos.resolve_video_path("demo-a") is None
     with TestClient(app) as client:
         assert client.get("/api/demos").json()["items"][0]["has_video"] is False
@@ -695,7 +704,12 @@ def test_demo_video_symlinked_directory_is_rejected(
 
     # The explicitly configured videos directory is its own trusted root.
     trusted = create_app(
-        _make_settings(tmp_path, demo_dir=demo_dir, demo_videos_dir=outside),
+        _make_settings(
+            tmp_path,
+            demo_dir=demo_dir,
+            demo_videos_dir=outside,
+            allow_unrestricted_demos=True,
+        ),
         start_worker=False,
     )
     assert trusted.state.demos.resolve_video_path("demo-a") is not None

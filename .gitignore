@@ -28,6 +28,7 @@ frontend/dist/
 *.mov
 *.7z
 data/raw/
+data/internal/
 data/uploads/
 data/storage/
 data/courtlab.db*

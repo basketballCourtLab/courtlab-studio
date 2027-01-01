@@ -8,7 +8,7 @@ on:
 
 jobs:
   contract:
-    name: Validate OpenAPI, fixture & NBA demo contracts
+    name: Validate OpenAPI, fixture & public demo contracts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,13 +16,14 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r backend/requirements.txt
-      - name: Validate OpenAPI JSON, Result fixture and NBA demos
+      - name: Validate OpenAPI JSON, Result fixture, demo allowlist and public demos
         run: |
           PYTHONPATH=backend python - <<'PY'
           import json
           from pathlib import Path
 
-          from app.schemas import DemoListResponse, Note, Result
+          from app.demos import PUBLIC_DEMO_ALLOWED_SOURCES
+          from app.schemas import DemoListResponse, Note, PublicDemoAllowlist, Result
 
 
           def load(path):
@@ -34,12 +35,25 @@ jobs:
           Result.model_validate(load("data/fixtures/demo_job_result.json"))
 
           demos = Path("data/demos")
+          allowlist = PublicDemoAllowlist.model_validate(load(demos / "public_allowlist.json"))
+          if allowlist.allow_unconfirmed_third_party_assets is not False:
+              raise SystemExit("allow_unconfirmed_third_party_assets must be false")
           catalog = DemoListResponse.model_validate(load(demos / "catalog.json"))
           if not catalog.items:
               raise SystemExit("data/demos/catalog.json must list at least one demo")
 
           for item in catalog.items:
-              Result.model_validate(load(demos / item.id / "result.json"))
+              if item.id not in allowlist.allowed_demo_ids:
+                  raise SystemExit(f"{item.id}: not listed in public_allowlist.json")
+
+              result = Result.model_validate(load(demos / item.id / "result.json"))
+              if item.data_source != result.data_source:
+                  raise SystemExit(
+                      f"{item.id}: data_source differs: "
+                      f"{item.data_source} / {result.data_source}"
+                  )
+              if item.data_source not in PUBLIC_DEMO_ALLOWED_SOURCES:
+                  raise SystemExit(f"{item.id}: {item.data_source} demos must not be public")
 
               notes = load(demos / item.id / "notes.json")
               if isinstance(notes, dict):

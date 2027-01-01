@@ -83,6 +83,10 @@ export const zh: TranslationDict = {
       label: "公开数据集演示",
       caveat: "基于公开数据集构建的演示，请结合原始资料核对。",
     },
+    fictional_curated_demo: {
+      label: "原创虚构情景",
+      caveat: "球队、球员和跑动均为原创虚构，并非真实比赛。",
+    },
   },
   ball: {
     verified: "显示球位置",
@@ -90,6 +94,10 @@ export const zh: TranslationDict = {
     not_available: "无球位置数据",
   },
   compare: {
+    sourceBadge: {
+      validated_model: "已验证模型",
+      rule_based_rollout: "基于规则的推演",
+    },
     title: "1秒后，与防守人相距多远？",
     from: (time: string): string => `基准 ${time}`,
     plusOneSec: "(+1.0秒)",
@@ -98,9 +106,9 @@ export const zh: TranslationDict = {
     mostOpen: (player: string, dist: string): string => `空间最大球员：${player} · ${dist}`,
     receiver: (name: string): string => `接球人：${name}`,
     realAlso: (actionLabel: string): string =>
-      `实际选择也是${actionLabel} · 按规则推算路线`,
+      `实际选择也是${actionLabel} · 推算路线`,
     disclaimer:
-      "仅按防守距离比较空间，并非得分概率或“正确答案”。5名进攻球员与最近防守人的平均距离：空位 ≥ 2.7 m · 一般 2.0–2.7 m · 贴防 < 2.0 m（假设路线为基于规则的实验情景）",
+      "仅按防守距离比较空间，并非得分概率或“正确答案”。5名进攻球员与最近防守人的平均距离：空位 ≥ 2.7 m · 一般 2.0–2.7 m · 贴防 < 2.0 m（假设路线为实验情景）",
     deltaNone: "无实际数据可比较",
     deltaActual: (signedM: string): string => `较基准 ${signedM} m`,
     deltaSimilar: "与实际相近",
@@ -119,9 +127,14 @@ export const zh: TranslationDict = {
   question: {
     pass: (actor: string, receiver: string): string =>
       `如果${actor}传球给${receiver}，会怎样？`,
+    /** The receiver is not known. */
+    passUnknown: (actor: string): string => `如果${actor}选择传球，会怎样？`,
     drive: (actor: string): string => `如果${actor}选择突破，会怎样？`,
     shot: (actor: string): string => `如果${actor}选择投篮，会怎样？`,
     demo: {
+      "curated-pick-and-roll": "如果索尔文不突破而是传球，会怎样？",
+      "curated-weakside-kickout": "如果诺瓦林不传给另一侧侧翼而是突破，会怎样？",
+      "curated-transition-split": "如果维克斯利不急停投三分而是传球，会怎样？",
       "nba-2015-xmas-cle-gsw": "如果勒布朗不突破而是传球，会怎样？",
       "nba-2016-gsw-cle": "如果不转移给巴恩斯而是突破，会怎样？",
       "nba-2015-xmas-sas-hou": "如果不传给弱侧的格林而是突破，会怎样？",
@@ -130,7 +143,7 @@ export const zh: TranslationDict = {
   },
   landing: {
     demoTabsAria: "选择演示比赛",
-    demoTitle: "NBA 比赛演示",
+    demoTitle: "精选战术演示",
     loginAsideAria: "登录",
     loadError: "无法加载演示数据。",
     retry: "重试",
@@ -210,7 +223,12 @@ export const zh: TranslationDict = {
     simpleHintBallMoving: "球正在空中飞行，此刻暂不支持假设。",
     simpleActualLegend: "编号圆：假设移动 · ◯ 起点 · ◇ 实际 +1秒位置",
     simpleObservedCaption: "白色圆圈为进攻，× 为防守。",
-    simpleAssumedCaption: "按规则推算的球员1秒移动假设。球仅作示意，并非得分概率。",
+    simpleAssumedCaption: {
+      validated_model:
+        "由已验证模型预先计算的球员1秒移动假设。模型未提供球位置的时段不显示球。并非得分概率。",
+      rule_based_rollout:
+        "按规则推算的球员1秒移动假设。球仅作示意，并非得分概率。",
+    },
     experimentalTitle: "实验性假设路线",
     experimentalDesc: (pathsVisible: boolean): string =>
       `仅展示基准时刻起 1 秒内的球员推算移动，不代表球轨迹或得分概率。${
@@ -300,9 +318,9 @@ export const zh: TranslationDict = {
     tabLogin: "登录",
     tabGuest: "游客",
     guestTitle: "正在以游客浏览",
-    guestSubtitle: "可直接查看所有 NBA 比赛演示。",
+    guestSubtitle: "可直接查看所有战术演示。",
     canDoNowHeader: "当前可用",
-    canDoWatch: "观看 NBA 比赛片段",
+    canDoWatch: "观看虚构战术片段",
     canDoWhatIf: "体验传球·突破·投篮假设",
     loginAddsHeader: "登录后还可",
     loginAddsUpload: "分析自己球队的比赛视频",
@@ -332,7 +350,6 @@ export const zh: TranslationDict = {
   jobs: {
     loadError: "无法加载任务列表。",
     networkError: "网络错误，无法加载任务列表。",
-    nbaDemoTitle: "NBA 比赛演示",
     openDemoAria: (matchup: string, event: string): string =>
       `打开 ${matchup}（${event}）演示`,
     recentTitle: "最近分析任务",

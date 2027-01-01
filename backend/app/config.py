@@ -35,6 +35,10 @@ class Settings:
     allowed_origins: tuple[str, ...] = ()
     demo_dir: Path = REPO_ROOT / "data" / "demos"
     demo_videos_dir: Path | None = None
+    # None: use demo_dir / "public_allowlist.json".
+    demo_allowlist_path: Path | None = None
+    # Local development and tests only: skips the public demo source policy.
+    allow_unrestricted_demos: bool = False
     wm09_post_link: bool = False
 
     @classmethod
@@ -59,6 +63,8 @@ class Settings:
         )
         raw_demo_videos_dir = os.getenv("COURTLAB_DEMO_VIDEOS_DIR")
         demo_videos_dir = Path(raw_demo_videos_dir) if raw_demo_videos_dir else None
+        raw_demo_allowlist = os.getenv("COURTLAB_DEMO_ALLOWLIST_PATH")
+        demo_allowlist_path = Path(raw_demo_allowlist) if raw_demo_allowlist else None
 
         raw_worker_mode = os.getenv("COURTLAB_WORKER_MODE", "mock").strip().lower()
         worker_mode: Literal["mock", "command"] = (
@@ -80,5 +86,9 @@ class Settings:
             allowed_origins=_parse_origins(os.getenv("COURTLAB_ALLOWED_ORIGINS")),
             demo_dir=demo_dir,
             demo_videos_dir=demo_videos_dir,
+            demo_allowlist_path=demo_allowlist_path,
+            allow_unrestricted_demos=_parse_bool(
+                os.getenv("COURTLAB_ALLOW_UNRESTRICTED_DEMOS"), False
+            ),
             wm09_post_link=_parse_bool(os.getenv("COURTLAB_WM09_POST_LINK"), False),
         )

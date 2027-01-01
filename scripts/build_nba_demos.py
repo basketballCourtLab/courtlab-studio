@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Build the NBA demo library in data/demos from the public 2015-16 SportVU archive.
+# SAFETY: NBA SportVU demos are for internal use only. Never add their IDs to
+# data/demos/public_allowlist.json. Output goes to the git-ignored
+# data/internal/nba-demos; the public data/demos directory is refused.
+"""Build the internal NBA demo library from the public 2015-16 SportVU archive.
 
 Produces catalog.json, {demo_id}/result.json, {demo_id}/notes.json and
 videos/{demo_id}.mp4. Raw archives stay in the cache directory, outside the repo.
@@ -30,6 +33,8 @@ from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parent.parent
+PUBLIC_DEMO_DIR = REPO / "data" / "demos"
+DEFAULT_OUT = REPO / "data" / "internal" / "nba-demos"
 SOURCE = (
     "https://raw.githubusercontent.com/linouk23/NBA-Player-Movements/master/"
     "data/2016.NBA.Raw.SportVU.Game.Logs/"
@@ -899,16 +904,26 @@ def build_demo(demo: dict[str, Any], cache: Path, out: Path, video: bool) -> dic
     return item
 
 
-def main() -> None:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--cache", type=Path, default=Path("/tmp/nba-sportvu-cache"))
-    parser.add_argument("--out", type=Path, default=REPO / "data" / "demos")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument(
         "--json-only", "--skip-video", "--skip-videos", dest="json_only",
         action="store_true", help="only rebuild JSON and keep the existing videos",
     )  # fmt: skip
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if args.out.resolve().is_relative_to(PUBLIC_DEMO_DIR.resolve()):
+        raise SystemExit(
+            f"--out {args.out}: NBA SportVU assets are internal-only and cannot be "
+            f"written to the public demo directory. Use {DEFAULT_OUT} or another "
+            "private directory."
+        )
+    return args
 
+
+def main() -> None:
+    args = parse_args()
     job = partial(build_demo, cache=args.cache, out=args.out, video=not args.json_only)
     with ProcessPoolExecutor(max_workers=len(DEMOS)) as pool:
         items = list(pool.map(job, DEMOS))

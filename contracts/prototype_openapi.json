@@ -1048,6 +1048,84 @@
      }
     }
       },
+      "DataSource": {
+       "type": "string",
+       "enum": [
+        "synthetic",
+        "user_video",
+        "nba_sportvu_demo",
+        "open_dataset_demo",
+        "fictional_curated_demo"
+       ]
+      },
+      "PredictionPath": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "action",
+        "positions_m"
+       ],
+       "properties": {
+        "action": {
+         "type": "string",
+         "enum": [
+          "pass",
+          "drive",
+          "shot"
+         ]
+        },
+        "positions_m": {
+         "type": "array",
+         "items": {
+          "type": "array",
+          "items": {
+           "$ref": "#/components/schemas/XYCoord"
+          },
+          "minItems": 10,
+          "maxItems": 10
+         },
+         "minItems": 5,
+         "maxItems": 5
+        },
+        "target_player_id": {
+         "anyOf": [
+          {
+           "type": "string",
+           "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "description": "Intended receiver for a conditioned pass. Set only when reliable labels and model support exist."
+        },
+        "ball_positions_m": {
+         "anyOf": [
+          {
+           "type": "array",
+           "items": {
+            "anyOf": [
+             {
+              "$ref": "#/components/schemas/XYCoord"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "minItems": 5,
+           "maxItems": 5
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "description": "Predicted ball positions at +0.2s to +1.0s, when supported."
+        }
+       }
+      },
       "Prediction": {
     "type": "object",
     "additionalProperties": false,
@@ -1078,53 +1156,19 @@
      "paths": {
       "type": "array",
       "items": {
-       "type": "object",
-       "additionalProperties": false,
-       "required": [
-        "action",
-        "positions_m"
-       ],
-       "properties": {
-        "action": {
-         "type": "string",
-         "enum": [
-          "pass",
-          "drive",
-          "shot"
-         ]
-        },
-        "positions_m": {
-         "type": "array",
-         "items": {
-          "type": "array",
-          "items": {
-           "type": "array",
-           "minItems": 2,
-           "maxItems": 2,
-           "prefixItems": [
-            {
-             "type": "number",
-             "minimum": -14,
-             "maximum": 14
-            },
-            {
-             "type": "number",
-             "minimum": -7.5,
-             "maximum": 7.5
-            }
-           ],
-           "items": false
-          },
-          "minItems": 10,
-          "maxItems": 10
-         },
-         "minItems": 5,
-         "maxItems": 5
-        }
-       }
+       "$ref": "#/components/schemas/PredictionPath"
       },
       "minItems": 1,
       "maxItems": 3
+     },
+     "prediction_source": {
+      "type": "string",
+      "enum": [
+       "validated_model",
+       "rule_based_rollout"
+      ],
+      "default": "rule_based_rollout",
+      "description": "How the paths were produced."
      }
     }
       },
@@ -1222,13 +1266,7 @@
       "pattern": "^[A-Za-z0-9_-]{1,64}$"
      },
      "data_source": {
-      "type": "string",
-      "enum": [
-       "synthetic",
-       "user_video",
-       "nba_sportvu_demo",
-       "open_dataset_demo"
-      ]
+      "$ref": "#/components/schemas/DataSource"
      },
      "clip": {
       "type": "object",
@@ -1511,14 +1549,8 @@
          "maxLength": 64
         },
         "data_source": {
-         "type": "string",
-         "enum": [
-          "synthetic",
-          "user_video",
-          "nba_sportvu_demo",
-          "open_dataset_demo"
-         ]
-        },
+      "$ref": "#/components/schemas/DataSource"
+     },
         "source_attribution": {
          "type": "string",
          "minLength": 1,

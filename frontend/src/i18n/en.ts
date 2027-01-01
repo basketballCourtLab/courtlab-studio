@@ -87,6 +87,10 @@ export const en: TranslationDict = {
       label: "Open dataset demo",
       caveat: "Demo built from a public dataset. Verify alongside the original source.",
     },
+    fictional_curated_demo: {
+      label: "Original fictional scenario",
+      caveat: "Teams, players and movements are all invented. This is not a real game.",
+    },
   },
   ball: {
     verified: "Ball position shown",
@@ -94,6 +98,10 @@ export const en: TranslationDict = {
     not_available: "No ball data",
   },
   compare: {
+    sourceBadge: {
+      validated_model: "Validated model",
+      rule_based_rollout: "Rule-based rollout",
+    },
     title: "How far are defenders 1 s later?",
     from: (time: string): string => `From ${time}`,
     plusOneSec: "(+1.0 s)",
@@ -102,9 +110,9 @@ export const en: TranslationDict = {
     mostOpen: (player: string, dist: string): string => `Most open: ${player} · ${dist}`,
     receiver: (name: string): string => `Receiver: ${name}`,
     realAlso: (actionLabel: string): string =>
-      `Actual play was also ${actionLabel.toLowerCase()} · rule-based path`,
+      `Actual play was also ${actionLabel.toLowerCase()} · computed path`,
     disclaimer:
-      "Compares space by defender distance. It is not a scoring probability or a “right answer”. Average nearest-defender distance for the 5 attackers: Open ≥ 2.7 m · Moderate 2.0–2.7 m · Tight < 2.0 m. (What-if paths are rule-based experimental scenarios.)",
+      "Compares space by defender distance. It is not a scoring probability or a “right answer”. Average nearest-defender distance for the 5 attackers: Open ≥ 2.7 m · Moderate 2.0–2.7 m · Tight < 2.0 m. (What-if paths are experimental scenarios.)",
     deltaNone: "No actual data to compare",
     deltaActual: (signedM: string): string => `${signedM} m vs start`,
     deltaSimilar: "Similar to actual",
@@ -123,9 +131,14 @@ export const en: TranslationDict = {
   question: {
     pass: (actor: string, receiver: string): string =>
       `What if ${actor} had passed to ${receiver}?`,
+    /** The receiver is not known. */
+    passUnknown: (actor: string): string => `What if ${actor} had passed?`,
     drive: (actor: string): string => `What if ${actor} had driven?`,
     shot: (actor: string): string => `What if ${actor} had shot?`,
     demo: {
+      "curated-pick-and-roll": "What if Solvane had passed instead of driving?",
+      "curated-weakside-kickout": "What if Novarin had driven instead of passing to the far wing?",
+      "curated-transition-split": "What if Vexley had passed instead of pulling up for three?",
       "nba-2015-xmas-cle-gsw": "What if LeBron had passed instead of driving?",
       "nba-2016-gsw-cle":
         "What if the Warriors had driven instead of swinging it to Barnes?",
@@ -136,7 +149,7 @@ export const en: TranslationDict = {
   },
   landing: {
     demoTabsAria: "Select demo game",
-    demoTitle: "NBA game demos",
+    demoTitle: "Curated tactical demos",
     loginAsideAria: "Sign in",
     loadError: "Could not load the demo.",
     retry: "Retry",
@@ -216,8 +229,12 @@ export const en: TranslationDict = {
     simpleHintBallMoving: "The ball is in flight, so scenarios are paused here.",
     simpleActualLegend: "Numbered discs: scenario move · ◯ start · ◇ actual +1 s",
     simpleObservedCaption: "White circles are offense; × marks are defense.",
-    simpleAssumedCaption:
-      "A rule-based estimate of 1 s of player movement. The ball is only an illustration. This is not a scoring probability.",
+    simpleAssumedCaption: {
+      validated_model:
+        "A validated model's precomputed estimate of 1 s of player movement. Where the model gives no ball position, no ball is shown. This is not a scoring probability.",
+      rule_based_rollout:
+        "A rule-based estimate of 1 s of player movement. The ball is only an illustration. This is not a scoring probability.",
+    },
     experimentalTitle: "Experimental scenario paths",
     experimentalDesc: (pathsVisible: boolean): string =>
       `Shows 1 s of estimated player movement from the anchor only—not ball trajectory or scoring probability.${
@@ -308,9 +325,9 @@ export const en: TranslationDict = {
     tabLogin: "Log in",
     tabGuest: "Guest",
     guestTitle: "Browsing as guest",
-    guestSubtitle: "All NBA game demos are open to explore.",
+    guestSubtitle: "All tactical demos are open to explore.",
     canDoNowHeader: "Available now",
-    canDoWatch: "Watch NBA game plays",
+    canDoWatch: "Watch fictional tactical scenes",
     canDoWhatIf: "Compare pass, drive & shot What-ifs",
     loginAddsHeader: "With a coach account",
     loginAddsUpload: "Analyze your own team clips",
@@ -340,7 +357,6 @@ export const en: TranslationDict = {
   jobs: {
     loadError: "Could not load jobs.",
     networkError: "Network error while loading jobs.",
-    nbaDemoTitle: "NBA game demos",
     openDemoAria: (matchup: string, event: string): string =>
       `Open ${matchup}, ${event} demo`,
     recentTitle: "Recent analysis jobs",

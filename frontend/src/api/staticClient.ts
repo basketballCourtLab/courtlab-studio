@@ -1,4 +1,5 @@
 import type {
+  DataSource,
   DemoListResponse,
   DemoSummary,
   ErrorCode,
@@ -10,6 +11,7 @@ import type {
   Note,
   NoteInput,
   Player,
+  PublicDemoAllowlist,
   Result,
   Scene,
   SessionStatus,
@@ -121,10 +123,18 @@ function createDefaultState(): StaticStoreState {
   };
 }
 
+interface PublicDemo {
+  summary: DemoSummary;
+  result: Result;
+}
+
+/** The only sources a public static build may show, whatever the data files say. */
+const PUBLIC_DEMO_ALLOWED_SOURCES = new Set<DataSource>(["fictional_curated_demo", "synthetic"]);
+
 let memorySessionUserId: string | null = null;
 let memoryState: StaticStoreState | null = null;
 const liveBlobUrls = new Map<string, string>();
-let catalogCache: DemoSummary[] | null = null;
+let demosCache: PublicDemo[] | null = null;
 let fixtureResultCache: Result | null = null;
 
 function assetUrl(relativePath: string): string {
@@ -231,6 +241,110 @@ async function fetchStaticJson<T>(relativePath: string): Promise<T> {
     throw apiError(404, "not_found", "요청한 데이터를 찾을 수 없습니다.");
   }
   return (await res.json()) as T;
+}
+
+const isStringList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === "string");
+
+/** Same as ID_PATTERN in backend/app/schemas.py. */
+const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+const ALLOWLIST_KEYS = new Set([
+  "schema_version",
+  "allow_unconfirmed_third_party_assets",
+  "allowed_demo_ids",
+  "excluded_training_sources",
+  "notes",
+]);
+
+/** The backend's PublicDemoAllowlist schema, plus its rule that third-party assets stay off. */
+function isPublicAllowlist(raw: unknown): raw is PublicDemoAllowlist {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return false;
+  const list = raw as Record<string, unknown>;
+  return (
+    Object.keys(list).every((key) => ALLOWLIST_KEYS.has(key)) &&
+    (list.schema_version === undefined || list.schema_version === 1) &&
+    // Strict: "false", 0, null and a missing flag are all rejected.
+    list.allow_unconfirmed_third_party_assets === false &&
+    isStringList(list.allowed_demo_ids) &&
+    list.allowed_demo_ids.every((id) => ID_PATTERN.test(id)) &&
+    isStringList(list.excluded_training_sources) &&
+    (list.notes === undefined || list.notes === null || typeof list.notes === "string")
+  );
+}
+
+/** Ids that may be shown. Throws when the allowlist is missing, malformed or permits third-party assets. */
+async function loadAllowlist(): Promise<Set<string>> {
+  const raw = await fetchStaticJson<unknown>("data/demos/public_allowlist.json");
+  if (!isPublicAllowlist(raw)) throw new SyntaxError("Invalid public_allowlist.json");
+  return new Set(raw.allowed_demo_ids);
+}
+
+/** Drops every ball coordinate unless the ball was verified. */
+function withoutUnverifiedBall(result: Result): Result {
+  if (result.pipeline_meta?.ball_status === "verified") return result;
+  return {
+    ...result,
+    scenes: result.scenes.map((scene) => ({
+      ...scene,
+      frames: scene.frames.map((frame) => ({ ...frame, ball_xy_m: null })),
+      prediction: scene.prediction && {
+        ...scene.prediction,
+        paths: scene.prediction.paths.map((path) => ({ ...path, ball_positions_m: null })),
+      },
+    })),
+  };
+}
+
+/** Throws when the result cannot be loaded or its source is not the public one its summary claims. */
+async function loadDemo(summary: DemoSummary): Promise<PublicDemo> {
+  const result = await fetchStaticJson<Result>(
+    `data/demos/${encodeURIComponent(summary.id)}/result.json`
+  );
+  if (
+    !PUBLIC_DEMO_ALLOWED_SOURCES.has(result.data_source) ||
+    result.data_source !== summary.data_source
+  ) {
+    throw new Error(`Demo ${summary.id}: data source is not public or differs from the catalog`);
+  }
+  return { summary, result: withoutUnverifiedBall(result) };
+}
+
+/** Fails closed: without a valid allowlist there are no demos, and a demo that fails a check is left out. */
+async function loadDemos(): Promise<PublicDemo[]> {
+  if (demosCache) return demosCache;
+  let allowedIds: Set<string>;
+  try {
+    allowedIds = await loadAllowlist();
+  } catch (error) {
+    // Not cached, so a network failure can recover.
+    console.error("No valid demo allowlist; serving no demos", error);
+    return [];
+  }
+  const { items } = await fetchStaticJson<DemoListResponse>("data/demos/catalog.json");
+  const settled = await Promise.allSettled(
+    items
+      .filter(
+        (item) => allowedIds.has(item.id) && PUBLIC_DEMO_ALLOWED_SOURCES.has(item.data_source)
+      )
+      .map(loadDemo)
+  );
+  const demos = settled.flatMap((entry) => {
+    if (entry.status === "fulfilled") return [entry.value];
+    console.error("Demo left out", entry.reason);
+    return [];
+  });
+  // Cached only when complete, so a demo lost to a network failure can come back.
+  if (demos.length === settled.length) demosCache = demos;
+  return demos;
+}
+
+async function requireDemo(demoId: string): Promise<PublicDemo> {
+  const demo = (await loadDemos()).find(({ summary }) => summary.id === demoId);
+  if (!demo) {
+    throw apiError(404, "not_found", "데모 경기를 찾을 수 없습니다.");
+  }
+  return demo;
 }
 
 function clamp(value: number, low: number, high: number): number {
@@ -711,24 +825,11 @@ export const staticApi = {
   },
 
   async listDemos(): Promise<DemoSummary[]> {
-    if (!catalogCache) {
-      const payload = await fetchStaticJson<DemoListResponse>(
-        "data/demos/catalog.json"
-      );
-      catalogCache = payload.items;
-    }
-    return catalogCache.map((item) => ({ ...item }));
+    return (await loadDemos()).map(({ summary }) => ({ ...summary }));
   },
 
   async getDemoResult(demoId: string): Promise<Result> {
-    const demos = await staticApi.listDemos();
-    const summary = demos.find((item) => item.id === demoId);
-    if (!summary) {
-      throw apiError(404, "not_found", "데모 경기를 찾을 수 없습니다.");
-    }
-    const result = await fetchStaticJson<Result>(
-      `data/demos/${encodeURIComponent(demoId)}/result.json`
-    );
+    const { summary, result } = await requireDemo(demoId);
     return {
       ...result,
       clip: {
@@ -741,11 +842,7 @@ export const staticApi = {
   },
 
   async listDemoNotes(demoId: string): Promise<Note[]> {
-    const demos = await staticApi.listDemos();
-    const summary = demos.find((item) => item.id === demoId);
-    if (!summary) {
-      throw apiError(404, "not_found", "데모 경기를 찾을 수 없습니다.");
-    }
+    await requireDemo(demoId);
     const payload = await fetchStaticJson<Note[] | { items: Note[] }>(
       `data/demos/${encodeURIComponent(demoId)}/notes.json`
     );
