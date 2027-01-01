@@ -1,0 +1,26 @@
+[
+  {
+    "id": "note-curated-transition-split-01",
+    "job_id": "curated-transition-split",
+    "scene_id": "scene-01",
+    "t_ms": 2600,
+    "text": "벡슬리가 중앙으로 공을 몰고 양쪽 윙이 레인을 채웁니다. 공격 폭은 11.1m입니다.",
+    "created_at": "2026-01-01T00:00:00Z"
+  },
+  {
+    "id": "note-curated-transition-split-02",
+    "job_id": "curated-transition-split",
+    "scene_id": "scene-02",
+    "t_ms": 5000,
+    "text": "벡슬리가 톱에 도착했을 때 앞 수비와의 간격은 1.9m, 윙의 리벤스는 4.1m입니다. 수비가 아직 정돈되지 않은 결정 순간입니다.",
+    "created_at": "2026-01-01T00:00:00Z"
+  },
+  {
+    "id": "note-curated-transition-split-03",
+    "job_id": "curated-transition-split",
+    "scene_id": "scene-02",
+    "t_ms": 6000,
+    "text": "벡슬리는 풀업 3점을 선택했습니다. 1초 뒤 평균 최근접 수비 간격은 2.2m, 수비 폭은 6.9m입니다.",
+    "created_at": "2026-01-01T00:00:00Z"
+  }
+]
