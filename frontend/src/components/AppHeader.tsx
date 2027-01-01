@@ -10,9 +10,17 @@ import { Logo } from "./Court";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useT } from "../i18n";
 import { currentTheme, setTheme, subscribeTheme } from "../lib/theme";
-import { navigate } from "../lib/router";
+import { navigate, withBasePath } from "../lib/router";
 import { useMedia } from "../lib/useMedia";
 import type { User } from "../types/api";
+
+export interface HeaderAction {
+  label: string;
+  /** App path without the base path, such as `/play/demo-1`. */
+  href: string;
+  /** Replaces the default, which is to navigate to `href`. */
+  onClick?: () => void;
+}
 
 export interface AppHeaderProps {
   user: User | null;
@@ -21,6 +29,8 @@ export interface AppHeaderProps {
   onLogout?: () => void;
   onLoginClick?: () => void;
   title?: string;
+  /** Link to the other product mode: detailed analysis or the game. */
+  secondaryAction?: HeaderAction;
 }
 
 /** Goes into the `topNav` slot of an AppShell, which makes it sticky. */
@@ -30,6 +40,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   onLogout,
   onLoginClick,
   title,
+  secondaryAction,
 }) => {
   const t = useT();
   const isCompact = useMedia("(max-width: 639px)");
@@ -79,6 +90,22 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       }
       endContent={
         <HStack gap={2} vAlign="center">
+          {secondaryAction && (
+            <Button
+              label={secondaryAction.label}
+              variant="ghost"
+              // On the narrowest phones a long label takes two lines, so the header keeps one row.
+              className="max-sm:px-2 max-sm:text-xs max-[399px]:max-w-20 max-[399px]:text-center max-[399px]:leading-tight max-[399px]:[&_*]:whitespace-normal"
+              href={withBasePath(secondaryAction.href)}
+              onClick={(e) => {
+                // Modified clicks open a new tab or window, as on any link.
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                if (secondaryAction.onClick) secondaryAction.onClick();
+                else navigate(secondaryAction.href);
+              }}
+            />
+          )}
           <LanguageSwitcher />
           <IconButton
             label={nextTheme === "dark" ? t.header.toDark : t.header.toLight}

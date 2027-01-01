@@ -1,11 +1,13 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useReducer, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { api } from "./api/client";
 import { useT } from "./i18n";
+import { gameReducer, initialGameState } from "./lib/gameMachine";
 import { buildJobUrl, navigate, useRoute } from "./lib/router";
+import { DemoAnalysisPage } from "./pages/DemoAnalysisPage";
+import { GamePage } from "./pages/GamePage";
 import { JobDetailPage } from "./pages/JobDetailPage";
 import { JobsPage } from "./pages/JobsPage";
-import { PublicLandingPage } from "./pages/PublicLandingPage";
 import type { User } from "./types/api";
 
 export default function App(): React.ReactElement {
@@ -13,8 +15,10 @@ export default function App(): React.ReactElement {
   const route = useRoute();
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  /** Job URL a signed-out visitor asked for; kept while they switch demos. */
+  /** Job URL a signed-out visitor asked for; kept while they play or look at demos. */
   const [returnTo, setReturnTo] = useState<string | null>(null);
+  /** Held here so the game survives a visit to the detailed analysis. */
+  const [gameState, dispatchGame] = useReducer(gameReducer, initialGameState);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,16 +92,30 @@ export default function App(): React.ReactElement {
     );
   }
 
-  if (!user || route.name === "demo") {
-    const demoRoute = route.name === "demo" ? route : null;
+  if (route.name === "analysis") {
     return (
-      <PublicLandingPage
+      <DemoAnalysisPage
         user={user}
-        initialDemoId={demoRoute?.demoId ?? null}
-        initialSceneId={demoRoute?.sceneId ?? null}
-        initialTMs={demoRoute?.tMs ?? null}
-        autoFocusLogin={!user && route.name === "login"}
-        returnToNotice={!user && returnTo !== null}
+        initialDemoId={route.demoId}
+        initialSceneId={route.sceneId}
+        initialTMs={route.tMs}
+        onLoggedIn={handleLoggedIn}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  // One element for guests and coaches, so signing in during a game keeps the game.
+  if (!user || route.name === "game") {
+    return (
+      <GamePage
+        user={user}
+        gameState={gameState}
+        dispatchGame={dispatchGame}
+        initialDemoId={route.name === "game" ? route.demoId : null}
+        // By address, not `returnTo`: that one outlives the redirect and would reopen the dialog.
+        autoFocusLogin={route.name === "login" || route.name === "job-detail"}
+        returnToNotice={returnTo !== null}
         onLoggedIn={handleLoggedIn}
         onLogout={handleLogout}
       />

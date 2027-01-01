@@ -23,9 +23,11 @@ export const es: TranslationDict = {
     login: "Entrar",
     logout: "Cerrar sesión",
     language: "Elegir idioma",
+    gameMode: "Modo juego",
+    detailedAnalysis: "Análisis detallado",
   },
   mode: {
-    actual: "Jugada real",
+    actual: "Jugada de referencia",
     pass: "Si pasa",
     drive: "Si penetra",
     shot: "Si tira",
@@ -88,7 +90,7 @@ export const es: TranslationDict = {
       caveat: "Demo creada con un conjunto de datos público. Contrasta con la fuente original.",
     },
     fictional_curated_demo: {
-      label: "Escenario ficticio original",
+      label: "Escenario ficticio · Ejemplo por reglas",
       caveat: "Los equipos, jugadores y movimientos son inventados. No es un partido real.",
     },
   },
@@ -110,23 +112,23 @@ export const es: TranslationDict = {
     mostOpen: (player: string, dist: string): string => `Más libre: ${player} · ${dist}`,
     receiver: (name: string): string => `Receptor: ${name}`,
     realAlso: (actionLabel: string): string =>
-      `La jugada real también fue ${actionLabel.toLowerCase()} · ruta calculada`,
+      `La jugada de referencia también fue ${actionLabel.toLowerCase()} · ruta calculada`,
     disclaimer:
       "Compara el espacio según la distancia defensiva. No es una probabilidad de anotar ni la «respuesta correcta». Distancia media al defensor más cercano de los 5 atacantes: Abierto ≥ 2.7 m · Medio 2.0–2.7 m · Cerrado < 2.0 m. (Las rutas What-if son escenarios experimentales.)",
-    deltaNone: "Sin datos reales para comparar",
+    deltaNone: "Sin jugada de referencia para comparar",
     deltaActual: (signedM: string): string => `${signedM} m vs. inicio`,
-    deltaSimilar: "Similar a la real",
-    deltaMore: (m: string): string => `+${m} m vs. real`,
-    deltaLess: (m: string): string => `${m} m menos que la real`,
+    deltaSimilar: "Similar a la referencia",
+    deltaMore: (m: string): string => `+${m} m vs. referencia`,
+    deltaLess: (m: string): string => `${m} m menos que la referencia`,
     headlineNone: "No hay datos para comparar 1 s después.",
     quoteName: (name: string): string => `«${name}»`,
     joinNames: (names: string[]): string => names.join(", "),
     headlineLead: (n: number, names: string, mean: string, st: string): string =>
       `De ${n} opciones, la defensa queda más lejos 1 s después en ${names} (media ${mean} · ${st}).`,
     headlineSimilar: (real: string, st: string): string =>
-      `Es similar a la jugada real (${real} · ${st}).`,
+      `Es similar a la jugada de referencia (${real} · ${st}).`,
     headlineMore: (real: string, st: string, gap: string): string =>
-      `Son ${gap} m más que en la jugada real (${real} · ${st}).`,
+      `Son ${gap} m más que en la jugada de referencia (${real} · ${st}).`,
   },
   question: {
     pass: (actor: string, receiver: string): string =>
@@ -162,6 +164,99 @@ export const es: TranslationDict = {
     compareHere: "Comparar este instante",
     toRecommended: "Ir al momento clave",
   },
+  game: {
+    title: "What-if: juego de decisiones de baloncesto",
+    subtitle: "Mira la jugada, detente en el momento clave y elige pase, penetración o tiro para comparar las dos pistas al instante.",
+    progress: (done: number, total: number): string =>
+      `${done} / ${total} completadas`,
+    play: "Jugar",
+    playedBadge: "Completada",
+    sceneContext: {
+      "curated-pick-and-roll": {
+        badge: "Bloqueo directo",
+        title: "Bloqueo directo alto",
+        situation: "Justo tras recibir el bloqueo en la cabecera, hay que elegir antes de que llegue la defensa",
+      },
+      "curated-weakside-kickout": {
+        badge: "Pintura",
+        title: "Defensa cerrada en pintura",
+        situation: "Penetrando hacia la pintura mientras se cierra la defensa: decide la siguiente jugada",
+      },
+      "curated-transition-split": {
+        badge: "Ataque rápido",
+        title: "Contraataque secundario",
+        situation: "Llegas a la cabecera antes de que la defensa se coloque. Decide rápido",
+      },
+    },
+    watchStatus: "Reproduciendo la escena… Se detendrá sola en el momento de decidir",
+    watchReplaying: "Repitiendo la preparación…",
+    ballHandler: (name: string): string =>
+      `Con balón · ${name}`,
+    decisionPrompt: "¿Qué harías tú?",
+    decisionHint: "También puedes tocar el número de un compañero en la pista para elegir a quién pasar.",
+    replaySetup: "Repetir la preparación",
+    backToScenes: "Lista de escenas",
+    action: {
+      pass: "Pase",
+      drive: "Penetración",
+      shot: "Tiro",
+    },
+    passTargetLabel: "Elige a quién pasar",
+    choosePass: (name: string): string =>
+      `Pasar a ${name}`,
+    leftCourtTitle: "Jugada de referencia",
+    rightCourtTitle: "Tu jugada",
+    rightCourtWithAction: (actionLabel: string): string =>
+      `Tu jugada · ${actionLabel}`,
+    rightCourtPassTo: (receiverName: string): string =>
+      `Tu jugada · Pase a ${receiverName}`,
+    referenceLabelFictional: "Jugada de referencia (ejemplo ficticio)",
+    referenceLabelObserved: "Jugada de referencia (datos observados)",
+    alternativeLabelRule: "Jugada hipotética (por reglas)",
+    alternativeLabelModel: "Jugada hipotética (modelo validado)",
+    replayBoth: "Repetir ambas",
+    switchChoiceLabel: "Comparar otra opción",
+    tryAnother: "Probar otra opción",
+    nextScene: "Siguiente escena",
+    viewDetailedAnalysis: "Ver análisis detallado",
+    allScenesDoneTitle: "Has jugado todas las escenas",
+    allScenesDoneDesc: "Vuelve a comparar otras opciones o explora las métricas de la pista en el análisis detallado.",
+    playAgain: "Jugar desde el principio",
+    explainTitle: "Observaciones clave",
+    explainFootnote: "No afirma una probabilidad de éxito ni una respuesta correcta. Solo muestra posiciones y distancias presentes en los datos.",
+    noBallPathNote: "No hay datos de la trayectoria del balón para esta opción; solo se muestra el movimiento de los jugadores.",
+    shotZone: {
+      paint: "Pintura",
+      midrange: "Media distancia",
+      corner_three: "Triple desde la esquina",
+      wing_three: "Triple desde el ala",
+      top_three: "Triple frontal",
+    },
+    obsPassReceiverGap: (name: string, afterM: string, deltaText: string): string =>
+      `Un segundo después, el defensor más cercano está a ${afterM} de ${name} (${deltaText}).`,
+    obsPassLane: (clearanceM: string): string =>
+      `En el momento de decidir, el defensor más cercano está a ${clearanceM} de la línea de pase.`,
+    obsDriveHandlerGap: (name: string, afterM: string, deltaText: string): string =>
+      `Tras un segundo de penetración, el defensor más cercano está a ${afterM} de ${name} (${deltaText}).`,
+    obsDriveSpace: (spaceM: string | null, rimGainM: string | null): string => {
+      const space =
+        spaceM === null
+          ? "Hay pocos defensores por delante de la penetración y queda espacio libre hacia el aro."
+          : `En el momento de decidir, el defensor más cercano está a ${spaceM} de la línea de penetración al aro.`;
+      return rimGainM === null ? space : `${space} En un segundo, el jugador se acerca ${rimGainM} al aro.`;
+    },
+    obsShotContest: (name: string, beforeM: string, afterM: string): string =>
+      `El defensor más cercano está a ${beforeM} de ${name} en el momento de decidir y a ${afterM} un segundo después.`,
+    obsShotLocation: (zone: string, rimDistM: string): string =>
+      `Posición de tiro: ${zone}, a ${rimDistM} del aro.`,
+    obsRefComparison: (refM: string): string =>
+      `Distancia un segundo después en la jugada de referencia: ${refM}`,
+    obsDeltaWider: (m: string): string =>
+      `+${m} respecto al inicio`,
+    obsDeltaTighter: (m: string): string =>
+      `-${m} respecto al inicio`,
+    obsDeltaSimilar: "similar al inicio",
+  },
   stage: {
     keyResult: (
       name: string,
@@ -183,8 +278,8 @@ export const es: TranslationDict = {
       afterSt: string
     ): string => `${from} m (${beforeSt}) → ${to} m (${afterSt})`,
     keyResultActual: (actual: string, st: string): string =>
-      ` · Real: ${actual} m (${st})`,
-    returnedActual: "Volviste a la jugada real.",
+      ` · Referencia: ${actual} m (${st})`,
+    returnedActual: "Volviste a la jugada de referencia.",
     showingMode: (actionLabel: string): string => `Mostrando rutas de ${actionLabel}.`,
     anchorBtn: (time: string): string => `Base ${time}`,
     fromStartBtn: "Inicio (0:00.0)",
@@ -198,7 +293,7 @@ export const es: TranslationDict = {
     emptyScenes: "No hay escenas para mostrar. Revisa el vídeo y el estado.",
     noObservation: "Sin observación (hueco > 200 ms)",
     gapSwitch: "Distancias defensivas",
-    actualSwitch: "Posición real +1 s",
+    actualSwitch: "Posición de referencia +1 s",
     legendOffense: "○ Ataque",
     legendDefense: "× Defensa",
     legendBall: "Balón",
@@ -208,7 +303,7 @@ export const es: TranslationDict = {
     legendDefenseMove: "Reacción defensiva (escenario)",
     legendAfterPos: "◯ Posición +1 s",
     legendAssumedAfterPos: "◯ Escenario +1 s",
-    legendActualAfterPos: "◇ Real +1 s",
+    legendActualAfterPos: "◇ Referencia +1 s",
     replayAssume: "Repetir escenario",
     replayAssumeTip: "Repetir escenario (Space)",
     pause: "Pausar",
@@ -229,7 +324,7 @@ export const es: TranslationDict = {
       "Pulsa un compañero para probar un pase o el aro para probar un tiro.",
     simpleHintBallMoving:
       "El balón está en el aire; no se puede crear un escenario aquí.",
-    simpleActualLegend: "Círculos numerados: escenario · ◯ inicio · ◇ real +1 s",
+    simpleActualLegend: "Círculos numerados: escenario · ◯ inicio · ◇ referencia +1 s",
     simpleObservedCaption: "Los círculos blancos son ataque; las × son defensa.",
     simpleAssumedCaption: {
       validated_model:
@@ -260,7 +355,7 @@ export const es: TranslationDict = {
     whatIfAria: "Comparación de espacio What-if",
     unitM: "En m",
     colBefore: "Inicio",
-    colActual: "Real +1s",
+    colActual: "Ref. +1s",
     colAfter: {
       pass: "Pase +1s",
       drive: "Penetra +1s",

@@ -23,9 +23,11 @@ export const ja: TranslationDict = {
     login: "ログイン",
     logout: "ログアウト",
     language: "言語を選択",
+    gameMode: "ゲームモード",
+    detailedAnalysis: "詳細分析",
   },
   mode: {
-    actual: "実際のプレー",
+    actual: "基準の展開",
     pass: "パス想定",
     drive: "ドライブ想定",
     shot: "シュート想定",
@@ -88,7 +90,7 @@ export const ja: TranslationDict = {
       caveat: "公開データセットによるデモです。元データと併せて確認してください。",
     },
     fictional_curated_demo: {
-      label: "オリジナルの架空シナリオ",
+      label: "架空シナリオ · ルールベースの例",
       caveat: "チーム、選手、動きはすべて創作した架空のシーンであり、実際の試合ではありません。",
     },
   },
@@ -111,23 +113,23 @@ export const ja: TranslationDict = {
       `最も余裕のある選手: ${player} · ${dist}`,
     receiver: (name: string): string => `受け手: ${name}`,
     realAlso: (actionLabel: string): string =>
-      `実際の選択も${actionLabel} · 計算による想定`,
+      `基準の展開の選択も${actionLabel} · 計算による想定`,
     disclaimer:
       "守備との距離でスペースを比べたもので、得点確率や「正解」ではありません。攻撃5人の最も近い守備者との平均距離：余裕あり ≥ 2.7 m · 普通 2.0–2.7 m · 密着 < 2.0 m（想定の動きは実験的シナリオです）",
-    deltaNone: "比較できる実測なし",
-    deltaActual: (signedM: string): string => `基準比 ${signedM} m`,
-    deltaSimilar: "実際とほぼ同じ",
-    deltaMore: (m: string): string => `実際より +${m} m 広い`,
-    deltaLess: (m: string): string => `実際より ${m} m 近い`,
+    deltaNone: "比較できる基準の展開なし",
+    deltaActual: (signedM: string): string => `開始時比 ${signedM} m`,
+    deltaSimilar: "基準の展開とほぼ同じ",
+    deltaMore: (m: string): string => `基準の展開より +${m} m 広い`,
+    deltaLess: (m: string): string => `基準の展開より ${m} m 近い`,
     headlineNone: "1秒後を比較できる記録がありません。",
     quoteName: (name: string): string => `「${name}」`,
     joinNames: (names: string[]): string => names.join(""),
     headlineLead: (n: number, names: string, mean: string, st: string): string =>
       `${n}通りのうち、1秒後に守備との距離が最も広いのは${names}です（平均 ${mean} · ${st}）。`,
     headlineSimilar: (real: string, st: string): string =>
-      `実際の1秒後（${real} · ${st}）とほぼ同じです。`,
+      `基準の展開の1秒後（${real} · ${st}）とほぼ同じです。`,
     headlineMore: (real: string, st: string, gap: string): string =>
-      `実際の1秒後（${real} · ${st}）より ${gap} m 広くなります。`,
+      `基準の展開の1秒後（${real} · ${st}）より ${gap} m 広くなります。`,
   },
   question: {
     pass: (actor: string, receiver: string): string =>
@@ -161,6 +163,99 @@ export const ja: TranslationDict = {
     compareHere: "この瞬間で比較",
     toRecommended: "注目シーンへ",
   },
+  game: {
+    title: "What-if バスケ判断ゲーム",
+    subtitle: "シーンを見て判断の瞬間で止め、パス・ドライブ・シュートを選んで2つのコートですぐに比べてみましょう。",
+    progress: (done: number, total: number): string =>
+      `${done} / ${total} 完了`,
+    play: "プレイ",
+    playedBadge: "完了",
+    sceneContext: {
+      "curated-pick-and-roll": {
+        badge: "ピック＆ロール",
+        title: "ハイピック＆ロール",
+        situation: "トップでスクリーンを受けた直後、守備が寄る前の選択の瞬間",
+      },
+      "curated-weakside-kickout": {
+        badge: "ペイントアタック",
+        title: "内側に寄るディフェンス",
+        situation: "ペイントへ仕掛け、ディフェンスが内側に寄った瞬間。次の一手を選んでください",
+      },
+      "curated-transition-split": {
+        badge: "アーリーオフェンス",
+        title: "セカンダリーブレイク",
+        situation: "守備が整う前にトップへ到達した瞬間、素早く判断しましょう",
+      },
+    },
+    watchStatus: "シーンを再生中… 判断の瞬間で自動的に止まります",
+    watchReplaying: "直前の場面をもう一度再生中…",
+    ballHandler: (name: string): string =>
+      `ボールハンドラー · ${name}`,
+    decisionPrompt: "あなたならどうしますか？",
+    decisionHint: "コート上の味方の番号を押して、パス相手を選ぶこともできます。",
+    replaySetup: "直前の場面をもう一度見る",
+    backToScenes: "シーン一覧",
+    action: {
+      pass: "パス",
+      drive: "ドライブ",
+      shot: "シュート",
+    },
+    passTargetLabel: "パスする味方を選択",
+    choosePass: (name: string): string =>
+      `${name}にパス`,
+    leftCourtTitle: "基準の展開",
+    rightCourtTitle: "自分が選んだ展開",
+    rightCourtWithAction: (actionLabel: string): string =>
+      `自分が選んだ展開 · ${actionLabel}`,
+    rightCourtPassTo: (receiverName: string): string =>
+      `自分が選んだ展開 · ${receiverName}にパス`,
+    referenceLabelFictional: "基準の展開（架空の例）",
+    referenceLabelObserved: "基準の展開（観測データ）",
+    alternativeLabelRule: "仮想の展開（ルールベース）",
+    alternativeLabelModel: "仮想の展開（検証済みモデル）",
+    replayBoth: "同時にもう一度再生",
+    switchChoiceLabel: "別の選択とすぐ比較",
+    tryAnother: "別の選択を試す",
+    nextScene: "次のシーン",
+    viewDetailedAnalysis: "詳細分析を見る",
+    allScenesDoneTitle: "すべてのシーンをプレイしました",
+    allScenesDoneDesc: "別の選択をもう一度比べるか、詳細分析でコートの指標を詳しく確認してみましょう。",
+    playAgain: "最初からもう一度プレイ",
+    explainTitle: "注目ポイント",
+    explainFootnote: "成功確率や正解を断定するものではありません。データで確認できた位置と距離のみを表示します。",
+    noBallPathNote: "この選択にはボールの軌跡データがないため、選手の動きのみを表示します。",
+    shotZone: {
+      paint: "ペイントエリア",
+      midrange: "ミドルレンジ",
+      corner_three: "コーナー3P",
+      wing_three: "ウイング3P",
+      top_three: "トップ3P",
+    },
+    obsPassReceiverGap: (name: string, afterM: string, deltaText: string): string =>
+      `1秒後、${name}と最も近い守備者との距離は${afterM}です（${deltaText}）。`,
+    obsPassLane: (clearanceM: string): string =>
+      `判断の瞬間、パスコースと最も近い守備者との距離は${clearanceM}です。`,
+    obsDriveHandlerGap: (name: string, afterM: string, deltaText: string): string =>
+      `ドライブ開始から1秒後、${name}と最も近い守備者との距離は${afterM}です（${deltaText}）。`,
+    obsDriveSpace: (spaceM: string | null, rimGainM: string | null): string => {
+      const space =
+        spaceM === null
+          ? "ドライブ方向の前方に立ちはだかる守備者が少なく、リングへのスペースが空いています。"
+          : `判断の瞬間、リングへのドライブコースと最も近い守備者との距離は${spaceM}です。`;
+      return rimGainM === null ? space : `${space}1秒間でリングに${rimGainM}近づきます。`;
+    },
+    obsShotContest: (name: string, beforeM: string, afterM: string): string =>
+      `${name}と最も近い守備者との距離は、判断の瞬間が${beforeM}、1秒後が${afterM}です。`,
+    obsShotLocation: (zone: string, rimDistM: string): string =>
+      `シュート位置は${zone}、リングまでの距離は${rimDistM}です。`,
+    obsRefComparison: (refM: string): string =>
+      `基準の展開の1秒後の間隔: ${refM}`,
+    obsDeltaWider: (m: string): string =>
+      `開始時より +${m} 広い`,
+    obsDeltaTighter: (m: string): string =>
+      `開始時より -${m} 狭い`,
+    obsDeltaSimilar: "開始時とほぼ同じ間隔",
+  },
   stage: {
     keyResult: (
       name: string,
@@ -182,8 +277,8 @@ export const ja: TranslationDict = {
       afterSt: string
     ): string => `${from} m（${beforeSt}） → ${to} m（${afterSt}）`,
     keyResultActual: (actual: string, st: string): string =>
-      ` · 実際は ${actual} m（${st}）`,
-    returnedActual: "実際のプレー表示に戻りました。",
+      ` · 基準の展開は ${actual} m（${st}）`,
+    returnedActual: "基準の展開の表示に戻りました。",
     showingMode: (actionLabel: string): string => `${actionLabel}想定の軌跡を表示します。`,
     anchorBtn: (time: string): string => `基準 ${time}`,
     fromStartBtn: "最初から (0:00.0)",
@@ -197,7 +292,7 @@ export const ja: TranslationDict = {
     emptyScenes: "表示できるシーンがありません。映像と確認案内をご確認ください。",
     noObservation: "観測なし（200ms超の空白）",
     gapSwitch: "守備間隔ライン",
-    actualSwitch: "実際 +1秒位置",
+    actualSwitch: "基準の展開 +1秒位置",
     legendOffense: "○ オフェンス",
     legendDefense: "× ディフェンス",
     legendBall: "ボール",
@@ -207,7 +302,7 @@ export const ja: TranslationDict = {
     legendDefenseMove: "守備の想定反応",
     legendAfterPos: "◯ 1秒後の位置",
     legendAssumedAfterPos: "◯ 想定 +1秒",
-    legendActualAfterPos: "◇ 実際 +1秒",
+    legendActualAfterPos: "◇ 基準の展開 +1秒",
     replayAssume: "想定を再生",
     replayAssumeTip: "想定を再生 (Space)",
     pause: "一時停止",
@@ -227,7 +322,7 @@ export const ja: TranslationDict = {
     simpleHintCanAssume:
       "コート上の味方を押すとパス、リングを押すとシュートを想定します。",
     simpleHintBallMoving: "ボール移動中のため、この瞬間は想定できません。",
-    simpleActualLegend: "番号円: 想定移動 · ◯ 開始位置 · ◇ 実際 +1秒位置",
+    simpleActualLegend: "番号円: 想定移動 · ◯ 開始位置 · ◇ 基準の展開 +1秒位置",
     simpleObservedCaption: "白い円はオフェンス、×はディフェンスです。",
     simpleAssumedCaption: {
       validated_model:
@@ -258,7 +353,7 @@ export const ja: TranslationDict = {
     whatIfAria: "What-if スペース比較",
     unitM: "単位 m",
     colBefore: "基準",
-    colActual: "実際 +1秒",
+    colActual: "基準の展開 +1秒",
     colAfter: {
       pass: "パス +1秒",
       drive: "突破 +1秒",

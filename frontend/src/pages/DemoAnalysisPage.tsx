@@ -11,12 +11,13 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { api } from "../api/client";
 import { AppHeader } from "../components/AppHeader";
-import { LoginDialog, LoginPanel } from "../components/LoginCard";
+import { LoginDialog } from "../components/LoginCard";
+import { MetricsAndReviewPanel } from "../components/MetricsAndReviewPanel";
+import { NotesPanel } from "../components/NotesPanel";
 import { SyncStage } from "../components/SyncStage";
 import { WhatIfComparisonStrip } from "../components/WhatIfComparisonStrip";
-import { useLocale, useT, type Locale } from "../i18n";
-import { useMedia } from "../lib/useMedia";
-import { buildDemoUrl, navigate } from "../lib/router";
+import { useLocale, useT } from "../i18n";
+import { buildAnalysisUrl, buildGameUrl, navigate } from "../lib/router";
 import { playerLabel, serverText } from "../lib/serverCopy";
 import { findSceneAtTime } from "../lib/sync";
 import {
@@ -35,19 +36,20 @@ import {
 } from "../lib/whatif";
 import type {
   DemoSummary,
+  Note,
   Player,
   PredictionAction,
   Result,
+  Scene,
   User,
 } from "../types/api";
 
-export interface PublicLandingPageProps {
+export interface DemoAnalysisPageProps {
   user: User | null;
+  /** Null opens the first demo. */
   initialDemoId: string | null;
   initialSceneId: string | null;
   initialTMs: number | null;
-  autoFocusLogin?: boolean;
-  returnToNotice?: boolean;
   onLoggedIn: (user: User) => void;
   onLogout?: () => void;
 }
@@ -55,6 +57,8 @@ export interface PublicLandingPageProps {
 interface LoadedDemo {
   demo: DemoSummary;
   result: Result;
+  /** Example notes from the server, read-only. */
+  notes: Note[];
 }
 
 const INTERACTIVE_SELECTOR =
@@ -71,6 +75,8 @@ const MODE_KEYS: Partial<Record<string, WhatIfMode>> = {
   "4": "shot",
 };
 
+const STEP_MS = 200;
+
 /** What the player really did at each demo's stored anchor. From the catalog summaries. */
 const OBSERVED_ACTIONS: Record<string, PredictionAction> = {
   "curated-pick-and-roll": "drive",
@@ -82,21 +88,12 @@ const OBSERVED_ACTIONS: Record<string, PredictionAction> = {
   "nba-2015-xmas-lac-lal": "pass",
 };
 
-/** "2015 크리스마스 · CLE @ GSW" -> "2015 크리스마스"; without an event name, "2016.01.18". */
-export function demoEventLabel(demo: DemoSummary, locale: Locale): string {
-  const title = serverText(demo.title, locale);
-  const separator = title.indexOf(" · ");
-  const event = separator > 0 ? title.slice(0, separator).trim() : "";
-  return event && event !== demo.matchup ? event : demo.game_date.replaceAll("-", ".");
-}
-
-export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
+/** Full analysis of the public demos. Open to everyone; signing in is optional. */
+export const DemoAnalysisPage: React.FC<DemoAnalysisPageProps> = ({
   user,
   initialDemoId,
   initialSceneId,
   initialTMs,
-  autoFocusLogin = false,
-  returnToNotice = false,
   onLoggedIn,
   onLogout,
 }) => {
@@ -114,12 +111,18 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
   const [currentMs, setCurrentMs] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<0.5 | 1>(1);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [mode, setMode] = useState<WhatIfMode>("actual");
   const [choice, setChoice] = useState<WhatIfChoice | null>(null);
   const [seekRequest, setSeekRequest] = useState<{ tMs: number; nonce: number } | null>(null);
 
-  // Refs keep handleTimeChange stable, so the playback loop does not restart on every seek.
+  /** The visitor's own notes on every demo (`job_id` is the demo). Never sent to the server. */
+  const [localNotes, setLocalNotes] = useState<Note[]>([]);
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+
+  // Refs keep the handlers below stable, so the playback loop does not restart on every seek.
   const playingRef = useRef(playing);
   playingRef.current = playing;
   const seekRequestRef = useRef(seekRequest);
@@ -139,14 +142,6 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     if (initialDemoId === null) return catalog[0] ?? null;
     return catalog.find((d) => d.id === initialDemoId) ?? null;
   }, [catalog, initialDemoId]);
-
-  /** Wide screens have room for a login panel beside the demo; others open a dialog. */
-  const hasPanel = useMedia("(min-width: 1024px)") && !user;
-  /** The demo is open to everyone, so the form only appears when asked for. */
-  const [loginOpen, setLoginOpen] = useState(autoFocusLogin);
-  useEffect(() => {
-    if (autoFocusLogin) setLoginOpen(true);
-  }, [autoFocusLogin]);
 
   useEffect(() => {
     let cancelled = false;
@@ -169,15 +164,16 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     setSeekRequest({ tMs, nonce: Date.now() });
   }, []);
 
-  /** Opens the recommended moment with a What-if already chosen. False: this result has none. */
+  /** Opens the recommended moment nearest `from` with a What-if chosen. False: there is none. */
   const openDecision = useCallback(
-    (res: Result, demoId: string): boolean => {
-      const decision = findDecisionScene(res, null);
+    (res: Result, demoId: string, from: Scene | null): boolean => {
+      const decision = findDecisionScene(res, from);
       const nextChoice = decision && defaultChoiceForScene(decision);
       if (!nextChoice) return false;
       const comp = buildComparison(res, decision, nextChoice);
       setPlaying(false);
       setSelectedPlayerId(null);
+      setActiveNoteId(null);
       setActiveSceneId(decision.id);
       setChoice(nextChoice);
       setMode((comp && defaultAction(comp, OBSERVED_ACTIONS[demoId])) ?? "actual");
@@ -191,6 +187,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
   useEffect(() => {
     setPlaying(false);
     setSelectedPlayerId(null);
+    setActiveNoteId(null);
     setMode("actual");
     setChoice(null);
     setLoadFailed(false);
@@ -203,14 +200,17 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     setLoading(true);
     void (async () => {
       try {
-        const result = await api.getDemoResult(activeDemo.id);
+        const [result, notes] = await Promise.all([
+          api.getDemoResult(activeDemo.id),
+          api.listDemoNotes(activeDemo.id),
+        ]);
         if (cancelled) return;
 
+        setLoaded({ demo: activeDemo, result, notes });
         const { sceneId, tMs } = initialMomentRef.current;
-        setLoaded({ demo: activeDemo, result });
         // A moment in the URL opens as it was observed; otherwise open on a What-if.
         const hasMoment = sceneId !== null || tMs !== null;
-        if (hasMoment || !openDecision(result, activeDemo.id)) {
+        if (hasMoment || !openDecision(result, activeDemo.id, null)) {
           const clampedMs =
             tMs === null ? null : Math.max(0, Math.min(result.clip.duration_ms, Math.round(tMs)));
           const scene =
@@ -219,6 +219,10 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
             result.scenes[0] ??
             null;
           setActiveSceneId(scene?.id ?? null);
+          // A decision picked in the game is compared here too, not the recommended one.
+          if (clampedMs !== null && momentAt(result, clampedMs)?.anchorMs === clampedMs) {
+            setChoice(defaultChoiceAt(result, clampedMs));
+          }
           seekTo(clampedMs ?? scene?.start_ms ?? 0);
         }
         if (announceDemoIdRef.current === activeDemo.id) {
@@ -250,6 +254,9 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     [result, mode, choice]
   );
   const activeMode: WhatIfMode = whatIf ? mode : "actual";
+  /** The metrics panel reads the scene's stored paths, so it can only show a What-if from there. */
+  const metricsMode: WhatIfMode =
+    whatIf && whatIf.anchorMs === activeScene?.prediction?.anchor_ms ? mode : "actual";
 
   const decisionScene = useMemo(
     () => result && findDecisionScene(result, activeScene),
@@ -266,11 +273,17 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     );
   }, [result, decisionScene, recommendedMs, choice]);
 
+  const notes = useMemo(
+    () => [...(loaded?.notes ?? []), ...localNotes.filter((n) => n.job_id === loadedDemoId)],
+    [loaded, localNotes, loadedDemoId]
+  );
+  const noteTimestampsMs = useMemo(() => notes.map((n) => n.t_ms), [notes]);
+
   const handleSelectDemo = (demo: DemoSummary) => {
     if (demo.id === activeDemo?.id) return;
     announceDemoIdRef.current = demo.id;
     setPlaying(false);
-    navigate(buildDemoUrl(demo.id));
+    navigate(buildAnalysisUrl(demo.id));
   };
 
   const handleTimeChange = useCallback(
@@ -297,68 +310,43 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     [result, seekTo]
   );
 
-  // Refs keep it stable, because the playback loop restarts when this changes.
   const atEndRef = useRef(false);
   atEndRef.current = result !== null && currentMs >= result.clip.duration_ms;
-  const assumingRef = useRef(false);
-  assumingRef.current = activeMode !== "actual";
   const handleTogglePlay = useCallback(() => {
-    if (assumingRef.current) {
-      // A new choice object plays the assumption again.
-      setChoice((prev) => prev && { ...prev });
-      return;
-    }
-    if (!playingRef.current && atEndRef.current) seekTo(0);
+    if (!playingRef.current && atEndRef.current) handleTimeChange(0);
     setPlaying((prev) => !prev);
-  }, [seekTo]);
+  }, [handleTimeChange]);
 
-  /** Moving through time always shows what really happened. */
-  const handleSeek = useCallback(
-    (tMs: number, options?: { fromVideo?: boolean }) => {
-      setMode("actual");
-      handleTimeChange(tMs, options);
-    },
-    [handleTimeChange]
-  );
-
-  /** Starts a What-if with whoever has the ball, from the moment on screen. */
-  const handleAssume = useCallback(
-    (action: PredictionAction, receiverId?: string) => {
-      const moment = result && momentAt(result, currentMs);
-      if (!result || !moment) return;
-      setPlaying(false);
-      setSelectedPlayerId(null);
-      setChoice(
-        receiverId === undefined
-          ? defaultChoiceAt(result, moment.anchorMs)
-          : { anchorMs: moment.anchorMs, receiverId }
-      );
-      setMode(action);
-      handleTimeChange(moment.anchorMs);
-    },
-    [result, currentMs, handleTimeChange]
-  );
+  const handleToggleSpeed = useCallback(() => {
+    setSpeed((prev) => (prev === 1 ? 0.5 : 1));
+  }, []);
 
   const handleSelectMode = useCallback(
     (next: WhatIfMode) => {
       if (!result || !comparison) return;
-      if (next !== "actual") {
-        // Not handleAssume: stored paths stay selectable where the ball is not verified.
-        if (!comparison.outcomes.some((o) => o.mode === next && o.spacing)) return;
-        setPlaying(false);
-        setSelectedPlayerId(null);
-        // Keeping the receiver stops the pass card from changing when it is clicked.
-        setChoice(choice ? { ...choice } : defaultChoiceAt(result, comparison.anchorMs));
-        setMode(next);
-        handleTimeChange(comparison.anchorMs);
+      if (next !== "actual" && !comparison.outcomes.some((o) => o.mode === next && o.spacing)) {
         return;
       }
       setPlaying(false);
-      setMode("actual");
-      handleTimeChange(comparison.anchorMs + (comparison.actual ? WHAT_IF_MS : 0));
+      setMode(next);
+      if (next === "actual") {
+        handleTimeChange(comparison.anchorMs + (comparison.actual ? WHAT_IF_MS : 0));
+        return;
+      }
+      setChoice((prev) => prev ?? defaultChoiceAt(result, comparison.anchorMs));
+      handleTimeChange(comparison.anchorMs);
     },
-    [result, comparison, choice, handleTimeChange]
+    [result, comparison, handleTimeChange]
   );
+
+  /** Compares the options from another moment, with whoever has the ball then. */
+  const handleCompareAt = (anchorMs: number, action: PredictionAction) => {
+    if (!result) return;
+    setPlaying(false);
+    setChoice(defaultChoiceAt(result, anchorMs));
+    setMode(action);
+    handleTimeChange(anchorMs);
+  };
 
   const handleWatchFromStart = useCallback(() => {
     setMode("actual");
@@ -366,21 +354,49 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     setPlaying(true);
   }, [handleTimeChange]);
 
+  /** Shows an observed moment and puts it in the URL, so it can be shared. */
+  const openMoment = (sceneId: string, tMs: number) => {
+    setPlaying(false);
+    setMode("actual");
+    setActiveSceneId(sceneId);
+    seekTo(tMs);
+    if (loadedDemoId) {
+      navigate(buildAnalysisUrl(loadedDemoId, { sceneId, tMs }), { replace: true });
+    }
+  };
+
+  const handleSelectScene = (scene: Scene) => {
+    setChoice(null);
+    setActiveNoteId(null);
+    openMoment(scene.id, scene.start_ms);
+  };
+
+  const handleSelectNote = (note: Note) => {
+    setActiveNoteId(note.id);
+    openMoment(note.scene_id, note.t_ms);
+  };
+
+  const handleNoteCreated = (note: Note) => {
+    setLocalNotes((prev) => [...prev, note]);
+    setActiveNoteId(note.id);
+  };
+
   // Keyboard shortcuts: Space (play/pause), ArrowLeft (-200ms), ArrowRight (+200ms), 1-4 (mode)
-  const stageReady = result !== null && !busy && !loadFailed;
+  const stageReady = result !== null && !busy && !loadFailed && !loginOpen;
   useEffect(() => {
     if (!stageReady) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      // Alt/Cmd + arrows are browser history shortcuts.
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+
       const nextMode = MODE_KEYS[e.key];
       if (nextMode) {
-        if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+        if (e.repeat) return;
         if (e.target instanceof Element && e.target.closest(TEXT_ENTRY_SELECTOR)) return;
         handleSelectMode(nextMode);
         return;
       }
 
-      // Alt/Cmd + arrows are browser history shortcuts.
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.target instanceof Element && e.target.closest(INTERACTIVE_SELECTOR)) return;
 
       if (e.code === "Space" || e.key === " ") {
@@ -388,15 +404,15 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
         if (!e.repeat) handleTogglePlay();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        handleSeek(currentMs - 200);
+        handleTimeChange(currentMs - STEP_MS);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        handleSeek(currentMs + 200);
+        handleTimeChange(currentMs + STEP_MS);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [stageReady, currentMs, handleSeek, handleTogglePlay, handleSelectMode]);
+  }, [stageReady, currentMs, handleTimeChange, handleTogglePlay, handleSelectMode]);
 
   const renderBody = () => {
     if (catalogFailed || loadFailed) {
@@ -438,6 +454,7 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     }
 
     const { demo } = loaded;
+    const source = t.source[loaded.result.data_source];
     const localized = (player: Player): Player => ({
       ...player,
       label: playerLabel(player.label, locale),
@@ -458,10 +475,12 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
     const widestAction = comparison && defaultAction(comparison);
 
     return (
-      <VStack gap={5} aria-busy={busy} inert={busy} className={busy ? "opacity-60" : ""}>
+      <VStack gap={6} aria-busy={busy} inert={busy} className={busy ? "opacity-60" : ""}>
         <VStack gap={1}>
           <Heading level={1}>{question || serverText(demo.summary, locale)}</Heading>
-          <Text type="supporting">{t.source[loaded.result.data_source].label}</Text>
+          <Text type="supporting" as="p">
+            <strong>{source.label}</strong> · {source.caveat}
+          </Text>
         </VStack>
         {comparison && (
           <WhatIfComparisonStrip
@@ -473,42 +492,68 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
             onSelect={handleSelectMode}
             actions={
               <>
-                <Button label={t.landing.watchFromStart} onClick={handleWatchFromStart} />
                 {widestAction && pausedMoment && pausedMoment.anchorMs !== comparison.anchorMs && (
                   <Button
                     label={t.landing.compareHere}
-                    onClick={() => handleAssume(widestAction)}
+                    onClick={() => handleCompareAt(pausedMoment.anchorMs, widestAction)}
                   />
                 )}
                 {comparison.anchorMs !== recommendedMs && (
                   <Button
                     label={t.landing.toRecommended}
-                    onClick={() => openDecision(loaded.result, demo.id)}
+                    onClick={() => openDecision(loaded.result, demo.id, activeScene)}
                   />
                 )}
               </>
             }
           />
         )}
-        <SyncStage
-          key={demo.id}
-          result={loaded.result}
-          scene={activeScene}
-          currentMs={currentMs}
-          playing={playing}
-          speed={1}
-          selectedPlayerId={selectedPlayerId}
-          mode={activeMode}
-          comparison={comparison}
-          onWatchFromStart={handleWatchFromStart}
-          choice={choice}
-          onAssume={handleAssume}
-          onTimeChange={handleSeek}
-          onTogglePlay={handleTogglePlay}
-          onSelectPlayer={setSelectedPlayerId}
-          seekRequest={seekRequest}
-          simple
-        />
+        <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+          {/* No `onAssume`: here a click on a player selects them instead of assuming a pass. */}
+          <SyncStage
+            key={demo.id}
+            result={loaded.result}
+            scene={activeScene}
+            currentMs={currentMs}
+            playing={playing}
+            speed={speed}
+            selectedPlayerId={selectedPlayerId}
+            mode={activeMode}
+            comparison={comparison}
+            choice={choice}
+            onWatchFromStart={handleWatchFromStart}
+            onTimeChange={handleTimeChange}
+            onTogglePlay={handleTogglePlay}
+            onToggleSpeed={handleToggleSpeed}
+            onSelectPlayer={setSelectedPlayerId}
+            seekRequest={seekRequest}
+            noteTimestampsMs={noteTimestampsMs}
+          />
+          <div className="min-w-0 space-y-4">
+            <MetricsAndReviewPanel
+              result={loaded.result}
+              scene={activeScene}
+              currentMs={currentMs}
+              mode={metricsMode}
+              onSelectScene={handleSelectScene}
+              selectedPlayerId={selectedPlayerId}
+              onSelectPlayer={setSelectedPlayerId}
+            />
+            <NotesPanel
+              key={demo.id}
+              jobId={demo.id}
+              scenes={loaded.result.scenes}
+              activeScene={activeScene}
+              currentMs={currentMs}
+              notes={notes}
+              activeNoteId={activeNoteId}
+              onNoteCreated={handleNoteCreated}
+              onSelectNote={handleSelectNote}
+              demoMode
+              onRequestLogin={user ? undefined : () => setLoginOpen(true)}
+            />
+          </div>
+        </div>
       </VStack>
     );
   };
@@ -519,11 +564,17 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
       variant="surface"
       mobileNav={false}
       topNav={
-        user ? (
-          <AppHeader user={user} backToJobs onLogout={onLogout} title={t.landing.demoTitle} />
-        ) : (
-          <AppHeader user={null} onLoginClick={hasPanel ? undefined : () => setLoginOpen(true)} />
-        )
+        <AppHeader
+          user={user}
+          backToJobs={user !== null}
+          onLogout={onLogout}
+          onLoginClick={() => setLoginOpen(true)}
+          secondaryAction={{
+            label: t.header.gameMode,
+            // Not "/", which is the job list for a signed-in coach.
+            href: activeDemo ? buildGameUrl(activeDemo.id) : "/play",
+          }}
+        />
       }
     >
       <p className="sr-only" aria-live="polite">
@@ -533,51 +584,35 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
           </span>
         )}
       </p>
-      <div className="flex justify-center">
-        <VStack
-          gap={5}
-          paddingInline={4}
-          paddingBlockStart={3}
-          paddingBlockEnd={10}
-          className="demo-column min-w-0 flex-1"
-        >
-          {catalog && catalog.length > 0 && (
-            <nav aria-label={t.landing.demoTabsAria}>
-              <TabList
-                value={activeDemo?.id ?? ""}
-                onChange={(id) => {
-                  const demo = catalog.find((d) => d.id === id);
-                  if (demo) handleSelectDemo(demo);
-                }}
-                size="lg"
-                edge="outset"
-                hasDivider
-              >
-                {catalog.map((demo) => (
-                  <Tab key={demo.id} value={demo.id} label={demo.matchup} />
-                ))}
-              </TabList>
-            </nav>
-          )}
-          {renderBody()}
-        </VStack>
-        {hasPanel && (
-          <aside aria-label={t.landing.loginAsideAria} className="w-[300px] flex-none pt-3 pr-4">
-            <LoginPanel
-              showLogin={loginOpen}
-              onShowLogin={setLoginOpen}
-              onLoggedIn={onLoggedIn}
-              returnToNotice={returnToNotice}
-            />
-          </aside>
+      <div className="mx-auto max-w-7xl space-y-5 px-4 pt-3 pb-10 sm:px-6">
+        {catalog && catalog.length > 0 && (
+          <nav aria-label={t.landing.demoTabsAria}>
+            <TabList
+              value={activeDemo?.id ?? ""}
+              onChange={(id) => {
+                const demo = catalog.find((d) => d.id === id);
+                if (demo) handleSelectDemo(demo);
+              }}
+              size="lg"
+              edge="outset"
+              hasDivider
+            >
+              {catalog.map((demo) => (
+                <Tab key={demo.id} value={demo.id} label={demo.matchup} />
+              ))}
+            </TabList>
+          </nav>
         )}
+        {renderBody()}
       </div>
-      {!user && !hasPanel && (
+      {!user && (
         <LoginDialog
           isOpen={loginOpen}
           onClose={() => setLoginOpen(false)}
-          onLoggedIn={onLoggedIn}
-          returnToNotice={returnToNotice}
+          onLoggedIn={(loggedInUser) => {
+            setLoginOpen(false);
+            onLoggedIn(loggedInUser);
+          }}
         />
       )}
     </AppShell>

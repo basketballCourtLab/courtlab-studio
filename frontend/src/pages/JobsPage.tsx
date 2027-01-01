@@ -5,11 +5,10 @@ import { api, ApiClientError } from "../api/client";
 import { AppHeader } from "../components/AppHeader";
 import { ClipUploader } from "../components/ClipUploader";
 import { LOCALES, useLocale, useT } from "../i18n";
-import { buildDemoUrl, buildJobUrl, navigate } from "../lib/router";
-import { errorText, serverText } from "../lib/serverCopy";
+import { buildAnalysisUrl, buildJobUrl, navigate } from "../lib/router";
+import { demoEventLabel, errorText, serverText } from "../lib/serverCopy";
 import { JOB_STATE_META } from "../lib/sync";
 import type { DemoSummary, Job, JobState, User } from "../types/api";
-import { demoEventLabel } from "./PublicLandingPage";
 
 export interface JobsPageProps {
   user: User;
@@ -148,7 +147,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                 <button
                   key={demo.id}
                   type="button"
-                  onClick={() => navigate(buildDemoUrl(demo.id))}
+                  onClick={() => navigate(buildAnalysisUrl(demo.id))}
                   aria-label={t.jobs.openDemoAria(demo.matchup, demoEventLabel(demo, locale))}
                   className="btn !min-h-[40px] !px-2 text-xs"
                 >

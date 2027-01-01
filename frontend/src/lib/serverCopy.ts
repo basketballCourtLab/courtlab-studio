@@ -1,5 +1,5 @@
 import type { Locale } from "../i18n/locale";
-import type { Note } from "../types/api";
+import type { DemoSummary, Note } from "../types/api";
 
 type NonKoLocale = Exclude<Locale, "ko">;
 type LocalizedRecord = Record<NonKoLocale, string>;
@@ -407,6 +407,14 @@ const HTTP_FALLBACK: Record<NonKoLocale, (status: string) => string> = {
 export function serverText(raw: string, locale: Locale): string {
   if (locale === "ko") return raw;
   return SERVER_STRINGS[raw]?.[locale] ?? raw;
+}
+
+/** "2015 크리스마스 · CLE @ GSW" -> "2015 크리스마스"; without an event name, "2016.01.18". */
+export function demoEventLabel(demo: DemoSummary, locale: Locale): string {
+  const title = serverText(demo.title, locale);
+  const separator = title.indexOf(" · ");
+  const event = separator > 0 ? title.slice(0, separator).trim() : "";
+  return event && event !== demo.matchup ? event : demo.game_date.replaceAll("-", ".");
 }
 
 export function errorText(code: string, raw: string, locale: Locale): string {

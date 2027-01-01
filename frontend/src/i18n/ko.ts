@@ -5,6 +5,7 @@ import type {
   PredictionAction,
   ReviewIssue,
 } from "../types/api";
+import type { ShotZone } from "../lib/gameMetrics";
 
 export const ko = {
   meta: {
@@ -29,9 +30,11 @@ export const ko = {
     login: "코치 로그인",
     logout: "로그아웃",
     language: "언어 선택",
+    gameMode: "게임 모드",
+    detailedAnalysis: "상세 분석",
   },
   mode: {
-    actual: "실제 경기",
+    actual: "기준 전개",
     pass: "패스 가정",
     drive: "돌파 가정",
     shot: "슛 가정",
@@ -94,7 +97,7 @@ export const ko = {
       caveat: "공개 데이터셋으로 만든 데모입니다. 원본 자료와 함께 확인하세요.",
     },
     fictional_curated_demo: {
-      label: "가상 창작 시나리오",
+      label: "가상 시나리오 · 규칙 기반 예시",
       caveat: "팀, 선수, 움직임을 모두 직접 창작한 가상 장면이며 실제 경기가 아닙니다.",
     },
   } as Record<DataSource, { label: string; caveat: string }>,
@@ -116,23 +119,23 @@ export const ko = {
     mostOpen: (player: string, dist: string): string => `최대 여유: ${player} · ${dist}`,
     receiver: (name: string): string => `받는 선수: ${name}`,
     realAlso: (actionLabel: string): string =>
-      `실제 선택도 ${actionLabel} · 계산한 가정 경로`,
+      `기준 전개의 선택도 ${actionLabel} · 계산한 가정 경로`,
     disclaimer:
       "득점 확률이나 ‘정답’이 아닌 수비 거리 기준 공간 비교입니다. 공격수 5명의 최근접 수비 거리 평균 기준: 여유 있음 ≥ 2.7 m · 보통 2.0–2.7 m · 막힘 < 2.0 m (가정 경로는 실험 시나리오)",
-    deltaNone: "비교할 실제 기록 없음",
-    deltaActual: (signedM: string): string => `기준 대비 ${signedM} m`,
-    deltaSimilar: "실제와 비슷",
-    deltaMore: (m: string): string => `실제보다 +${m} m 여유`,
-    deltaLess: (m: string): string => `실제보다 ${m} m 더 붙음`,
+    deltaNone: "비교할 기준 전개 없음",
+    deltaActual: (signedM: string): string => `시작 대비 ${signedM} m`,
+    deltaSimilar: "기준 전개와 비슷",
+    deltaMore: (m: string): string => `기준 전개보다 +${m} m 여유`,
+    deltaLess: (m: string): string => `기준 전개보다 ${m} m 더 붙음`,
     headlineNone: "1초 뒤를 비교할 수 있는 기록이 없습니다.",
     quoteName: (name: string): string => `‘${name}’`,
     joinNames: (names: string[]): string => names.join(", "),
     headlineLead: (n: number, names: string, mean: string, st: string): string =>
       `${n}가지 중 1초 뒤 수비와 가장 멀어지는 쪽은 ${names}입니다(평균 ${mean} · ${st}).`,
     headlineSimilar: (real: string, st: string): string =>
-      `실제 1초 뒤(${real} · ${st})와 비슷합니다.`,
+      `기준 전개의 1초 뒤(${real} · ${st})와 비슷합니다.`,
     headlineMore: (real: string, st: string, gap: string): string =>
-      `실제 1초 뒤(${real} · ${st})보다 ${gap} m 더 여유가 생깁니다.`,
+      `기준 전개의 1초 뒤(${real} · ${st})보다 ${gap} m 더 여유가 생깁니다.`,
   },
   question: {
     pass: (actor: string, receiver: string): string =>
@@ -166,6 +169,101 @@ export const ko = {
     compareHere: "이 순간으로 비교",
     toRecommended: "추천 순간으로",
   },
+  game: {
+    title: "What-if 농구 판단 게임",
+    subtitle: "장면을 보고 순간을 멈춘 뒤, 직접 패스·돌파·슛을 골라 두 코트에서 바로 비교해 보세요.",
+    progress: (done: number, total: number): string =>
+      `${done} / ${total} 완료`,
+    play: "플레이",
+    playedBadge: "완료",
+    sceneContext: {
+      "curated-pick-and-roll": {
+        badge: "픽앤롤",
+        title: "하이 픽앤롤",
+        situation: "톱에서 스크린을 받은 직후, 수비가 붙기 전 선택의 순간",
+      },
+      "curated-weakside-kickout": {
+        badge: "페인트 터치",
+        title: "안쪽으로 좁혀든 수비",
+        situation: "페인트를 공략하며 수비가 안쪽으로 좁혀든 순간, 다음 선택을 결정하세요",
+      },
+      "curated-transition-split": {
+        badge: "얼리 오펜스",
+        title: "세컨더리 브레이크",
+        situation: "수비 정비가 끝나기 전 톱에 도착한 순간, 빠르게 판단하세요",
+      },
+    } as Record<string, { badge: string; title: string; situation: string }>,
+    watchStatus: "장면 재생 중… 판단 시점에서 자동으로 멈춥니다",
+    watchReplaying: "준비 장면 다시 보는 중…",
+    ballHandler: (name: string): string =>
+      `볼 핸들러 · ${name}`,
+    decisionPrompt: "당신이라면 어떤 선택을 하시겠습니까?",
+    decisionHint: "코트에서 동료 번호를 직접 눌러 패스 대상을 고를 수도 있습니다.",
+    replaySetup: "준비 장면 다시 보기",
+    backToScenes: "장면 목록",
+    action: {
+      pass: "패스",
+      drive: "돌파",
+      shot: "슛",
+    } as Record<PredictionAction, string>,
+    passTargetLabel: "패스할 동료 선택",
+    choosePass: (name: string): string =>
+      `${name}에게 패스`,
+    leftCourtTitle: "기준 전개",
+    rightCourtTitle: "내가 선택한 전개",
+    rightCourtWithAction: (actionLabel: string): string =>
+      `내가 선택한 전개 · ${actionLabel}`,
+    rightCourtPassTo: (receiverName: string): string =>
+      `내가 선택한 전개 · ${receiverName}에게 패스`,
+    referenceLabelFictional: "기준 전개 (가상 예시)",
+    referenceLabelObserved: "기준 전개 (관측 데이터)",
+    alternativeLabelRule: "가상 전개 (규칙 기반)",
+    alternativeLabelModel: "가상 전개 (검증 모델)",
+    replayBoth: "동시 다시 재생",
+    switchChoiceLabel: "다른 선택 바로 비교",
+    tryAnother: "다른 선택 해보기",
+    nextScene: "다음 장면",
+    viewDetailedAnalysis: "상세 분석 보기",
+    allScenesDoneTitle: "준비된 장면을 모두 플레이했습니다",
+    allScenesDoneDesc: "다른 선택을 다시 비교하거나 상세 분석에서 코트 지표를 자세히 살펴보세요.",
+    playAgain: "처음부터 다시 플레이",
+    explainTitle: "핵심 관찰",
+    explainFootnote: "성공 확률이나 정답을 단정하지 않습니다. 데이터에서 확인된 위치와 거리만 표시합니다.",
+    noBallPathNote: "이 선택에는 별도 공 궤적 데이터가 없어 선수 움직임만 표시합니다.",
+    shotZone: {
+      paint: "페인트 존",
+      midrange: "미드레인지",
+      corner_three: "코너 3점",
+      wing_three: "윙 3점",
+      top_three: "톱 3점",
+    } as Record<ShotZone, string>,
+    /** Distances below are already formatted with their unit, e.g. “1.8 m”. */
+    obsPassReceiverGap: (name: string, afterM: string, deltaText: string): string =>
+      `${name}의 1초 뒤 최근접 수비 거리는 ${afterM}입니다 (${deltaText}).`,
+    obsPassLane: (clearanceM: string): string =>
+      `판단 시점 패스 경로와 가장 가까운 수비 거리는 ${clearanceM}입니다.`,
+    obsDriveHandlerGap: (name: string, afterM: string, deltaText: string): string =>
+      `돌파 1초 뒤 ${name}의 최근접 수비 거리는 ${afterM}입니다 (${deltaText}).`,
+    /** `spaceM` null: no defender level or ahead. `rimGainM` null: unknown, or no closer to the rim. */
+    obsDriveSpace: (spaceM: string | null, rimGainM: string | null): string => {
+      const space =
+        spaceM === null
+          ? "돌파 방향 앞쪽에 막아선 수비가 적어 림 방향 공간이 열려 있습니다."
+          : `판단 시점 림 방향 돌파 경로와 가장 가까운 수비 거리는 ${spaceM}입니다.`;
+      return rimGainM === null ? space : `${space} 1초 동안 림에 ${rimGainM} 가까워집니다.`;
+    },
+    obsShotContest: (name: string, beforeM: string, afterM: string): string =>
+      `${name}의 최근접 수비 거리는 판단 시점 ${beforeM}, 1초 뒤 ${afterM}입니다.`,
+    obsShotLocation: (zone: string, rimDistM: string): string =>
+      `슛 위치는 ${zone}, 림까지 거리는 ${rimDistM}입니다.`,
+    obsRefComparison: (refM: string): string =>
+      `기준 전개 1초 뒤 간격: ${refM}`,
+    obsDeltaWider: (m: string): string =>
+      `시작 대비 +${m} 여유`,
+    obsDeltaTighter: (m: string): string =>
+      `시작 대비 -${m} 좁아짐`,
+    obsDeltaSimilar: "시작과 비슷한 간격",
+  },
   stage: {
     keyResult: (
       name: string,
@@ -187,8 +285,8 @@ export const ko = {
       afterSt: string
     ): string => `${from} m(${beforeSt}) → ${to} m(${afterSt})`,
     keyResultActual: (actual: string, st: string): string =>
-      ` · 실제로는 ${actual} m(${st})`,
-    returnedActual: "관측 화면으로 돌아왔습니다.",
+      ` · 기준 전개는 ${actual} m(${st})`,
+    returnedActual: "기준 전개 화면으로 돌아왔습니다.",
     showingMode: (actionLabel: string): string => `${actionLabel} 가정 경로를 표시합니다.`,
     anchorBtn: (time: string): string => `기준 시점 ${time}`,
     fromStartBtn: "처음부터 (0:00.0)",
@@ -202,7 +300,7 @@ export const ko = {
     emptyScenes: "표시할 장면이 없습니다. 영상과 검토 안내를 확인해 주세요.",
     noObservation: "관측 없음 (200ms 초과 공백)",
     gapSwitch: "수비 간격선",
-    actualSwitch: "실제 +1초 위치",
+    actualSwitch: "기준 전개 +1초 위치",
     legendOffense: "○ 공격",
     legendDefense: "× 수비",
     legendBall: "공",
@@ -212,7 +310,7 @@ export const ko = {
     legendDefenseMove: "수비 가정 반응",
     legendAfterPos: "◯ 1초 뒤 위치",
     legendAssumedAfterPos: "◯ 가정 +1초 위치",
-    legendActualAfterPos: "◇ 실제 +1초 위치",
+    legendActualAfterPos: "◇ 기준 전개 +1초 위치",
     replayAssume: "가정 다시 보기",
     replayAssumeTip: "가정 다시 보기 (Space)",
     pause: "일시정지",
@@ -231,7 +329,7 @@ export const ko = {
     timeProgress: (cur: string, total: string): string => `현재 ${cur} / 전체 ${total}`,
     simpleHintCanAssume: "코트에서 동료를 누르면 패스, 골대를 누르면 슛을 가정합니다.",
     simpleHintBallMoving: "공이 이동 중이라 지금은 가정할 수 없습니다.",
-    simpleActualLegend: "번호 원: 가정 이동 · ◯ 출발 위치 · ◇ 실제 +1초 위치",
+    simpleActualLegend: "번호 원: 가정 이동 · ◯ 출발 위치 · ◇ 기준 전개 +1초 위치",
     simpleObservedCaption: "흰 원은 공격, ×는 수비입니다.",
     simpleAssumedCaption: {
       validated_model:
@@ -262,7 +360,7 @@ export const ko = {
     whatIfAria: "What-if 스페이싱 비교",
     unitM: "단위 m",
     colBefore: "기준",
-    colActual: "실제 +1초",
+    colActual: "기준 전개 +1초",
     colAfter: {
       pass: "패스 +1초",
       drive: "돌파 +1초",

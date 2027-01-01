@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
+    "test": "out=$(mktemp -d) && trap 'rm -rf \"$out\"' EXIT && esbuild src/lib/__tests__/*.test.ts --bundle --platform=node --format=esm --sourcemap=inline --outdir=\"$out\" --out-extension:.js=.mjs --log-level=warning && node --enable-source-maps --test \"$out\"/*.test.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },

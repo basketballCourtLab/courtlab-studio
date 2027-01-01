@@ -23,9 +23,11 @@ export const zh: TranslationDict = {
     login: "登录",
     logout: "退出登录",
     language: "选择语言",
+    gameMode: "游戏模式",
+    detailedAnalysis: "详细分析",
   },
   mode: {
-    actual: "实际回合",
+    actual: "基准回合",
     pass: "假设传球",
     drive: "假设突破",
     shot: "假设投篮",
@@ -84,7 +86,7 @@ export const zh: TranslationDict = {
       caveat: "基于公开数据集构建的演示，请结合原始资料核对。",
     },
     fictional_curated_demo: {
-      label: "原创虚构情景",
+      label: "虚构情景 · 基于规则的示例",
       caveat: "球队、球员和跑动均为原创虚构，并非真实比赛。",
     },
   },
@@ -106,23 +108,23 @@ export const zh: TranslationDict = {
     mostOpen: (player: string, dist: string): string => `空间最大球员：${player} · ${dist}`,
     receiver: (name: string): string => `接球人：${name}`,
     realAlso: (actionLabel: string): string =>
-      `实际选择也是${actionLabel} · 推算路线`,
+      `基准回合的选择也是${actionLabel} · 推算路线`,
     disclaimer:
       "仅按防守距离比较空间，并非得分概率或“正确答案”。5名进攻球员与最近防守人的平均距离：空位 ≥ 2.7 m · 一般 2.0–2.7 m · 贴防 < 2.0 m（假设路线为实验情景）",
-    deltaNone: "无实际数据可比较",
-    deltaActual: (signedM: string): string => `较基准 ${signedM} m`,
-    deltaSimilar: "与实际相近",
-    deltaMore: (m: string): string => `比实际多 ${m} m`,
-    deltaLess: (m: string): string => `比实际少 ${m} m`,
+    deltaNone: "无基准回合可比较",
+    deltaActual: (signedM: string): string => `较开始时 ${signedM} m`,
+    deltaSimilar: "与基准回合相近",
+    deltaMore: (m: string): string => `比基准回合多 ${m} m`,
+    deltaLess: (m: string): string => `比基准回合少 ${m} m`,
     headlineNone: "没有可比较的1秒后数据。",
     quoteName: (name: string): string => `“${name}”`,
     joinNames: (names: string[]): string => names.join("、"),
     headlineLead: (n: number, names: string, mean: string, st: string): string =>
       `${n}种情况中，1秒后与防守人距离最大的是${names}（平均 ${mean} · ${st}）。`,
     headlineSimilar: (real: string, st: string): string =>
-      `与实际1秒后（${real} · ${st}）相近。`,
+      `与基准回合1秒后（${real} · ${st}）相近。`,
     headlineMore: (real: string, st: string, gap: string): string =>
-      `比实际1秒后（${real} · ${st}）多 ${gap} m。`,
+      `比基准回合1秒后（${real} · ${st}）多 ${gap} m。`,
   },
   question: {
     pass: (actor: string, receiver: string): string =>
@@ -156,6 +158,99 @@ export const zh: TranslationDict = {
     compareHere: "以此刻进行对比",
     toRecommended: "回到关键时刻",
   },
+  game: {
+    title: "What-if 篮球决策游戏",
+    subtitle: "观看片段，在关键时刻暂停，亲自选择传球、突破或投篮，并在两块球场上即时对比。",
+    progress: (done: number, total: number): string =>
+      `已完成 ${done} / ${total}`,
+    play: "开始",
+    playedBadge: "已完成",
+    sceneContext: {
+      "curated-pick-and-roll": {
+        badge: "挡拆",
+        title: "高位挡拆",
+        situation: "刚在弧顶借到掩护，防守贴上来之前的选择时刻",
+      },
+      "curated-weakside-kickout": {
+        badge: "油漆区进攻",
+        title: "协防收缩瞬间",
+        situation: "切入油漆区、协防向内收缩的瞬间，决定下一步选择",
+      },
+      "curated-transition-split": {
+        badge: "早攻",
+        title: "二次快攻",
+        situation: "在防守落位前抵达弧顶，请快速判断",
+      },
+    },
+    watchStatus: "片段播放中… 将在决策时刻自动暂停",
+    watchReplaying: "正在重播决策前的片段…",
+    ballHandler: (name: string): string =>
+      `持球人 · ${name}`,
+    decisionPrompt: "如果是你，会怎么选？",
+    decisionHint: "也可以直接点击球场上的队友号码来选择传球对象。",
+    replaySetup: "重看决策前的片段",
+    backToScenes: "片段列表",
+    action: {
+      pass: "传球",
+      drive: "突破",
+      shot: "投篮",
+    },
+    passTargetLabel: "选择传球对象",
+    choosePass: (name: string): string =>
+      `传给${name}`,
+    leftCourtTitle: "基准回合",
+    rightCourtTitle: "我选择的回合",
+    rightCourtWithAction: (actionLabel: string): string =>
+      `我选择的回合 · ${actionLabel}`,
+    rightCourtPassTo: (receiverName: string): string =>
+      `我选择的回合 · 传给${receiverName}`,
+    referenceLabelFictional: "基准回合（虚构示例）",
+    referenceLabelObserved: "基准回合（观测数据）",
+    alternativeLabelRule: "假设回合（基于规则）",
+    alternativeLabelModel: "假设回合（已验证模型）",
+    replayBoth: "同时重播",
+    switchChoiceLabel: "直接对比其他选择",
+    tryAnother: "试试其他选择",
+    nextScene: "下一个片段",
+    viewDetailedAnalysis: "查看详细分析",
+    allScenesDoneTitle: "所有片段均已完成",
+    allScenesDoneDesc: "可以再次对比其他选择，或在详细分析中深入查看球场指标。",
+    playAgain: "从头再玩一次",
+    explainTitle: "关键观察",
+    explainFootnote: "不对成功概率或正确答案下定论，仅显示数据中可确认的位置与距离。",
+    noBallPathNote: "该选择没有单独的球路数据，仅显示球员跑动。",
+    shotZone: {
+      paint: "油漆区",
+      midrange: "中距离",
+      corner_three: "底角三分",
+      wing_three: "侧翼三分",
+      top_three: "弧顶三分",
+    },
+    obsPassReceiverGap: (name: string, afterM: string, deltaText: string): string =>
+      `1秒后，${name}与最近防守人的距离为 ${afterM}（${deltaText}）。`,
+    obsPassLane: (clearanceM: string): string =>
+      `决策时刻，传球路线与最近防守人的距离为 ${clearanceM}。`,
+    obsDriveHandlerGap: (name: string, afterM: string, deltaText: string): string =>
+      `突破1秒后，${name}与最近防守人的距离为 ${afterM}（${deltaText}）。`,
+    obsDriveSpace: (spaceM: string | null, rimGainM: string | null): string => {
+      const space =
+        spaceM === null
+          ? "突破方向前方的防守人较少，通往篮筐的空间已打开。"
+          : `决策时刻，通往篮筐的突破路线与最近防守人的距离为 ${spaceM}。`;
+      return rimGainM === null ? space : `${space}1秒内向篮筐靠近 ${rimGainM}。`;
+    },
+    obsShotContest: (name: string, beforeM: string, afterM: string): string =>
+      `${name}与最近防守人的距离在决策时刻为 ${beforeM}，1秒后为 ${afterM}。`,
+    obsShotLocation: (zone: string, rimDistM: string): string =>
+      `投篮位置为${zone}，距篮筐 ${rimDistM}。`,
+    obsRefComparison: (refM: string): string =>
+      `基准回合1秒后的间距：${refM}`,
+    obsDeltaWider: (m: string): string =>
+      `较开始时多 ${m}`,
+    obsDeltaTighter: (m: string): string =>
+      `较开始时少 ${m}`,
+    obsDeltaSimilar: "与开始时间距相近",
+  },
   stage: {
     keyResult: (
       name: string,
@@ -177,8 +272,8 @@ export const zh: TranslationDict = {
       afterSt: string
     ): string => `${from} m（${beforeSt}） → ${to} m（${afterSt}）`,
     keyResultActual: (actual: string, st: string): string =>
-      ` · 实际为 ${actual} m（${st}）`,
-    returnedActual: "已返回实际回合视图。",
+      ` · 基准回合为 ${actual} m（${st}）`,
+    returnedActual: "已返回基准回合视图。",
     showingMode: (actionLabel: string): string => `正在显示${actionLabel}假设路线。`,
     anchorBtn: (time: string): string => `基准 ${time}`,
     fromStartBtn: "从头 (0:00.0)",
@@ -192,7 +287,7 @@ export const zh: TranslationDict = {
     emptyScenes: "没有可显示的片段，请检查视频与复核说明。",
     noObservation: "无观测数据（间隔超过 200ms）",
     gapSwitch: "防守间距线",
-    actualSwitch: "实际 +1秒位置",
+    actualSwitch: "基准回合 +1秒位置",
     legendOffense: "○ 进攻",
     legendDefense: "× 防守",
     legendBall: "球",
@@ -202,7 +297,7 @@ export const zh: TranslationDict = {
     legendDefenseMove: "防守假设反应",
     legendAfterPos: "◯ 1秒后位置",
     legendAssumedAfterPos: "◯ 假设 +1秒",
-    legendActualAfterPos: "◇ 实际 +1秒",
+    legendActualAfterPos: "◇ 基准回合 +1秒",
     replayAssume: "重放假设",
     replayAssumeTip: "重放假设 (Space)",
     pause: "暂停",
@@ -221,7 +316,7 @@ export const zh: TranslationDict = {
     timeProgress: (cur: string, total: string): string => `${cur} / ${total}`,
     simpleHintCanAssume: "点击场上队友测试传球，点击篮筐测试投篮。",
     simpleHintBallMoving: "球正在空中飞行，此刻暂不支持假设。",
-    simpleActualLegend: "编号圆：假设移动 · ◯ 起点 · ◇ 实际 +1秒位置",
+    simpleActualLegend: "编号圆：假设移动 · ◯ 起点 · ◇ 基准回合 +1秒位置",
     simpleObservedCaption: "白色圆圈为进攻，× 为防守。",
     simpleAssumedCaption: {
       validated_model:
@@ -252,7 +347,7 @@ export const zh: TranslationDict = {
     whatIfAria: "What-if 空间对比",
     unitM: "单位 m",
     colBefore: "基准",
-    colActual: "实际 +1秒",
+    colActual: "基准回合 +1秒",
     colAfter: {
       pass: "传球 +1秒",
       drive: "突破 +1秒",

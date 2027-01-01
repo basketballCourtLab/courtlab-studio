@@ -1,13 +1,8 @@
 import React, { useState } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
-import { Heading } from "@astryxdesign/core/Heading";
 import { Layout, LayoutContent } from "@astryxdesign/core/Layout";
-import { List, ListItem } from "@astryxdesign/core/List";
-import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { api, ApiClientError } from "../api/client";
@@ -146,51 +141,5 @@ export const LoginDialog: React.FC<
         }
       />
     </Dialog>
-  );
-};
-
-/** Beside the demo on wide screens: the login form, or what a visitor has without an account. */
-export const LoginPanel: React.FC<
-  Omit<LoginCardProps, "onSkip"> & { showLogin: boolean; onShowLogin: (show: boolean) => void }
-> = ({ showLogin, onShowLogin, ...card }) => {
-  const t = useT();
-  return (
-    <Card padding={4}>
-      <VStack gap={4}>
-        <SegmentedControl
-          label={t.auth.modeSwitchAria}
-          value={showLogin ? "login" : "guest"}
-          onChange={(view) => onShowLogin(view === "login")}
-          layout="fill"
-        >
-          <SegmentedControlItem value="login" label={t.auth.tabLogin} />
-          <SegmentedControlItem value="guest" label={t.auth.tabGuest} />
-        </SegmentedControl>
-        {showLogin ? (
-          <>
-            <VStack gap={1}>
-              <Heading level={2}>{t.auth.title}</Heading>
-              <Text color="secondary">{t.auth.subtitle}</Text>
-            </VStack>
-            <LoginCard {...card} onSkip={() => onShowLogin(false)} />
-          </>
-        ) : (
-          <>
-            <VStack gap={1}>
-              <Heading level={2}>{t.auth.guestTitle}</Heading>
-              <Text color="secondary">{t.auth.guestSubtitle}</Text>
-            </VStack>
-            <List density="compact" edge="flush" header={<Text type="supporting">{t.auth.canDoNowHeader}</Text>}>
-              <ListItem label={t.auth.canDoWatch} />
-              <ListItem label={t.auth.canDoWhatIf} />
-            </List>
-            <List density="compact" edge="flush" header={<Text type="supporting">{t.auth.loginAddsHeader}</Text>}>
-              <ListItem label={t.auth.loginAddsUpload} />
-              <ListItem label={t.auth.loginAddsNotes} />
-            </List>
-          </>
-        )}
-      </VStack>
-    </Card>
   );
 };

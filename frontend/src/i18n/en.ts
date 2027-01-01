@@ -23,9 +23,11 @@ export const en: TranslationDict = {
     login: "Log in",
     logout: "Log out",
     language: "Choose language",
+    gameMode: "Game mode",
+    detailedAnalysis: "Detailed analysis",
   },
   mode: {
-    actual: "Actual play",
+    actual: "Reference play",
     pass: "If pass",
     drive: "If drive",
     shot: "If shot",
@@ -88,7 +90,7 @@ export const en: TranslationDict = {
       caveat: "Demo built from a public dataset. Verify alongside the original source.",
     },
     fictional_curated_demo: {
-      label: "Original fictional scenario",
+      label: "Fictional scenario · Rule-based example",
       caveat: "Teams, players and movements are all invented. This is not a real game.",
     },
   },
@@ -110,23 +112,23 @@ export const en: TranslationDict = {
     mostOpen: (player: string, dist: string): string => `Most open: ${player} · ${dist}`,
     receiver: (name: string): string => `Receiver: ${name}`,
     realAlso: (actionLabel: string): string =>
-      `Actual play was also ${actionLabel.toLowerCase()} · computed path`,
+      `Reference play was also ${actionLabel.toLowerCase()} · computed path`,
     disclaimer:
       "Compares space by defender distance. It is not a scoring probability or a “right answer”. Average nearest-defender distance for the 5 attackers: Open ≥ 2.7 m · Moderate 2.0–2.7 m · Tight < 2.0 m. (What-if paths are experimental scenarios.)",
-    deltaNone: "No actual data to compare",
+    deltaNone: "No reference play to compare",
     deltaActual: (signedM: string): string => `${signedM} m vs start`,
-    deltaSimilar: "Similar to actual",
-    deltaMore: (m: string): string => `+${m} m vs actual`,
-    deltaLess: (m: string): string => `${m} m tighter than actual`,
+    deltaSimilar: "Similar to reference",
+    deltaMore: (m: string): string => `+${m} m vs reference`,
+    deltaLess: (m: string): string => `${m} m tighter than reference`,
     headlineNone: "No data to compare 1 s later.",
     quoteName: (name: string): string => `“${name}”`,
     joinNames: (names: string[]): string => names.join(", "),
     headlineLead: (n: number, names: string, mean: string, st: string): string =>
       `Of ${n} options, defenders are farthest away 1 s later in ${names} (avg. ${mean} · ${st}).`,
     headlineSimilar: (real: string, st: string): string =>
-      `That is similar to the actual play (${real} · ${st}).`,
+      `That is similar to the reference play (${real} · ${st}).`,
     headlineMore: (real: string, st: string, gap: string): string =>
-      `That is ${gap} m more than the actual play (${real} · ${st}).`,
+      `That is ${gap} m more than the reference play (${real} · ${st}).`,
   },
   question: {
     pass: (actor: string, receiver: string): string =>
@@ -162,6 +164,99 @@ export const en: TranslationDict = {
     compareHere: "Compare from here",
     toRecommended: "Jump to key moment",
   },
+  game: {
+    title: "What-if Basketball Decision Game",
+    subtitle: "Watch the play, stop at the key moment, then choose to pass, drive or shoot and compare both courts side by side.",
+    progress: (done: number, total: number): string =>
+      `${done} / ${total} complete`,
+    play: "Play",
+    playedBadge: "Done",
+    sceneContext: {
+      "curated-pick-and-roll": {
+        badge: "Pick-and-roll",
+        title: "High pick-and-roll",
+        situation: "Just off a screen at the top, with a choice to make before the defense closes in",
+      },
+      "curated-weakside-kickout": {
+        badge: "Paint touch",
+        title: "Collapsing help defense",
+        situation: "Driving into the paint as help defenders collapse—decide the next move",
+      },
+      "curated-transition-split": {
+        badge: "Early offense",
+        title: "Secondary break",
+        situation: "You reach the top before the defense is set. Decide quickly",
+      },
+    },
+    watchStatus: "Playing the scene… It stops automatically at the decision point",
+    watchReplaying: "Replaying the setup…",
+    ballHandler: (name: string): string =>
+      `Ball handler · ${name}`,
+    decisionPrompt: "What would you do?",
+    decisionHint: "You can also tap a teammate’s number on the court to choose who gets the pass.",
+    replaySetup: "Replay the setup",
+    backToScenes: "All scenes",
+    action: {
+      pass: "Pass",
+      drive: "Drive",
+      shot: "Shot",
+    },
+    passTargetLabel: "Choose a teammate to pass to",
+    choosePass: (name: string): string =>
+      `Pass to ${name}`,
+    leftCourtTitle: "Reference play",
+    rightCourtTitle: "Your play",
+    rightCourtWithAction: (actionLabel: string): string =>
+      `Your play · ${actionLabel}`,
+    rightCourtPassTo: (receiverName: string): string =>
+      `Your play · Pass to ${receiverName}`,
+    referenceLabelFictional: "Reference play (fictional example)",
+    referenceLabelObserved: "Reference play (observed data)",
+    alternativeLabelRule: "Hypothetical play (rule-based)",
+    alternativeLabelModel: "Hypothetical play (validated model)",
+    replayBoth: "Replay both",
+    switchChoiceLabel: "Compare another choice",
+    tryAnother: "Try another choice",
+    nextScene: "Next scene",
+    viewDetailedAnalysis: "View detailed analysis",
+    allScenesDoneTitle: "You’ve played every scene",
+    allScenesDoneDesc: "Compare other choices again, or explore the court metrics in detailed analysis.",
+    playAgain: "Play again from the start",
+    explainTitle: "Key observations",
+    explainFootnote: "This does not claim a success probability or a right answer. It shows only positions and distances found in the data.",
+    noBallPathNote: "There is no ball path data for this choice, so only player movement is shown.",
+    shotZone: {
+      paint: "Paint",
+      midrange: "Mid-range",
+      corner_three: "Corner three",
+      wing_three: "Wing three",
+      top_three: "Top three",
+    },
+    obsPassReceiverGap: (name: string, afterM: string, deltaText: string): string =>
+      `One second later, the nearest defender is ${afterM} from ${name} (${deltaText}).`,
+    obsPassLane: (clearanceM: string): string =>
+      `At the decision point, the nearest defender is ${clearanceM} from the passing lane.`,
+    obsDriveHandlerGap: (name: string, afterM: string, deltaText: string): string =>
+      `One second into the drive, the nearest defender is ${afterM} from ${name} (${deltaText}).`,
+    obsDriveSpace: (spaceM: string | null, rimGainM: string | null): string => {
+      const space =
+        spaceM === null
+          ? "Few defenders stand ahead of the drive, so there is open space toward the rim."
+          : `At the decision point, the nearest defender is ${spaceM} from the driving lane to the rim.`;
+      return rimGainM === null ? space : `${space} In one second, the ball handler gets ${rimGainM} closer to the rim.`;
+    },
+    obsShotContest: (name: string, beforeM: string, afterM: string): string =>
+      `The nearest defender is ${beforeM} from ${name} at the decision point and ${afterM} one second later.`,
+    obsShotLocation: (zone: string, rimDistM: string): string =>
+      `Shot location: ${zone}, ${rimDistM} from the rim.`,
+    obsRefComparison: (refM: string): string =>
+      `Gap one second later in the reference play: ${refM}`,
+    obsDeltaWider: (m: string): string =>
+      `+${m} vs start`,
+    obsDeltaTighter: (m: string): string =>
+      `-${m} vs start`,
+    obsDeltaSimilar: "similar to the start",
+  },
   stage: {
     keyResult: (
       name: string,
@@ -183,8 +278,8 @@ export const en: TranslationDict = {
       afterSt: string
     ): string => `${from} m (${beforeSt}) → ${to} m (${afterSt})`,
     keyResultActual: (actual: string, st: string): string =>
-      ` · Actual: ${actual} m (${st})`,
-    returnedActual: "Returned to actual play view.",
+      ` · Reference: ${actual} m (${st})`,
+    returnedActual: "Returned to reference play view.",
     showingMode: (actionLabel: string): string => `Showing ${actionLabel} scenario paths.`,
     anchorBtn: (time: string): string => `Anchor ${time}`,
     fromStartBtn: "From start (0:00.0)",
@@ -198,7 +293,7 @@ export const en: TranslationDict = {
     emptyScenes: "No scenes to display. Check the video and review status.",
     noObservation: "No observation (> 200 ms gap)",
     gapSwitch: "Defender gaps",
-    actualSwitch: "Actual +1 s positions",
+    actualSwitch: "Reference +1 s positions",
     legendOffense: "○ Offense",
     legendDefense: "× Defense",
     legendBall: "Ball",
@@ -208,7 +303,7 @@ export const en: TranslationDict = {
     legendDefenseMove: "Defense scenario response",
     legendAfterPos: "◯ +1 s position",
     legendAssumedAfterPos: "◯ Scenario +1 s",
-    legendActualAfterPos: "◇ Actual +1 s",
+    legendActualAfterPos: "◇ Reference +1 s",
     replayAssume: "Replay scenario",
     replayAssumeTip: "Replay scenario (Space)",
     pause: "Pause",
@@ -227,7 +322,7 @@ export const en: TranslationDict = {
     timeProgress: (cur: string, total: string): string => `${cur} / ${total}`,
     simpleHintCanAssume: "Click a teammate to test a pass, or the hoop to test a shot.",
     simpleHintBallMoving: "The ball is in flight, so scenarios are paused here.",
-    simpleActualLegend: "Numbered discs: scenario move · ◯ start · ◇ actual +1 s",
+    simpleActualLegend: "Numbered discs: scenario move · ◯ start · ◇ reference +1 s",
     simpleObservedCaption: "White circles are offense; × marks are defense.",
     simpleAssumedCaption: {
       validated_model:
@@ -258,7 +353,7 @@ export const en: TranslationDict = {
     whatIfAria: "What-if spacing comparison",
     unitM: "Unit: m",
     colBefore: "Start",
-    colActual: "Real +1s",
+    colActual: "Ref. +1s",
     colAfter: {
       pass: "Pass +1s",
       drive: "Drive +1s",

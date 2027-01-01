@@ -334,10 +334,53 @@
   }
 }
 
-/* Demo page: as wide as the court can be while question, court and play button share one screen.
-   400px is everything but the court, which is 28 by 15. */
-.demo-column {
-  max-width: clamp(560px, (100dvh - 400px) * 28 / 15, 1040px);
+/* Game court: the ring of whoever has the ball, and teammates who can be picked for a pass. */
+.court-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: court-halo 1.4s ease-in-out infinite;
+}
+
+@keyframes court-halo {
+  50% {
+    transform: scale(1.14);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .court-halo {
+    animation: none;
+  }
+}
+
+.court-target {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .court-target:hover .court-target-ring {
+    stroke-dasharray: none;
+  }
+}
+
+/* An outline would be a box around the round target. */
+.court-target:focus-visible {
+  outline: none;
+}
+
+.court-target:focus-visible .court-target-ring {
+  stroke: var(--color-chalk);
+  stroke-width: 18;
+  stroke-dasharray: none;
+}
+
+/* Game: header, court and the three answers share one screen. 390px is everything but the court. */
+.game-column {
+  width: 100%;
+  max-width: clamp(560px, (100dvh - 390px) * 28 / 15, 1120px);
+  margin-inline: auto;
 }
 
 /* Play page: question, court, answers. On wide screens the court sits on the right. */

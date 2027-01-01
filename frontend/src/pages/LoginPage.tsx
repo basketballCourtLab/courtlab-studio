@@ -9,7 +9,7 @@ export interface LoginPageProps {
   onLoggedIn: (user: User) => void;
 }
 
-/** Not routed: `/login` renders `PublicLandingPage`. Kept for standalone use of the login card. */
+/** Not routed: `/login` renders `GamePage` with the login dialog open. Kept for standalone use of the login card. */
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoggedIn }) => {
   const t = useT();
   return (

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 
 export type AppRoute =
   | { name: "login" }
-  | { name: "demo"; demoId: string | null; sceneId: string | null; tMs: number | null }
+  | { name: "game"; demoId: string | null }
+  | { name: "analysis"; demoId: string | null; sceneId: string | null; tMs: number | null }
   | { name: "jobs" }
   | { name: "job-detail"; jobId: string; sceneId: string | null; tMs: number | null };
 
@@ -25,7 +26,8 @@ function stripBasePath(pathname: string): string {
   return pathname || "/";
 }
 
-function withBasePath(path: string): string {
+/** For an `href`; `navigate` adds the base path itself. */
+export function withBasePath(path: string): string {
   const base = getBasePath();
   const normalized = path.startsWith("/") ? path : `/${path}`;
   return `${base}${normalized}`;
@@ -59,15 +61,25 @@ export function parseRoute(loc?: Location): AppRoute {
     return { name: "login" };
   }
 
-  if (pathname === "/demos") {
-    return { name: "demo", demoId: null, ...parseMoment(target.search) };
+  if (pathname === "/play") {
+    return { name: "game", demoId: null };
   }
 
-  const demoMatch = pathname.match(/^\/demos\/([^/]+)$/);
-  if (demoMatch) {
+  const gameMatch = pathname.match(/^\/play\/([^/]+)$/);
+  if (gameMatch) {
+    return { name: "game", demoId: decodeSegment(gameMatch[1]) };
+  }
+
+  // `/demos` is the older address of the analysis page; shared links still use it.
+  if (pathname === "/analysis" || pathname === "/demos") {
+    return { name: "analysis", demoId: null, ...parseMoment(target.search) };
+  }
+
+  const analysisMatch = pathname.match(/^\/(?:analysis|demos)\/([^/]+)$/);
+  if (analysisMatch) {
     return {
-      name: "demo",
-      demoId: decodeSegment(demoMatch[1]),
+      name: "analysis",
+      demoId: decodeSegment(analysisMatch[1]),
       ...parseMoment(target.search),
     };
   }
@@ -112,7 +124,7 @@ export function useRoute(): AppRoute {
   return route;
 }
 
-interface MomentParams {
+export interface MomentParams {
   sceneId?: string | null;
   tMs?: number | null;
 }
@@ -138,6 +150,13 @@ export function buildJobUrl(jobId: string, params?: MomentParams): string {
   return withMoment(`/jobs/${encodeURIComponent(jobId)}`, params);
 }
 
-export function buildDemoUrl(demoId: string, params?: MomentParams): string {
-  return withMoment(`/demos/${encodeURIComponent(demoId)}`, params);
+export function buildGameUrl(demoId?: string | null): string {
+  return demoId ? `/play/${encodeURIComponent(demoId)}` : "/";
 }
+
+export function buildAnalysisUrl(demoId: string, params?: MomentParams): string {
+  return withMoment(`/analysis/${encodeURIComponent(demoId)}`, params);
+}
+
+/** Older name of `buildAnalysisUrl`. */
+export const buildDemoUrl = buildAnalysisUrl;
