@@ -23,7 +23,7 @@ import { LoginDialog } from "../components/LoginCard";
 import { useLocale, useT, type Locale, type TranslationDict } from "../i18n";
 import { canRevealOutcome, type GameEvent, type GameState } from "../lib/gameMachine";
 import { computeActionObservation, type ActionObservationData } from "../lib/gameMetrics";
-import { buildAnalysisUrl, buildGameUrl, navigate, withBasePath } from "../lib/router";
+import { buildAnalysisUrl, buildCoachWorkspaceUrl, buildGameUrl, navigate, withBasePath } from "../lib/router";
 import { playerLabel, serverText } from "../lib/serverCopy";
 import { useMedia } from "../lib/useMedia";
 import {
@@ -1117,9 +1117,13 @@ export const GamePage: React.FC<GamePageProps> = ({
       topNav={
         <AppHeader
           user={user}
-          backToJobs={user !== null}
           onLogout={onLogout}
           onLoginClick={() => setLoginOpen(true)}
+          coachAction={{
+            label: t.header.coachAnalysis,
+            href: buildCoachWorkspaceUrl(),
+            testId: "nav-coach-analysis",
+          }}
           secondaryAction={{ label: t.header.detailedAnalysis, href: analysisUrl }}
         />
       }

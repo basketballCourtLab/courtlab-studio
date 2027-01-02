@@ -184,7 +184,7 @@ COURTLAB_DEMO_VIDEOS_DIR=/path/to/licensed-clips uvicorn app.main:app --port 800
 | 환경 변수 | 기본값 | 설명 |
 |---|---|---|
 | `COURTLAB_WORKER_MODE` | `mock` | 분석 워커 모드 (`mock` 또는 외부 CLI 연동용 `command`) |
-| `COURTLAB_WORKER_COMMAND` | 없음 | `command` 모드에서 실행할 명령 템플릿 (`{video}`, `{output}`, `{post_link}` 치환). 비어 있으면 `mock`으로 동작 |
+| `COURTLAB_WORKER_COMMAND` | 없음 | `command` 모드에서 실행할 명령 템플릿 (`{video}`, `{output}`, `{post_link}` 치환). 비어 있으면 작업이 `analysis_failed`로 실패하며 `mock`으로 대체하지 않음 |
 | `COURTLAB_WM09_POST_LINK` | `false` | 외부 분석 명령에 WM-09 사후 연결(`--post-link`)을 요청. `mock` 모드에는 영향 없음 |
 | `COURTLAB_DEMO_DIR` | `data/demos` | 공개 데모 데이터 디렉터리 |
 | `COURTLAB_DEMO_ALLOWLIST_PATH` | 없음 | 공개 데모 허용 목록 파일. 비어 있으면 데모 디렉터리의 `public_allowlist.json`을 사용. 파일이 없거나 잘못되었거나 `allow_unconfirmed_third_party_assets`가 `true`이면 데모를 제공하지 않음 |

@@ -4,8 +4,10 @@ export type AppRoute =
   | { name: "login" }
   | { name: "game"; demoId: string | null }
   | { name: "analysis"; demoId: string | null; sceneId: string | null; tMs: number | null }
-  | { name: "jobs" }
-  | { name: "job-detail"; jobId: string; sceneId: string | null; tMs: number | null };
+  /** `explicit`: opened by its own address, not as the fallback for `/`. */
+  | { name: "jobs"; explicit?: boolean }
+  | { name: "job-detail"; jobId: string; sceneId: string | null; tMs: number | null }
+  | { name: "quarter-detail"; quarterJobId: string; tMs: number | null };
 
 const NAVIGATE_EVENT = "courtlab:navigate";
 
@@ -84,6 +86,19 @@ export function parseRoute(loc?: Location): AppRoute {
     };
   }
 
+  if (pathname === "/jobs" || pathname === "/coach") {
+    return { name: "jobs", explicit: true };
+  }
+
+  const quarterMatch = pathname.match(/^\/quarter\/([^/]+)$/);
+  if (quarterMatch) {
+    return {
+      name: "quarter-detail",
+      quarterJobId: decodeSegment(quarterMatch[1]),
+      tMs: parseMoment(target.search).tMs,
+    };
+  }
+
   const jobMatch = pathname.match(/^\/jobs\/([^/]+)$/);
   if (jobMatch) {
     return {
@@ -148,6 +163,15 @@ function withMoment(base: string, params?: MomentParams): string {
 
 export function buildJobUrl(jobId: string, params?: MomentParams): string {
   return withMoment(`/jobs/${encodeURIComponent(jobId)}`, params);
+}
+
+export function buildQuarterUrl(quarterJobId: string, tMs?: number | null): string {
+  return withMoment(`/quarter/${encodeURIComponent(quarterJobId)}`, { tMs });
+}
+
+/** Open to everyone, unlike `/`, which is the game for signed-out visitors. */
+export function buildCoachWorkspaceUrl(): string {
+  return "/jobs";
 }
 
 export function buildGameUrl(demoId?: string | null): string {

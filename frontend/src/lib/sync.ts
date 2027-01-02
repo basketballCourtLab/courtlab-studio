@@ -10,7 +10,7 @@ export interface ResolvedObservation {
 }
 
 export function resolveFrameAtTime(
-  scene: Scene | null,
+  scene: Pick<Scene, "frames"> | null,
   tMs: number
 ): ResolvedObservation {
   if (!scene || scene.frames.length === 0) {

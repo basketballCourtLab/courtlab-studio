@@ -14,10 +14,14 @@ from app.config import REPO_ROOT, Settings
 from app.db import Database
 from app.demos import DemoRepository
 from app.errors import ApiError, error_json
+from app.quarter_worker import QuarterJobWorker
 from app.routes import auth as auth_routes
 from app.routes import demos as demos_routes
 from app.routes import jobs as jobs_routes
 from app.routes import notes as notes_routes
+from app.routes import quarter_jobs as quarter_jobs_routes
+from app.routes import reviews as reviews_routes
+from app.schemas import CapabilitiesResponse
 from app.storage import LocalStorage
 from app.worker import JobWorker
 
@@ -33,6 +37,7 @@ def create_app(
     db = Database(resolved_settings.db_path)
     storage = LocalStorage(resolved_settings.storage_dir)
     worker = JobWorker(resolved_settings, db, storage)
+    quarter_worker = QuarterJobWorker(resolved_settings, db, storage)
     demos = DemoRepository(
         resolved_settings.demo_dir,
         resolved_settings.demo_videos_dir,
@@ -50,10 +55,15 @@ def create_app(
         db.init()
         storage.ensure_dirs()
         db.seed_demo_data(storage, resolved_settings.fixture_path)
+        if start_worker and resolved_settings.quarter_mode_enabled:
+            recovered = quarter_worker.recover_pending_chunks()
+            if recovered:
+                logger.info("Requeued %d unfinished quarter chunks", recovered)
         try:
             yield
         finally:
             worker.shutdown(wait=False)
+            quarter_worker.shutdown(wait=False)
 
     fastapi_app = FastAPI(
         title="CourtLab Prototype API",
@@ -65,6 +75,7 @@ def create_app(
     fastapi_app.state.db = db
     fastapi_app.state.storage = storage
     fastapi_app.state.worker = worker
+    fastapi_app.state.quarter_worker = quarter_worker
     fastapi_app.state.demos = demos
     fastapi_app.state.start_worker = start_worker
 
@@ -106,9 +117,34 @@ def create_app(
             "demo_count": demos.count(),
         }
 
+    @fastapi_app.get("/api/capabilities", response_model=CapabilitiesResponse)
+    def capabilities() -> dict[str, Any]:
+        return {
+            "worker_mode": resolved_settings.worker_mode,
+            "pipeline_baseline": "wm09-service-default",
+            "wm09_post_link": resolved_settings.wm09_post_link,
+            "wm18_tactics_enabled": resolved_settings.wm18_tactics_enabled,
+            "wm18_tactics_version": resolved_settings.wm18_tactics_version,
+            "quarter_mode_enabled": resolved_settings.quarter_mode_enabled,
+            # What actually runs, whatever the setting says: no real worker exists.
+            "quarter_real_inference_enabled": False,
+            "limits": {
+                "clip_max_duration_ms": resolved_settings.max_duration_ms,
+                "clip_max_upload_bytes": resolved_settings.max_upload_bytes,
+                "quarter_max_duration_ms": resolved_settings.quarter_max_duration_ms,
+                "quarter_max_upload_bytes": resolved_settings.quarter_max_upload_bytes,
+                "quarter_chunk_duration_ms": (
+                    resolved_settings.quarter_chunk_duration_ms
+                ),
+                "quarter_overlap_ms": resolved_settings.quarter_overlap_ms,
+            },
+        }
+
     fastapi_app.include_router(auth_routes.router, prefix="/api")
     fastapi_app.include_router(jobs_routes.router, prefix="/api")
     fastapi_app.include_router(notes_routes.router, prefix="/api")
+    fastapi_app.include_router(reviews_routes.router, prefix="/api")
+    fastapi_app.include_router(quarter_jobs_routes.router, prefix="/api")
     fastapi_app.include_router(demos_routes.router, prefix="/api")
 
     dist_dir = (REPO_ROOT / "frontend" / "dist").resolve()

@@ -10,7 +10,7 @@ import { Logo } from "./Court";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useT } from "../i18n";
 import { currentTheme, setTheme, subscribeTheme } from "../lib/theme";
-import { navigate, withBasePath } from "../lib/router";
+import { buildCoachWorkspaceUrl, navigate, withBasePath } from "../lib/router";
 import { useMedia } from "../lib/useMedia";
 import type { User } from "../types/api";
 
@@ -20,6 +20,7 @@ export interface HeaderAction {
   href: string;
   /** Replaces the default, which is to navigate to `href`. */
   onClick?: () => void;
+  testId?: string;
 }
 
 export interface AppHeaderProps {
@@ -29,8 +30,36 @@ export interface AppHeaderProps {
   onLogout?: () => void;
   onLoginClick?: () => void;
   title?: string;
+  /** Link to the coach workspace; stands out from `secondaryAction`. */
+  coachAction?: HeaderAction;
   /** Link to the other product mode: detailed analysis or the game. */
   secondaryAction?: HeaderAction;
+}
+
+function HeaderLink({
+  action,
+  variant,
+}: {
+  action: HeaderAction;
+  variant: "secondary" | "ghost";
+}) {
+  return (
+    <Button
+      label={action.label}
+      variant={variant}
+      // On phones a long label takes two lines, so the header keeps one row.
+      className="max-sm:px-2 max-sm:text-xs max-sm:max-w-20 max-sm:text-center max-sm:leading-tight max-sm:[&_*]:whitespace-normal"
+      data-testid={action.testId}
+      href={withBasePath(action.href)}
+      onClick={(e) => {
+        // Modified clicks open a new tab or window, as on any link.
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (action.onClick) action.onClick();
+        else navigate(action.href);
+      }}
+    />
+  );
 }
 
 /** Goes into the `topNav` slot of an AppShell, which makes it sticky. */
@@ -40,6 +69,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   onLogout,
   onLoginClick,
   title,
+  coachAction,
   secondaryAction,
 }) => {
   const t = useT();
@@ -71,14 +101,14 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 tooltip={t.header.jobs}
                 variant="ghost"
                 icon={<Icon icon={ArrowLeft} />}
-                onClick={() => navigate("/")}
+                onClick={() => navigate(buildCoachWorkspaceUrl())}
               />
             ) : (
               <Button
                 label={t.header.jobs}
                 variant="ghost"
                 icon={<Icon icon={ArrowLeft} />}
-                onClick={() => navigate("/")}
+                onClick={() => navigate(buildCoachWorkspaceUrl())}
               />
             ))}
           {title && (
@@ -90,22 +120,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       }
       endContent={
         <HStack gap={2} vAlign="center">
-          {secondaryAction && (
-            <Button
-              label={secondaryAction.label}
-              variant="ghost"
-              // On the narrowest phones a long label takes two lines, so the header keeps one row.
-              className="max-sm:px-2 max-sm:text-xs max-[399px]:max-w-20 max-[399px]:text-center max-[399px]:leading-tight max-[399px]:[&_*]:whitespace-normal"
-              href={withBasePath(secondaryAction.href)}
-              onClick={(e) => {
-                // Modified clicks open a new tab or window, as on any link.
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                e.preventDefault();
-                if (secondaryAction.onClick) secondaryAction.onClick();
-                else navigate(secondaryAction.href);
-              }}
-            />
-          )}
+          {coachAction && <HeaderLink action={coachAction} variant="secondary" />}
+          {secondaryAction && <HeaderLink action={secondaryAction} variant="ghost" />}
           <LanguageSwitcher />
           <IconButton
             label={nextTheme === "dark" ? t.header.toDark : t.header.toLight}

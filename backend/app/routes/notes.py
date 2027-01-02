@@ -5,6 +5,7 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
+from starlette.concurrency import run_in_threadpool
 
 from app.auth import get_current_user
 from app.db import note_row_to_schema
@@ -37,12 +38,33 @@ def list_notes(
     return NoteListResponse(items=[note_row_to_schema(row) for row in rows])
 
 
-@router.post("/{job_id}/notes", status_code=201, response_model=Note)
-def create_note(
+@router.post(
+    "/{job_id}/notes",
+    status_code=201,
+    response_model=Note,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/json": {"schema": NoteInput.model_json_schema()}},
+        }
+    },
+)
+async def create_note(
     job_id: str,
-    payload: NoteInput,
     request: Request,
     user: dict[str, Any] = Depends(get_current_user),
+) -> Note:
+    # Parsed here because FastAPI rejects malformed JSON before checking sign-in.
+    try:
+        payload = NoteInput.model_validate(await request.json())
+    except ValueError as exc:  # Covers bad JSON, bad UTF-8 and failed validation.
+        raise ApiError(400, "invalid_request", _INVALID_NOTE_MESSAGE) from exc
+    # Database and file access would block the event loop.
+    return await run_in_threadpool(_save_note, request, job_id, user, payload)
+
+
+def _save_note(
+    request: Request, job_id: str, user: dict[str, Any], payload: NoteInput
 ) -> Note:
     db = request.app.state.db
     storage = request.app.state.storage

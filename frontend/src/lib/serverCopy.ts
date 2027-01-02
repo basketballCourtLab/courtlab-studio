@@ -212,9 +212,57 @@ const SERVER_STRINGS: Record<string, LocalizedRecord> = {
       ja: "選手とボールはSportVUの実測座標です。映像はこの座標から作成したプレビューであり、中継画面ではありません。",
       zh: "球员与球均为 SportVU 实测坐标。视频基于该坐标生成预览，并非转播画面。",
     },
+  "부분 처리 또는 검토 완료 구간만 표시합니다. 전체 경기·쿼터 통계로 자동 합산하지 않으며, 실제 GPU 추론은 승인·검증 전까지 비활성 상태입니다.": {
+    en: "Only processed or reviewed segments are shown. They are not added up into game or quarter statistics, and real GPU inference stays off until it is approved and verified.",
+    es: "Solo se muestran los tramos procesados o revisados. No se suman como estadísticas del partido o del cuarto, y la inferencia real en GPU sigue desactivada hasta su aprobación y verificación.",
+    ja: "処理済みまたは確認済みの区間のみ表示します。試合・クォーター全体の統計には自動集計せず、実際のGPU推論は承認・検証まで無効です。",
+    zh: "仅显示已处理或已复核的区段，不会自动汇总为全场或单节统计。真实 GPU 推理在获批并验证前保持停用。",
+  },
+  "업로드 영상을 추론한 결과가 아닌 합성(mock) 좌표입니다. WM-09 평가 기준에 따라 서비스 기본값을 유지합니다. 가림 구간은 검토 필요로 표시되며 미검증 공 위치는 숨깁니다.": {
+    en: "These are synthetic (mock) coordinates, not inferred from the uploaded video. Service defaults are retained per WM-09 evaluation. Occluded segments are marked for review, and unverified ball positions are hidden.",
+    es: "Son coordenadas sintéticas (mock), no inferidas del vídeo subido. Se mantienen los valores predeterminados según WM-09. Los tramos tapados se marcan para revisar y el balón sin verificar se oculta.",
+    ja: "アップロード映像から推論した結果ではなく、合成（mock）座標です。WM-09の評価基準に従いサービス既定値を維持します。遮蔽区間は要確認と表示し、未検証のボール位置は非表示にします。",
+    zh: "这是合成（mock）坐标，并非对上传视频的推理结果。依据 WM-09 评估标准保持默认配置。遮挡片段标记为需复核，未验证的球位置保持隐藏。",
+  },
+  "합성(mock) 좌표로 만든 예시 후보이며 모델이 탐지한 결과가 아닙니다. 코치 검토가 필요합니다.": {
+    en: "Example candidate built from synthetic (mock) coordinates, not detected by a model. Coach review is required.",
+    es: "Candidato de ejemplo creado con coordenadas sintéticas (mock), no detectado por un modelo. Requiere revisión del entrenador.",
+    ja: "合成（mock）座標から作成した例示用の候補で、モデルが検出した結果ではありません。コーチの確認が必要です。",
+    zh: "这是基于合成（mock）坐标生成的示例候选，并非模型检测结果，需要教练复核。",
+  },
 };
 
 const ERROR_MESSAGES: Record<string, LocalizedRecord> = {
+  "업로드할 수 있는 파일 크기를 초과했습니다.": {
+    en: "The file is larger than the upload limit.",
+    es: "El archivo supera el tamaño máximo de subida.",
+    ja: "アップロードできるファイルサイズを超えています。",
+    zh: "文件大小超过上传上限。",
+  },
+  "등록한 파일 크기를 초과했습니다.": {
+    en: "More data was sent than the registered file size.",
+    es: "Se enviaron más datos que el tamaño de archivo registrado.",
+    ja: "登録したファイルサイズを超えています。",
+    zh: "上传数据超过已登记的文件大小。",
+  },
+  "쿼터 정보를 확인해 주세요.": {
+    en: "Check the quarter details.",
+    es: "Comprueba los datos del cuarto.",
+    ja: "クォーター情報を確認してください。",
+    zh: "请检查单节信息。",
+  },
+  "제목, 영상 길이, 구간 설정을 확인해 주세요.": {
+    en: "Check the title, video length and segment settings.",
+    es: "Comprueba el título, la duración del vídeo y los ajustes de los tramos.",
+    ja: "タイトル、映像の長さ、区間設定を確認してください。",
+    zh: "请检查标题、视频时长和区段设置。",
+  },
+  "실패한 구간만 다시 시도할 수 있습니다.": {
+    en: "Only failed segments can be retried.",
+    es: "Solo se pueden reintentar los tramos con error.",
+    ja: "再試行できるのは失敗した区間のみです。",
+    zh: "只能重试失败的区段。",
+  },
   "로그인이 필요합니다.": {
     en: "Please log in to continue.",
     es: "Inicia sesión para continuar.",
@@ -329,6 +377,57 @@ const ERROR_MESSAGES: Record<string, LocalizedRecord> = {
     ja: "映像の分析中にエラーが発生しました。",
     zh: "分析视频时发生错误。",
   },
+  "쿼터 단위 분석 기능은 현재 비활성화되어 있습니다.": {
+    en: "Full-quarter analysis is currently turned off.",
+    es: "El análisis de cuartos completos está desactivado.",
+    ja: "クォーター単位の分析は現在無効になっています。",
+    zh: "整节分析功能目前已停用。",
+  },
+  "실패한 업로드 작업만 다시 시도할 수 있습니다.": {
+    en: "Only failed upload jobs can be retried.",
+    es: "Solo se pueden reintentar las subidas con error.",
+    ja: "再試行できるのは失敗したアップロードの分析のみです。",
+    zh: "只能重试失败的上传任务。",
+  },
+  "원본 영상이 남아 있지 않습니다. 영상을 다시 업로드해 주세요.": {
+    en: "The original video is no longer available. Please upload it again.",
+    es: "El vídeo original ya no está disponible. Vuelve a subirlo.",
+    ja: "元の映像が残っていません。もう一度アップロードしてください。",
+    zh: "原始视频已不可用，请重新上传。",
+  },
+  "외부 AI 워커 명령(COURTLAB_WORKER_COMMAND)이 설정되지 않았습니다.": {
+    en: "The external AI worker command (COURTLAB_WORKER_COMMAND) is not configured.",
+    es: "El comando del motor de IA externo (COURTLAB_WORKER_COMMAND) no está configurado.",
+    ja: "外部AIワーカーのコマンド（COURTLAB_WORKER_COMMAND）が設定されていません。",
+    zh: "尚未配置外部 AI 分析程序命令（COURTLAB_WORKER_COMMAND）。",
+  },
+  "모든 구간의 분석에 실패했습니다.": {
+    en: "Analysis failed for every segment.",
+    es: "Falló el análisis de todos los tramos.",
+    ja: "すべての区間の分析に失敗しました。",
+    zh: "所有区段均分析失败。",
+  },
+  "구간 분석 중 오류가 발생했습니다.": {
+    en: "An error occurred while analyzing this segment.",
+    es: "Se produjo un error al analizar este tramo.",
+    ja: "区間の分析中にエラーが発生しました。",
+    zh: "分析该区段时发生错误。",
+  },
+  "검토 내용을 확인해 주세요.": {
+    en: "Check the review details.",
+    es: "Comprueba los datos de la revisión.",
+    ja: "レビュー内容を確認してください。",
+    zh: "请检查复核内容。",
+  },
+};
+
+/** The server fills in its configured limit. */
+const QUARTER_TOO_LONG = /^최대 ([\d.]+)분 길이의 쿼터 영상만 분석할 수 있습니다\.$/;
+const QUARTER_TOO_LONG_TEXT: Record<NonKoLocale, (minutes: string) => string> = {
+  en: (m) => `Only quarter videos up to ${m} minutes can be analyzed.`,
+  es: (m) => `Solo se pueden analizar vídeos de cuartos de hasta ${m} minutos.`,
+  ja: (m) => `最大${m}分までのクォーター映像のみ分析できます。`,
+  zh: (m) => `仅支持分析最长 ${m} 分钟的单节视频。`,
 };
 
 const ERROR_CODES: Record<string, LocalizedRecord> = {
@@ -386,6 +485,18 @@ const ERROR_CODES: Record<string, LocalizedRecord> = {
     ja: "映像の分析に失敗しました。",
     zh: "视频分析失败。",
   },
+  feature_disabled: {
+    en: "This feature is currently turned off.",
+    es: "Esta función está desactivada.",
+    ja: "この機能は現在無効になっています。",
+    zh: "此功能目前已停用。",
+  },
+  invalid_state: {
+    en: "This action is not available in the current state.",
+    es: "Esta acción no está disponible en el estado actual.",
+    ja: "現在の状態ではこの操作を行えません。",
+    zh: "当前状态下无法执行此操作。",
+  },
 };
 
 const SEEDED_NOTE_01_KO =
@@ -421,6 +532,8 @@ export function errorText(code: string, raw: string, locale: Locale): string {
   if (locale === "ko") return raw;
   const byMessage = ERROR_MESSAGES[raw]?.[locale];
   if (byMessage) return byMessage;
+  const tooLong = raw.match(QUARTER_TOO_LONG);
+  if (tooLong) return QUARTER_TOO_LONG_TEXT[locale](tooLong[1]);
   const httpMatch = code.match(/^http_(\d+)$/);
   if (httpMatch) return HTTP_FALLBACK[locale](httpMatch[1]);
   const byCode = ERROR_CODES[code]?.[locale];

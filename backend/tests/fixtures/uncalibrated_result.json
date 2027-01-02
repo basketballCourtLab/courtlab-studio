@@ -1,0 +1,445 @@
+{
+  "schema_version": 1,
+  "job_id": "fixture-uncalibrated",
+  "data_source": "synthetic",
+  "clip": {
+    "id": "fixture-uncalibrated",
+    "title": "[TEST FIXTURE] Uncalibrated court",
+    "duration_ms": 1000,
+    "playback_url": null
+  },
+  "sampling": {
+    "interval_ms": 200,
+    "court": {
+      "length_m": 28,
+      "width_m": 15,
+      "origin": "center",
+      "x_axis": "length",
+      "y_axis": "width"
+    }
+  },
+  "players": [
+    {
+      "id": "p01",
+      "label": "1번",
+      "role": "attack",
+      "scene_slot": "A1"
+    },
+    {
+      "id": "p02",
+      "label": "2번",
+      "role": "attack",
+      "scene_slot": "A2"
+    },
+    {
+      "id": "p03",
+      "label": "3번",
+      "role": "attack",
+      "scene_slot": "A3"
+    },
+    {
+      "id": "p04",
+      "label": "4번",
+      "role": "attack",
+      "scene_slot": "A4"
+    },
+    {
+      "id": "p05",
+      "label": "5번",
+      "role": "attack",
+      "scene_slot": "A5"
+    },
+    {
+      "id": "p06",
+      "label": "1번",
+      "role": "defense",
+      "scene_slot": "B1"
+    },
+    {
+      "id": "p07",
+      "label": "2번",
+      "role": "defense",
+      "scene_slot": "B2"
+    },
+    {
+      "id": "p08",
+      "label": "3번",
+      "role": "defense",
+      "scene_slot": "B3"
+    },
+    {
+      "id": "p09",
+      "label": "4번",
+      "role": "defense",
+      "scene_slot": "B4"
+    },
+    {
+      "id": "p10",
+      "label": "5번",
+      "role": "defense",
+      "scene_slot": "B5"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-01",
+      "title": "[TEST FIXTURE] Uncalibrated court",
+      "start_ms": 0,
+      "end_ms": 1000,
+      "review_state": "review_required",
+      "issues": [
+        "uncalibrated"
+      ],
+      "frames": [
+        {
+          "t_ms": 0,
+          "review_state": "review_required",
+          "issues": [
+            "uncalibrated"
+          ],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [-4.2, -1.8]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [1.2, 4.8]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [4.1, -4.9]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [7.8, -1.9]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [9.8, 3.8]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [-2.1, -1.9]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [2.9, 3.9]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [5.1, -3.9]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [8.9, -1.1]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [9.9, 2.1]
+            }
+          ],
+          "metrics": null,
+          "ball_xy_m": null,
+          "observation_status": "unreviewed"
+        },
+        {
+          "t_ms": 200,
+          "review_state": "review_required",
+          "issues": [
+            "uncalibrated"
+          ],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [-3.99, -1.7]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [1.26, 4.76]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [4.18, -4.85]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [7.76, -1.84]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [9.76, 3.75]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [-1.95, -1.85]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [2.94, 3.87]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [5.15, -3.86]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [8.86, -1.06]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [9.86, 2.07]
+            }
+          ],
+          "metrics": null,
+          "ball_xy_m": null,
+          "observation_status": "unreviewed"
+        },
+        {
+          "t_ms": 400,
+          "review_state": "review_required",
+          "issues": [
+            "uncalibrated"
+          ],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [-3.79, -1.61]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [1.32, 4.71]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [4.26, -4.79]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [7.71, -1.78]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [9.73, 3.69]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [-1.8, -1.79]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [2.99, 3.85]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [5.21, -3.81]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [8.83, -1.03]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [9.81, 2.05]
+            }
+          ],
+          "metrics": null,
+          "ball_xy_m": null,
+          "observation_status": "unreviewed"
+        },
+        {
+          "t_ms": 600,
+          "review_state": "review_required",
+          "issues": [
+            "uncalibrated"
+          ],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [-3.61, -1.52]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [1.38, 4.67]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [4.33, -4.75]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [7.67, -1.72]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [9.7, 3.65]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [-1.66, -1.75]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [3.03, 3.82]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [5.25, -3.77]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [8.8, -1.0]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [9.77, 2.02]
+            }
+          ],
+          "metrics": null,
+          "ball_xy_m": null,
+          "observation_status": "unreviewed"
+        },
+        {
+          "t_ms": 800,
+          "review_state": "review_required",
+          "issues": [
+            "uncalibrated"
+          ],
+          "positions": [
+            {
+              "player_id": "p01",
+              "xy_m": [-3.44, -1.44]
+            },
+            {
+              "player_id": "p02",
+              "xy_m": [1.43, 4.64]
+            },
+            {
+              "player_id": "p03",
+              "xy_m": [4.4, -4.7]
+            },
+            {
+              "player_id": "p04",
+              "xy_m": [7.64, -1.67]
+            },
+            {
+              "player_id": "p05",
+              "xy_m": [9.67, 3.6]
+            },
+            {
+              "player_id": "p06",
+              "xy_m": [-1.54, -1.7]
+            },
+            {
+              "player_id": "p07",
+              "xy_m": [3.06, 3.8]
+            },
+            {
+              "player_id": "p08",
+              "xy_m": [5.3, -3.74]
+            },
+            {
+              "player_id": "p09",
+              "xy_m": [8.77, -0.97]
+            },
+            {
+              "player_id": "p10",
+              "xy_m": [9.74, 2.0]
+            }
+          ],
+          "metrics": null,
+          "ball_xy_m": null,
+          "observation_status": "unreviewed"
+        }
+      ],
+      "prediction": null,
+      "roster_review_status": "unreviewed",
+      "calibration_status": "uncalibrated",
+      "original_candidates": [
+        {
+          "candidate_id": "fixture-scene-01-p01",
+          "suggested_slot": "A1",
+          "suggested_team": "A",
+          "confidence": null,
+          "source_track_id": "fixture-track-p01"
+        },
+        {
+          "candidate_id": "fixture-scene-01-p02",
+          "suggested_slot": "A2",
+          "suggested_team": "A",
+          "confidence": null,
+          "source_track_id": "fixture-track-p02"
+        },
+        {
+          "candidate_id": "fixture-scene-01-p03",
+          "suggested_slot": "A3",
+          "suggested_team": "A",
+          "confidence": null,
+          "source_track_id": "fixture-track-p03"
+        },
+        {
+          "candidate_id": "fixture-scene-01-p04",
+          "suggested_slot": "A4",
+          "suggested_team": "A",
+          "confidence": null,
+          "source_track_id": "fixture-track-p04"
+        },
+        {
+          "candidate_id": "fixture-scene-01-p05",
+          "suggested_slot": "A5",
+          "suggested_team": "A",
+          "confidence": null,
+          "source_track_id": "fixture-track-p05"
+        },
+        {
+          "candidate_id": "fixture-scene-01-p06",
+          "suggested_slot": "B1",
+          "suggested_team": "B",
+          "confidence": null,
+          "source_track_id": "fixture-track-p06"
+        },
+        {
+          "candidate_id": "fixture-scene-01-p07",
+          "suggested_slot": "B2",
+          "suggested_team": "B",
+          "confidence": null,
+          "source_track_id": "fixture-track-p07"
+        },
+        {
+          "candidate_id": "fixture-scene-01-p08",
+          "suggested_slot": "B3",
+          "suggested_team": "B",
+          "confidence": null,
+          "source_track_id": "fixture-track-p08"
+        },
+        {
+          "candidate_id": "fixture-scene-01-p09",
+          "suggested_slot": "B4",
+          "suggested_team": "B",
+          "confidence": null,
+          "source_track_id": "fixture-track-p09"
+        },
+        {
+          "candidate_id": "fixture-scene-01-p10",
+          "suggested_slot": "B5",
+          "suggested_team": "B",
+          "confidence": null,
+          "source_track_id": "fixture-track-p10"
+        }
+      ],
+      "tactical_events": null
+    }
+  ],
+  "pipeline_meta": {
+    "baseline_version": "test-fixture",
+    "post_link_applied": false,
+    "ball_status": "not_available",
+    "source_attribution": "CourtLab backend/tests/fixtures (synthetic test data)",
+    "caveat": "TEST FIXTURE ONLY. Synthetic placeholder coordinates on an uncalibrated court: not real positions, and no metrics may be derived from them.",
+    "model_version": "test-fixture-v1",
+    "worker_mode": "command",
+    "is_synthetic": true,
+    "calibration_status": "uncalibrated",
+    "roster_review_status": "unreviewed"
+  }
+}

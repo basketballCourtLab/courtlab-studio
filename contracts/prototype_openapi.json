@@ -538,6 +538,1057 @@
     }
       }
     },
+    "/jobs/{job_id}/retry": {
+      "parameters": [
+    {
+     "name": "job_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     }
+    }
+      ],
+      "post": {
+    "operationId": "retryJob",
+    "summary": "Queue a failed job again",
+    "responses": {
+     "202": {
+      "description": "Queued job",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Only failed jobs can be retried",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "invalid_state",
+          "message": "실패한 작업만 다시 시도할 수 있습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      }
+    },
+    "/jobs/{job_id}/reviews": {
+      "parameters": [
+    {
+     "name": "job_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     }
+    }
+      ],
+      "get": {
+    "operationId": "listSceneReviews",
+    "summary": "List scene review revisions",
+    "responses": {
+     "200": {
+      "description": "Scene reviews",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SceneReviewListResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      },
+      "post": {
+    "operationId": "createSceneReview",
+    "summary": "Save a scene review revision",
+    "description": "Each save adds a revision. Original candidates are preserved.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SceneReviewInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Saved review revision",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SceneReviewRecord"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "invalid_request",
+          "message": "검토 내용을 확인해 주세요."
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Result is pending or unavailable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "examples": {
+         "result_pending": {
+          "value": {
+           "error": {
+            "code": "result_pending",
+            "message": "분석 결과를 준비하고 있습니다."
+           }
+          }
+         },
+         "no_result": {
+          "value": {
+           "error": {
+            "code": "no_result",
+            "message": "분석 결과가 없습니다."
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+      }
+    },
+    "/capabilities": {
+     "get": {
+      "operationId": "getCapabilities",
+      "summary": "Read feature gates and upload limits",
+      "description": "Public and read-only.",
+      "security": [],
+      "responses": {
+       "200": {
+        "description": "Feature gates and limits",
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/CapabilitiesResponse"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "/v2/quarter-jobs": {
+      "get": {
+    "operationId": "listQuarterJobs",
+    "summary": "List this user’s quarter jobs",
+    "responses": {
+     "200": {
+      "description": "Quarter jobs",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuarterJobListResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Quarter mode is disabled",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "feature_disabled",
+          "message": "쿼터 분석 기능이 꺼져 있습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      },
+      "post": {
+    "operationId": "createQuarterJob",
+    "summary": "Create a quarter job before uploading its video",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuarterJobCreateInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created job in the uploading state",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuarterJob"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "invalid_request",
+          "message": "쿼터 정보를 확인해 주세요."
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Quarter mode is disabled",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "feature_disabled",
+          "message": "쿼터 분석 기능이 꺼져 있습니다."
+         }
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Declared size is too large",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "file_too_large",
+          "message": "최대 2 GB 파일까지 업로드할 수 있습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      }
+    },
+    "/v2/quarter-jobs/{quarter_job_id}": {
+      "parameters": [
+    {
+     "name": "quarter_job_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     }
+    }
+      ],
+      "get": {
+    "operationId": "getQuarterJob",
+    "summary": "Read a quarter job and its chunk summaries",
+    "responses": {
+     "200": {
+      "description": "Quarter job manifest",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuarterJobManifest"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Quarter mode is disabled",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "feature_disabled",
+          "message": "쿼터 분석 기능이 꺼져 있습니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      }
+    },
+    "/v2/quarter-jobs/{quarter_job_id}/upload": {
+      "parameters": [
+    {
+     "name": "quarter_job_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     }
+    }
+      ],
+      "get": {
+    "operationId": "getQuarterUpload",
+    "summary": "Read upload progress to resume",
+    "responses": {
+     "200": {
+      "description": "Upload progress",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuarterUploadProgress"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Quarter mode is disabled",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "feature_disabled",
+          "message": "쿼터 분석 기능이 꺼져 있습니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      },
+      "put": {
+    "operationId": "uploadQuarterPart",
+    "summary": "Append bytes at the current upload offset",
+    "description": "The job is queued once uploaded_bytes equals total_bytes.",
+    "parameters": [
+     {
+      "name": "Upload-Offset",
+      "in": "header",
+      "required": true,
+      "description": "Must equal the current uploaded_bytes.",
+      "schema": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "type": "string",
+        "format": "binary"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Upload progress",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuarterUploadProgress"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "invalid_request",
+          "message": "업로드 위치와 데이터를 확인해 주세요."
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Quarter mode is disabled",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "feature_disabled",
+          "message": "쿼터 분석 기능이 꺼져 있습니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Offset mismatch or upload already complete",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "invalid_state",
+          "message": "업로드 상태를 확인한 뒤 이어서 올려 주세요."
+         }
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Upload exceeds the declared size",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "file_too_large",
+          "message": "등록한 파일 크기를 초과했습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      }
+    },
+    "/v2/quarter-jobs/{quarter_job_id}/chunks": {
+      "parameters": [
+    {
+     "name": "quarter_job_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     }
+    }
+      ],
+      "get": {
+    "operationId": "listQuarterChunks",
+    "summary": "Read chunk results a page at a time",
+    "parameters": [
+     {
+      "name": "offset",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 10,
+       "default": 5
+      }
+     },
+     {
+      "name": "t_ms",
+      "in": "query",
+      "required": false,
+      "description": "Return only the finished chunk covering this original-video time; offset and limit are ignored. Items are empty if that chunk is unfinished.",
+      "schema": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Chunk results",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuarterChunksPageResponse"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "invalid_request",
+          "message": "조회 범위를 확인해 주세요."
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Quarter mode is disabled",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "feature_disabled",
+          "message": "쿼터 분석 기능이 꺼져 있습니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      }
+    },
+    "/v2/quarter-jobs/{quarter_job_id}/chunks/{chunk_index}/retry": {
+      "parameters": [
+    {
+     "name": "quarter_job_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     }
+    },
+    {
+     "name": "chunk_index",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "integer",
+      "minimum": 0
+     }
+    }
+      ],
+      "post": {
+    "operationId": "retryQuarterChunk",
+    "summary": "Queue a failed chunk again",
+    "responses": {
+     "202": {
+      "description": "Queued chunk",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuarterChunkSummary"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Sign-in required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "unauthenticated",
+          "message": "로그인이 필요합니다."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Quarter mode is disabled",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "feature_disabled",
+          "message": "쿼터 분석 기능이 꺼져 있습니다."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Job not found or hidden from this session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "분석 작업을 찾을 수 없습니다."
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Only failed chunks can be retried",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        },
+        "example": {
+         "error": {
+          "code": "invalid_state",
+          "message": "실패한 구간만 다시 시도할 수 있습니다."
+         }
+        }
+       }
+      }
+     }
+    }
+      }
+    },
+    "/v2/quarter-jobs/{quarter_job_id}/video": {
+     "parameters": [
+      {
+       "name": "quarter_job_id",
+       "in": "path",
+       "required": true,
+       "schema": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+       }
+      }
+     ],
+     "get": {
+      "operationId": "getQuarterVideo",
+      "summary": "Stream the uploaded quarter video",
+      "description": "Owner only. Supports a single HTTP byte range for seeking.",
+      "parameters": [
+       {
+        "name": "Range",
+        "in": "header",
+        "required": false,
+        "schema": {
+         "type": "string"
+        },
+        "example": "bytes=0-1023"
+       }
+      ],
+      "responses": {
+       "200": {
+        "description": "Full video",
+        "headers": {
+         "Accept-Ranges": {
+          "description": "bytes",
+          "schema": {
+           "type": "string"
+          }
+         }
+        },
+        "content": {
+         "video/mp4": {
+          "schema": {
+           "type": "string",
+           "format": "binary"
+          }
+         }
+        }
+       },
+       "206": {
+        "description": "Requested byte range",
+        "headers": {
+         "Accept-Ranges": {
+          "description": "bytes",
+          "schema": {
+           "type": "string"
+          }
+         },
+         "Content-Range": {
+          "description": "bytes start-end/total",
+          "schema": {
+           "type": "string"
+          }
+         }
+        },
+        "content": {
+         "video/mp4": {
+          "schema": {
+           "type": "string",
+           "format": "binary"
+          }
+         }
+        }
+       },
+       "401": {
+        "description": "Sign-in required",
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "example": {
+           "error": {
+            "code": "unauthenticated",
+            "message": "로그인이 필요합니다."
+           }
+          }
+         }
+        }
+       },
+       "403": {
+        "description": "Quarter mode is disabled",
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "example": {
+           "error": {
+            "code": "feature_disabled",
+            "message": "쿼터 분석 기능이 꺼져 있습니다."
+           }
+          }
+         }
+        }
+       },
+       "404": {
+        "description": "Job hidden from this session, or its upload is incomplete",
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "example": {
+           "error": {
+            "code": "not_found",
+            "message": "영상을 찾을 수 없습니다."
+           }
+          }
+         }
+        }
+       },
+       "416": {
+        "description": "Requested range cannot be satisfied",
+        "headers": {
+         "Content-Range": {
+          "description": "bytes */total",
+          "schema": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
     "/demos": {
      "get": {
       "operationId": "listDemos",
@@ -829,6 +1880,131 @@
         "type": "null"
        }
       ]
+     },
+     "game_label": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "team_label": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "quarter_label": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "duration_ms": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "analysis_coverage_pct": {
+      "anyOf": [
+       {
+        "maximum": 100,
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "valid_10player_coverage_pct": {
+      "anyOf": [
+       {
+        "maximum": 100,
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "review_status": {
+      "anyOf": [
+       {
+        "enum": [
+         "unreviewed",
+         "in_review",
+         "confirmed",
+         "rejected"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "worker_mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "mock",
+         "command"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "is_synthetic": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "job_kind": {
+      "default": "clip",
+      "enum": [
+       "clip",
+       "quarter"
+      ],
+      "type": "string"
      }
     }
       },
@@ -921,6 +2097,18 @@
        "attack",
        "defense"
       ]
+     },
+     "scene_slot": {
+      "anyOf": [
+       {
+        "pattern": "^(A|B)[1-5]$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      }
     }
       },
@@ -963,43 +2151,7 @@
      "positions": {
       "type": "array",
       "items": {
-       "type": "object",
-       "additionalProperties": false,
-       "required": [
-        "player_id",
-        "xy_m"
-       ],
-       "properties": {
-        "player_id": {
-         "type": "string",
-         "pattern": "^[A-Za-z0-9_-]{1,64}$"
-        },
-        "xy_m": {
-         "anyOf": [
-          {
-           "type": "array",
-           "minItems": 2,
-           "maxItems": 2,
-           "prefixItems": [
-            {
-             "type": "number",
-             "minimum": -14,
-             "maximum": 14
-            },
-            {
-             "type": "number",
-             "minimum": -7.5,
-             "maximum": 7.5
-            }
-           ],
-           "items": false
-          },
-          {
-           "type": "null"
-          }
-         ]
-        }
-       }
+       "$ref": "#/components/schemas/FramePosition"
       },
       "minItems": 10,
       "maxItems": 10
@@ -1007,27 +2159,7 @@
      "metrics": {
       "anyOf": [
        {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-         "attack_width_m",
-         "defense_width_m",
-         "attack_mean_nearest_defender_m"
-        ],
-        "properties": {
-         "attack_width_m": {
-          "type": "number",
-          "minimum": 0
-         },
-         "defense_width_m": {
-          "type": "number",
-          "minimum": 0
-         },
-         "attack_mean_nearest_defender_m": {
-          "type": "number",
-          "minimum": 0
-         }
-        }
+        "$ref": "#/components/schemas/FrameMetrics"
        },
        {
         "type": "null"
@@ -1045,6 +2177,23 @@
       ],
       "default": null,
       "description": "Optional ball position. Null or absent when unobserved or unverified."
+     },
+     "observation_status": {
+      "anyOf": [
+       {
+        "enum": [
+         "observed",
+         "estimated",
+         "missing",
+         "unreviewed"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      }
     }
       },
@@ -1242,6 +2391,81 @@
         "type": "null"
        }
       ]
+     },
+     "scene_players": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/Player"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "roster_review_status": {
+      "anyOf": [
+       {
+        "enum": [
+         "unreviewed",
+         "confirmed",
+         "rejected",
+         "not_available"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "calibration_status": {
+      "anyOf": [
+       {
+        "enum": [
+         "verified",
+         "uncalibrated",
+         "not_available"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "original_candidates": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/ReviewCandidate"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "tactical_events": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/TacticalEventSuggestion"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      }
     }
       },
@@ -1402,7 +2626,9 @@
        "file_too_large",
        "unsupported_media",
        "unprocessable_video",
-       "analysis_failed"
+       "analysis_failed",
+       "feature_disabled",
+       "invalid_state"
       ]
      },
      "message": {
@@ -1478,6 +2704,119 @@
           }
          ],
          "default": null
+        },
+        "model_version": {
+         "anyOf": [
+          {
+           "maxLength": 120,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null
+        },
+        "worker_mode": {
+         "anyOf": [
+          {
+           "enum": [
+            "mock",
+            "command"
+           ],
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null
+        },
+        "is_synthetic": {
+         "anyOf": [
+          {
+           "type": "boolean"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null
+        },
+        "calibration_status": {
+         "anyOf": [
+          {
+           "enum": [
+            "verified",
+            "uncalibrated",
+            "not_available"
+           ],
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null
+        },
+        "roster_review_status": {
+         "anyOf": [
+          {
+           "enum": [
+            "unreviewed",
+            "confirmed",
+            "rejected",
+            "not_available"
+           ],
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null
+        },
+        "processed_coverage_pct": {
+         "anyOf": [
+          {
+           "maximum": 100,
+           "minimum": 0,
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null
+        },
+        "valid_10player_coverage_pct": {
+         "anyOf": [
+          {
+           "maximum": 100,
+           "minimum": 0,
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null
+        },
+        "wm18_tactics_enabled": {
+         "default": false,
+         "type": "boolean"
+        },
+        "wm18_tactics_version": {
+         "anyOf": [
+          {
+           "maxLength": 64,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null
         }
        }
       },
@@ -1497,85 +2836,85 @@
        }
       },
       "DemoSummary": {
-       "type": "object",
-       "additionalProperties": false,
-       "required": [
-        "id",
-        "title",
-        "matchup",
-        "game_date",
-        "quarter_label",
-        "summary",
-        "highlight_tag",
-        "data_source",
-        "source_attribution",
-        "duration_ms",
-        "scene_count",
-        "note_count"
-       ],
-       "properties": {
-        "id": {
-         "type": "string",
-         "pattern": "^[A-Za-z0-9_-]{1,64}$"
-        },
-        "title": {
-         "type": "string",
-         "minLength": 1,
-         "maxLength": 120
-        },
-        "matchup": {
-         "type": "string",
-         "minLength": 1,
-         "maxLength": 64
-        },
-        "game_date": {
-         "type": "string",
-         "minLength": 1,
-         "maxLength": 32
-        },
-        "quarter_label": {
-         "type": "string",
-         "minLength": 1,
-         "maxLength": 64
-        },
-        "summary": {
-         "type": "string",
-         "minLength": 1,
-         "maxLength": 240
-        },
-        "highlight_tag": {
-         "type": "string",
-         "minLength": 1,
-         "maxLength": 64
-        },
-        "data_source": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "title",
+     "matchup",
+     "game_date",
+     "quarter_label",
+     "summary",
+     "highlight_tag",
+     "data_source",
+     "source_attribution",
+     "duration_ms",
+     "scene_count",
+     "note_count"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "matchup": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "game_date": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+     },
+     "quarter_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+     },
+     "highlight_tag": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "data_source": {
       "$ref": "#/components/schemas/DataSource"
      },
-        "source_attribution": {
-         "type": "string",
-         "minLength": 1,
-         "maxLength": 240
-        },
-        "duration_ms": {
-         "type": "integer",
-         "minimum": 1,
-         "maximum": 30000
-        },
-        "scene_count": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 50
-        },
-        "note_count": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 200
-        },
-        "has_video": {
-         "type": "boolean",
-         "default": false
-        }
-       }
+     "source_attribution": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+     },
+     "duration_ms": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30000
+     },
+     "scene_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+     },
+     "note_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200
+     },
+     "has_video": {
+      "type": "boolean",
+      "default": false
+     }
+    }
       },
       "DemoListResponse": {
        "type": "object",
@@ -1591,6 +2930,1327 @@
          }
         }
        }
+      },
+      "ReviewCandidate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "candidate_id"
+    ],
+    "properties": {
+     "candidate_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "suggested_slot": {
+      "anyOf": [
+       {
+        "pattern": "^(A|B)[1-5]$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "suggested_team": {
+      "default": "unknown",
+      "enum": [
+       "A",
+       "B",
+       "unknown"
+      ],
+      "type": "string"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "source_track_id": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+      },
+      "TacticalEventSuggestion": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "event_type",
+     "scene_id",
+     "t_ms",
+     "window_start_ms",
+     "window_end_ms",
+     "source",
+     "model_version",
+     "consecutive_valid_frames"
+    ],
+    "properties": {
+     "id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "event_type": {
+      "enum": [
+       "on_ball_screen",
+       "off_ball_screen",
+       "drive"
+      ],
+      "type": "string"
+     },
+     "scene_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "t_ms": {
+      "maximum": 1800000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "window_start_ms": {
+      "maximum": 1800000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "window_end_ms": {
+      "maximum": 1800000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "source": {
+      "enum": [
+       "wm18_candidate",
+       "fixture_example"
+      ],
+      "type": "string"
+     },
+     "model_version": {
+      "maxLength": 120,
+      "minLength": 1,
+      "type": "string"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "review_status": {
+      "default": "candidate",
+      "enum": [
+       "candidate",
+       "confirmed",
+       "rejected"
+      ],
+      "type": "string",
+      "description": "Suggestions stay candidates until a reviewer decides."
+     },
+     "consecutive_valid_frames": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "caveat": {
+      "anyOf": [
+       {
+        "maxLength": 400,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+      },
+      "RosterAssignment": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "player_id",
+     "scene_slot",
+     "team",
+     "role"
+    ],
+    "properties": {
+     "player_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "scene_slot": {
+      "pattern": "^(A|B)[1-5]$",
+      "type": "string"
+     },
+     "team": {
+      "enum": [
+       "A",
+       "B"
+      ],
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "attack",
+       "defense"
+      ],
+      "type": "string"
+     },
+     "candidate_id": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+      },
+      "TacticalEventDecision": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "event_id",
+     "decision"
+    ],
+    "properties": {
+     "event_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "decision": {
+      "enum": [
+       "confirmed",
+       "rejected"
+      ],
+      "type": "string"
+     }
+    }
+      },
+      "SceneReviewInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "scene_id",
+     "calibration_decision",
+     "roster_decision"
+    ],
+    "properties": {
+     "scene_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "calibration_decision": {
+      "enum": [
+       "confirmed",
+       "rejected",
+       "unavailable"
+      ],
+      "type": "string"
+     },
+     "roster_decision": {
+      "enum": [
+       "confirmed",
+       "rejected",
+       "unavailable"
+      ],
+      "type": "string"
+     },
+     "roster_assignments": {
+      "items": {
+       "$ref": "#/components/schemas/RosterAssignment"
+      },
+      "maxItems": 10,
+      "type": "array"
+     },
+     "tactical_event_decisions": {
+      "items": {
+       "$ref": "#/components/schemas/TacticalEventDecision"
+      },
+      "maxItems": 50,
+      "type": "array"
+     },
+     "comment": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+      },
+      "SceneReviewRecord": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "job_id",
+     "scene_id",
+     "revision",
+     "reviewer_id",
+     "calibration_decision",
+     "roster_decision",
+     "roster_assignments",
+     "tactical_event_decisions",
+     "reviewed_at"
+    ],
+    "properties": {
+     "id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "job_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "scene_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "revision": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "reviewer_id": {
+      "type": "string"
+     },
+     "calibration_decision": {
+      "enum": [
+       "confirmed",
+       "rejected",
+       "unavailable"
+      ],
+      "type": "string"
+     },
+     "roster_decision": {
+      "enum": [
+       "confirmed",
+       "rejected",
+       "unavailable"
+      ],
+      "type": "string"
+     },
+     "roster_assignments": {
+      "items": {
+       "$ref": "#/components/schemas/RosterAssignment"
+      },
+      "type": "array"
+     },
+     "tactical_event_decisions": {
+      "items": {
+       "$ref": "#/components/schemas/TacticalEventDecision"
+      },
+      "type": "array"
+     },
+     "original_candidates_preserved": {
+      "default": true,
+      "type": "boolean"
+     },
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+      },
+      "SceneReviewListResponse": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "items"
+    ],
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/SceneReviewRecord"
+      },
+      "type": "array"
+     }
+    }
+      },
+      "CapabilitiesLimits": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "clip_max_duration_ms",
+        "clip_max_upload_bytes",
+        "quarter_max_duration_ms",
+        "quarter_max_upload_bytes",
+        "quarter_chunk_duration_ms",
+        "quarter_overlap_ms"
+       ],
+       "properties": {
+        "clip_max_duration_ms": {
+         "type": "integer"
+        },
+        "clip_max_upload_bytes": {
+         "type": "integer"
+        },
+        "quarter_max_duration_ms": {
+         "type": "integer"
+        },
+        "quarter_max_upload_bytes": {
+         "type": "integer"
+        },
+        "quarter_chunk_duration_ms": {
+         "type": "integer"
+        },
+        "quarter_overlap_ms": {
+         "type": "integer"
+        }
+       }
+      },
+      "CapabilitiesResponse": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "worker_mode",
+        "pipeline_baseline",
+        "wm09_post_link",
+        "wm18_tactics_enabled",
+        "wm18_tactics_version",
+        "quarter_mode_enabled",
+        "quarter_real_inference_enabled",
+        "limits"
+       ],
+       "properties": {
+        "worker_mode": {
+         "type": "string",
+         "enum": [
+          "mock",
+          "command"
+         ]
+        },
+        "pipeline_baseline": {
+         "type": "string"
+        },
+        "wm09_post_link": {
+         "type": "boolean"
+        },
+        "wm18_tactics_enabled": {
+         "type": "boolean"
+        },
+        "wm18_tactics_version": {
+         "type": "string"
+        },
+        "quarter_mode_enabled": {
+         "type": "boolean"
+        },
+        "quarter_real_inference_enabled": {
+         "type": "boolean"
+        },
+        "limits": {
+         "$ref": "#/components/schemas/CapabilitiesLimits"
+        }
+       }
+      },
+      "StageTimings": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "upload_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "queue_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "decode_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "inference_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "calibration_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "review_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "publication_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+      },
+      "QuarterJobCreateInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "title",
+     "total_bytes"
+    ],
+    "properties": {
+     "title": {
+      "maxLength": 120,
+      "minLength": 1,
+      "type": "string"
+     },
+     "total_bytes": {
+      "maximum": 2000000000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "expected_duration_ms": {
+      "anyOf": [
+       {
+        "maximum": 1800000,
+        "minimum": 1,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "game_label": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "team_label": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "quarter_label": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "chunk_duration_ms": {
+      "default": 30000,
+      "maximum": 30000,
+      "minimum": 5000,
+      "type": "integer"
+     },
+     "overlap_ms": {
+      "default": 2000,
+      "maximum": 2000,
+      "minimum": 0,
+      "type": "integer"
+     }
+    }
+      },
+      "QuarterUploadProgress": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "quarter_job_id",
+     "uploaded_bytes",
+     "total_bytes",
+     "upload_complete",
+     "progress_pct"
+    ],
+    "properties": {
+     "quarter_job_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "uploaded_bytes": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "total_bytes": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "upload_complete": {
+      "type": "boolean"
+     },
+     "progress_pct": {
+      "maximum": 100,
+      "minimum": 0,
+      "type": "number"
+     }
+    }
+      },
+      "QuarterChunkSummary": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "chunk_index",
+     "canonical_start_ms",
+     "canonical_end_ms",
+     "context_start_ms",
+     "context_end_ms",
+     "state",
+     "processed_frames",
+     "valid_10player_frames",
+     "retry_count",
+     "updated_at"
+    ],
+    "properties": {
+     "chunk_index": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "canonical_start_ms": {
+      "maximum": 1800000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "canonical_end_ms": {
+      "maximum": 1800000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "context_start_ms": {
+      "maximum": 1800000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "context_end_ms": {
+      "maximum": 1800000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "queued",
+       "processing",
+       "ready",
+       "review_required",
+       "failed"
+      ],
+      "type": "string"
+     },
+     "roster_reset_reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "initial",
+         "cut_or_substitution",
+         "gap"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "roster_review_required": {
+      "default": true,
+      "type": "boolean"
+     },
+     "processed_frames": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "valid_10player_frames": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "retry_count": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ErrorDetails"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+      },
+      "QuarterFrame": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "t_ms",
+     "review_state",
+     "issues",
+     "positions",
+     "metrics",
+     "chunk_index"
+    ],
+    "properties": {
+     "t_ms": {
+      "maximum": 1800000,
+      "minimum": 0,
+      "type": "integer",
+      "description": "Canonical timestamp in the original video, not chunk-relative."
+     },
+     "review_state": {
+      "enum": [
+       "ready",
+       "review_required"
+      ],
+      "type": "string"
+     },
+     "issues": {
+      "items": {
+       "enum": [
+        "missing_players",
+        "unstable_tracks",
+        "uncalibrated",
+        "quality_unreviewed"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "positions": {
+      "items": {
+       "$ref": "#/components/schemas/FramePosition"
+      },
+      "maxItems": 10,
+      "minItems": 10,
+      "type": "array"
+     },
+     "metrics": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FrameMetrics"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "ball_xy_m": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/XYCoord"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "observation_status": {
+      "anyOf": [
+       {
+        "enum": [
+         "observed",
+         "estimated",
+         "missing",
+         "unreviewed"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "chunk_index": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    }
+      },
+      "QuarterChunkResult": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "quarter_job_id",
+     "chunk_index",
+     "canonical_start_ms",
+     "canonical_end_ms",
+     "context_start_ms",
+     "context_end_ms",
+     "state",
+     "players",
+     "frames"
+    ],
+    "properties": {
+     "quarter_job_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "chunk_index": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "canonical_start_ms": {
+      "type": "integer"
+     },
+     "canonical_end_ms": {
+      "type": "integer"
+     },
+     "context_start_ms": {
+      "type": "integer"
+     },
+     "context_end_ms": {
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "queued",
+       "processing",
+       "ready",
+       "review_required",
+       "failed"
+      ],
+      "type": "string"
+     },
+     "roster_reset_reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "initial",
+         "cut_or_substitution",
+         "gap"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "roster_review_required": {
+      "default": true,
+      "type": "boolean"
+     },
+     "players": {
+      "items": {
+       "$ref": "#/components/schemas/Player"
+      },
+      "type": "array"
+     },
+     "frames": {
+      "items": {
+       "$ref": "#/components/schemas/QuarterFrame"
+      },
+      "type": "array"
+     },
+     "tactical_events": {
+      "items": {
+       "$ref": "#/components/schemas/TacticalEventSuggestion"
+      },
+      "type": "array"
+     },
+     "deduplicated_overlap_frames": {
+      "default": 0,
+      "minimum": 0,
+      "type": "integer"
+     }
+    }
+      },
+      "QuarterJob": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "title",
+     "state",
+     "total_bytes",
+     "uploaded_bytes",
+     "upload_complete",
+     "chunk_duration_ms",
+     "overlap_ms",
+     "chunk_count",
+     "completed_chunks",
+     "failed_chunks",
+     "processed_coverage_pct",
+     "valid_10player_coverage_pct",
+     "pipeline_version",
+     "partial_aggregation_warning",
+     "created_at",
+     "updated_at"
+    ],
+    "properties": {
+     "id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "game_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "team_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "quarter_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "state": {
+      "enum": [
+       "uploading",
+       "queued",
+       "processing",
+       "partial_ready",
+       "ready",
+       "review_required",
+       "failed"
+      ],
+      "type": "string"
+     },
+     "total_bytes": {
+      "type": "integer"
+     },
+     "uploaded_bytes": {
+      "type": "integer"
+     },
+     "upload_complete": {
+      "type": "boolean"
+     },
+     "duration_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "chunk_duration_ms": {
+      "type": "integer"
+     },
+     "overlap_ms": {
+      "type": "integer"
+     },
+     "chunk_count": {
+      "type": "integer"
+     },
+     "completed_chunks": {
+      "type": "integer"
+     },
+     "failed_chunks": {
+      "type": "integer"
+     },
+     "processed_coverage_pct": {
+      "maximum": 100,
+      "minimum": 0,
+      "type": "number"
+     },
+     "valid_10player_coverage_pct": {
+      "maximum": 100,
+      "minimum": 0,
+      "type": "number"
+     },
+     "is_synthetic": {
+      "default": true,
+      "type": "boolean"
+     },
+     "real_inference_enabled": {
+      "default": false,
+      "type": "boolean"
+     },
+     "pipeline_version": {
+      "type": "string"
+     },
+     "playback_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "partial_aggregation_warning": {
+      "type": "string"
+     },
+     "timings": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StageTimings"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ErrorDetails"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+      },
+      "QuarterJobManifest": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "job",
+     "chunks"
+    ],
+    "properties": {
+     "job": {
+      "$ref": "#/components/schemas/QuarterJob"
+     },
+     "chunks": {
+      "items": {
+       "$ref": "#/components/schemas/QuarterChunkSummary"
+      },
+      "type": "array"
+     }
+    }
+      },
+      "QuarterJobListResponse": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "items"
+    ],
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/QuarterJob"
+      },
+      "type": "array"
+     }
+    }
+      },
+      "QuarterChunksPageResponse": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "quarter_job_id",
+     "offset",
+     "limit",
+     "total_chunks",
+     "items"
+    ],
+    "properties": {
+     "quarter_job_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "offset": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "total_chunks": {
+      "type": "integer"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/QuarterChunkResult"
+      },
+      "type": "array"
+     }
+    }
+      },
+      "FramePosition": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "player_id",
+     "xy_m"
+    ],
+    "properties": {
+     "player_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+     },
+     "xy_m": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/XYCoord"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+      },
+      "FrameMetrics": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "attack_width_m",
+     "defense_width_m",
+     "attack_mean_nearest_defender_m"
+    ],
+    "properties": {
+     "attack_width_m": {
+      "minimum": 0,
+      "type": "number"
+     },
+     "defense_width_m": {
+      "minimum": 0,
+      "type": "number"
+     },
+     "attack_mean_nearest_defender_m": {
+      "minimum": 0,
+      "type": "number"
+     },
+     "attack_length_m": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "defense_length_m": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "attack_area_m2": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "defense_area_m2": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "attack_mean_teammate_distance_m": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "defense_mean_teammate_distance_m": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "defense_mean_nearest_opponent_m": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "player_nearest_opponent_m": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Nearest opponent distance in metres, keyed by player_id."
+     }
+    }
       }
     }
   }

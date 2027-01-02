@@ -17,7 +17,7 @@ import { NotesPanel } from "../components/NotesPanel";
 import { SyncStage } from "../components/SyncStage";
 import { WhatIfComparisonStrip } from "../components/WhatIfComparisonStrip";
 import { useLocale, useT } from "../i18n";
-import { buildAnalysisUrl, buildGameUrl, navigate } from "../lib/router";
+import { buildAnalysisUrl, buildCoachWorkspaceUrl, buildGameUrl, navigate } from "../lib/router";
 import { playerLabel, serverText } from "../lib/serverCopy";
 import { findSceneAtTime } from "../lib/sync";
 import {
@@ -566,9 +566,13 @@ export const DemoAnalysisPage: React.FC<DemoAnalysisPageProps> = ({
       topNav={
         <AppHeader
           user={user}
-          backToJobs={user !== null}
           onLogout={onLogout}
           onLoginClick={() => setLoginOpen(true)}
+          coachAction={{
+            label: t.header.coachAnalysis,
+            href: buildCoachWorkspaceUrl(),
+            testId: "nav-coach-analysis",
+          }}
           secondaryAction={{
             label: t.header.gameMode,
             // Not "/", which is the job list for a signed-in coach.

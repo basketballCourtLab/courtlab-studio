@@ -3,11 +3,12 @@ import { Loader2 } from "lucide-react";
 import { api } from "./api/client";
 import { useT } from "./i18n";
 import { gameReducer, initialGameState } from "./lib/gameMachine";
-import { buildJobUrl, navigate, useRoute } from "./lib/router";
+import { buildGameUrl, buildJobUrl, buildQuarterUrl, navigate, useRoute } from "./lib/router";
 import { DemoAnalysisPage } from "./pages/DemoAnalysisPage";
 import { GamePage } from "./pages/GamePage";
 import { JobDetailPage } from "./pages/JobDetailPage";
 import { JobsPage } from "./pages/JobsPage";
+import { QuarterJobDetailPage } from "./pages/QuarterJobDetailPage";
 import type { User } from "./types/api";
 
 export default function App(): React.ReactElement {
@@ -15,7 +16,7 @@ export default function App(): React.ReactElement {
   const route = useRoute();
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  /** Job URL a signed-out visitor asked for; kept while they play or look at demos. */
+  /** Job or quarter URL a signed-out visitor asked for; kept while they play or look at demos. */
   const [returnTo, setReturnTo] = useState<string | null>(null);
   /** Held here so the game survives a visit to the detailed analysis. */
   const [gameState, dispatchGame] = useReducer(gameReducer, initialGameState);
@@ -50,22 +51,28 @@ export default function App(): React.ReactElement {
   }, [authLoading, user, route.name]);
 
   useEffect(() => {
-    if (!authLoading && !user && route.name === "job-detail") {
+    if (authLoading || user) return;
+    if (route.name === "job-detail") {
       setReturnTo(buildJobUrl(route.jobId, { sceneId: route.sceneId, tMs: route.tMs }));
+    } else if (route.name === "quarter-detail") {
+      setReturnTo(buildQuarterUrl(route.quarterJobId, route.tMs));
     }
   }, [authLoading, user, route]);
 
   const handleLoggedIn = useCallback(
     (loggedInUser: User) => {
       setUser(loggedInUser);
-      if (returnTo) {
+      if (route.name === "jobs" && route.explicit) {
+        // They signed in from the workspace, so they stay there.
+        setReturnTo(null);
+      } else if (returnTo) {
         setReturnTo(null);
         navigate(returnTo, { replace: true });
       } else if (route.name === "login") {
         navigate("/", { replace: true });
       }
     },
-    [returnTo, route.name]
+    [returnTo, route]
   );
 
   const handleLogout = useCallback(async () => {
@@ -106,7 +113,8 @@ export default function App(): React.ReactElement {
   }
 
   // One element for guests and coaches, so signing in during a game keeps the game.
-  if (!user || route.name === "game") {
+  const isCoachWorkspace = route.name === "jobs" && route.explicit === true;
+  if (route.name === "game" || (!user && !isCoachWorkspace)) {
     return (
       <GamePage
         user={user}
@@ -114,7 +122,11 @@ export default function App(): React.ReactElement {
         dispatchGame={dispatchGame}
         initialDemoId={route.name === "game" ? route.demoId : null}
         // By address, not `returnTo`: that one outlives the redirect and would reopen the dialog.
-        autoFocusLogin={route.name === "login" || route.name === "job-detail"}
+        autoFocusLogin={
+          route.name === "login" ||
+          route.name === "job-detail" ||
+          route.name === "quarter-detail"
+        }
         returnToNotice={returnTo !== null}
         onLoggedIn={handleLoggedIn}
         onLogout={handleLogout}
@@ -122,13 +134,31 @@ export default function App(): React.ReactElement {
     );
   }
 
-  if (route.name === "job-detail") {
+  const gameReturnHref = gameState.activeDemoId ? buildGameUrl(gameState.activeDemoId) : "/play";
+
+  if (user && route.name === "job-detail") {
     return (
       <JobDetailPage
         jobId={route.jobId}
         initialSceneId={route.sceneId}
         initialTMs={route.tMs}
+        gameReturnHref={gameReturnHref}
         user={user}
+        onLogout={handleLogout}
+        onUnauthenticated={handleUnauthenticated}
+      />
+    );
+  }
+
+  if (user && route.name === "quarter-detail") {
+    return (
+      <QuarterJobDetailPage
+        // A fresh page per job: no chunk or position carries over.
+        key={route.quarterJobId}
+        quarterJobId={route.quarterJobId}
+        initialTMs={route.tMs}
+        user={user}
+        gameReturnHref={gameReturnHref}
         onLogout={handleLogout}
         onUnauthenticated={handleUnauthenticated}
       />
@@ -138,6 +168,8 @@ export default function App(): React.ReactElement {
   return (
     <JobsPage
       user={user}
+      gameReturnHref={gameReturnHref}
+      onLoggedIn={handleLoggedIn}
       onLogout={handleLogout}
       onUnauthenticated={handleUnauthenticated}
     />

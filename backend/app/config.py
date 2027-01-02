@@ -40,6 +40,16 @@ class Settings:
     # Local development and tests only: skips the public demo source policy.
     allow_unrestricted_demos: bool = False
     wm09_post_link: bool = False
+    # Coach analysis workspace: every feature gate is off by default.
+    wm18_tactics_enabled: bool = False
+    wm18_tactics_version: str = "wm18-tactics-v1"
+    quarter_mode_enabled: bool = False
+    quarter_real_inference_enabled: bool = False
+    quarter_max_upload_bytes: int = 2_000_000_000
+    quarter_max_duration_ms: int = 1_800_000
+    quarter_chunk_duration_ms: int = 30_000
+    quarter_overlap_ms: int = 2_000
+    quarter_max_concurrency: int = 2
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -91,4 +101,31 @@ class Settings:
                 os.getenv("COURTLAB_ALLOW_UNRESTRICTED_DEMOS"), False
             ),
             wm09_post_link=_parse_bool(os.getenv("COURTLAB_WM09_POST_LINK"), False),
+            wm18_tactics_enabled=_parse_bool(
+                os.getenv("COURTLAB_WM18_TACTICS_ENABLED"), False
+            ),
+            wm18_tactics_version=(
+                os.getenv("COURTLAB_WM18_TACTICS_VERSION") or "wm18-tactics-v1"
+            ),
+            quarter_mode_enabled=_parse_bool(
+                os.getenv("COURTLAB_QUARTER_MODE_ENABLED"), False
+            ),
+            quarter_real_inference_enabled=_parse_bool(
+                os.getenv("COURTLAB_QUARTER_REAL_INFERENCE_ENABLED"), False
+            ),
+            quarter_max_upload_bytes=int(
+                os.getenv("COURTLAB_QUARTER_MAX_UPLOAD_BYTES", "2000000000")
+            ),
+            quarter_max_duration_ms=int(
+                os.getenv("COURTLAB_QUARTER_MAX_DURATION_MS", "1800000")
+            ),
+            quarter_chunk_duration_ms=int(
+                os.getenv("COURTLAB_QUARTER_CHUNK_DURATION_MS", "30000")
+            ),
+            quarter_overlap_ms=min(
+                2_000, max(0, int(os.getenv("COURTLAB_QUARTER_OVERLAP_MS", "2000")))
+            ),
+            quarter_max_concurrency=max(
+                1, int(os.getenv("COURTLAB_QUARTER_MAX_CONCURRENCY", "2"))
+            ),
         )

@@ -1,4 +1,5 @@
 import type {
+  CapabilitiesResponse,
   DataSource,
   DemoListResponse,
   DemoSummary,
@@ -7,16 +8,30 @@ import type {
   FrameMetrics,
   FramePosition,
   Job,
+  JobReviewStatus,
   LoginInput,
   Note,
   NoteInput,
   Player,
   PublicDemoAllowlist,
+  QuarterChunksPageResponse,
+  QuarterChunkSummary,
+  QuarterJob,
+  QuarterJobManifest,
+  QuarterUploadProgress,
   Result,
+  ReviewIssue,
   Scene,
+  SceneReviewInput,
+  SceneReviewRecord,
   SessionStatus,
   User,
 } from "../types/api";
+import {
+  computeObservedTeamMetrics,
+  isSceneMeasurable,
+  scenePlayers,
+} from "../lib/coachMetrics";
 import { ApiClientError } from "./errors";
 
 const SESSION_KEY = "courtlab.static.v1.session";
@@ -25,6 +40,60 @@ const MAX_UPLOAD_BYTES = 100_000_000;
 const MAX_DURATION_MS = 30_000;
 const SAMPLING_INTERVAL_MS = 200;
 const MAX_FRAMES = 150;
+
+export interface CreateJobOptions {
+  title?: string;
+  gameLabel?: string;
+  teamLabel?: string;
+  quarterLabel?: string;
+  /** Upload progress, 0 to 100. */
+  onProgress?: (pct: number) => void;
+}
+
+/** Trims the text fields; a blank one becomes undefined. A string is the title. */
+export function createJobOptions(options?: string | CreateJobOptions): CreateJobOptions {
+  const given = typeof options === "string" ? { title: options } : (options ?? {});
+  const clean = (value?: string) => value?.trim() || undefined;
+  return {
+    title: clean(given.title),
+    gameLabel: clean(given.gameLabel),
+    teamLabel: clean(given.teamLabel),
+    quarterLabel: clean(given.quarterLabel),
+    onProgress: given.onProgress,
+  };
+}
+
+const CAPABILITIES: CapabilitiesResponse = {
+  worker_mode: "mock",
+  pipeline_baseline: "wm09-service-default",
+  wm09_post_link: false,
+  wm18_tactics_enabled: false,
+  wm18_tactics_version: "wm18-tactics-v1",
+  quarter_mode_enabled: false,
+  quarter_real_inference_enabled: false,
+  limits: {
+    clip_max_duration_ms: MAX_DURATION_MS,
+    clip_max_upload_bytes: MAX_UPLOAD_BYTES,
+    quarter_max_duration_ms: 1_800_000,
+    quarter_max_upload_bytes: 2_000_000_000,
+    quarter_chunk_duration_ms: 30_000,
+    quarter_overlap_ms: 2000,
+  },
+};
+
+/** True of every job here: without a server all coordinates are made up. */
+const MOCK_JOB_META = {
+  review_status: "unreviewed",
+  worker_mode: "mock",
+  is_synthetic: true,
+  job_kind: "clip",
+} satisfies Partial<Job>;
+
+/** Same as _METRIC_BLOCKING_ISSUES in backend/app/worker.py. */
+const METRIC_BLOCKING_ISSUES = new Set<ReviewIssue>([
+  "missing_players",
+  "uncalibrated",
+]);
 
 const ALLOWED_CONTENT_TYPES = new Set([
   "",
@@ -87,6 +156,7 @@ interface StaticStoreState {
   jobs: StoredJob[];
   results: Record<string, Result>;
   notes: Record<string, Note[]>;
+  reviews: Record<string, SceneReviewRecord[]>;
 }
 
 const DEMO_JOB_TS = "2026-12-30T06:00:00Z";
@@ -104,10 +174,15 @@ function createDefaultState(): StaticStoreState {
           created_at: DEMO_JOB_TS,
           updated_at: DEMO_JOB_TS,
           error: null,
+          duration_ms: 2400,
+          analysis_coverage_pct: 100,
+          valid_10player_coverage_pct: 50,
+          ...MOCK_JOB_META,
         },
       },
     ],
     results: {},
+    reviews: {},
     notes: {
       "demo-job-01": [
         {
@@ -134,6 +209,8 @@ const PUBLIC_DEMO_ALLOWED_SOURCES = new Set<DataSource>(["fictional_curated_demo
 let memorySessionUserId: string | null = null;
 let memoryState: StaticStoreState | null = null;
 const liveBlobUrls = new Map<string, string>();
+/** Sources of failed jobs, kept so they can be retried. */
+const failedFiles = new Map<string, File>();
 let demosCache: PublicDemo[] | null = null;
 let fixtureResultCache: Result | null = null;
 
@@ -212,9 +289,14 @@ function loadState(): StaticStoreState {
         typeof parsed.notes === "object"
       ) {
         memoryState = {
-          jobs: parsed.jobs,
+          // State saved by older versions has neither these job fields nor reviews.
+          jobs: parsed.jobs.map((entry) => ({
+            ...entry,
+            job: { ...MOCK_JOB_META, ...entry.job },
+          })),
           results: parsed.results,
           notes: parsed.notes,
+          reviews: parsed.reviews ?? {},
         };
         return memoryState;
       }
@@ -293,6 +375,30 @@ function withoutUnverifiedBall(result: Result): Result {
         paths: scene.prediction.paths.map((path) => ({ ...path, ball_positions_m: null })),
       },
     })),
+  };
+}
+
+/**
+ * A copy that is safe to show, whatever was stored: no unverified ball, no metrics on invalid
+ * frames, and no tactical suggestions, as WM-18 is off here.
+ */
+function sanitizedResult(stored: Result): Result {
+  const result = withoutUnverifiedBall(structuredClone(stored));
+  return {
+    ...result,
+    scenes: result.scenes.map((scene) => {
+      const measurable = isSceneMeasurable(result, scene);
+      const players = scenePlayers(result, scene);
+      return {
+        ...scene,
+        tactical_events: null,
+        frames: scene.frames.map((frame) =>
+          measurable && computeObservedTeamMetrics(players, frame)
+            ? frame
+            : { ...frame, metrics: null }
+        ),
+      };
+    }),
   };
 }
 
@@ -426,6 +532,27 @@ function buildFrame(
   };
 }
 
+/** Percent of the clip's samples that were processed, and that show all ten players. */
+function computeCoverage(scenes: Scene[], durationMs: number): { processed: number; valid: number } {
+  const expected = Math.max(1, Math.ceil(durationMs / SAMPLING_INTERVAL_MS));
+  const processed = new Set<number>();
+  const valid = new Set<number>();
+  for (const scene of scenes) {
+    for (const frame of scene.frames) {
+      processed.add(frame.t_ms);
+      if (
+        frame.review_state === "ready" &&
+        frame.positions.every((position) => position.xy_m !== null) &&
+        ![...frame.issues, ...scene.issues].some((issue) => METRIC_BLOCKING_ISSUES.has(issue))
+      ) {
+        valid.add(frame.t_ms);
+      }
+    }
+  }
+  const pct = (count: number) => Math.min(100, roundTo((100 * count) / expected, 1));
+  return { processed: pct(processed.size), valid: pct(valid.size) };
+}
+
 function buildMockResult(jobId: string, title: string, durationMs: number): Result {
   const clampedDurationMs = Math.max(1, Math.min(MAX_DURATION_MS, Math.round(durationMs)));
   const timestamps: number[] = [];
@@ -487,6 +614,8 @@ function buildMockResult(jobId: string, title: string, durationMs: number): Resu
     });
   }
 
+  const coverage = computeCoverage(scenes, clampedDurationMs);
+
   return {
     schema_version: 1,
     job_id: jobId,
@@ -515,6 +644,12 @@ function buildMockResult(jobId: string, title: string, durationMs: number): Resu
       ball_status: "unverified_hidden",
       source_attribution: "CourtLab WM-09 Upload Pipeline (mock)",
       caveat: WM09_CAVEAT,
+      worker_mode: "mock",
+      is_synthetic: true,
+      calibration_status: "not_available",
+      roster_review_status: "unreviewed",
+      processed_coverage_pct: coverage.processed,
+      valid_10player_coverage_pct: coverage.valid,
     },
   };
 }
@@ -607,7 +742,115 @@ function getOwnedJobRecord(jobId: string, userId: string): StoredJob {
   return found;
 }
 
+/** Finishes `job` from its file: a result, or a failure that can be retried. */
+async function analyzeFile(
+  file: File,
+  job: Job
+): Promise<{ job: Job; result: Result | null }> {
+  const objectUrl = URL.createObjectURL(file);
+  const probe = await probeBrowserVideo(file, objectUrl);
+  if (!probe.ok) {
+    URL.revokeObjectURL(objectUrl);
+    failedFiles.set(job.id, file);
+    return {
+      job: {
+        ...job,
+        state: "failed",
+        result_available: false,
+        error: { code: "unprocessable_video", message: probe.message },
+      },
+      result: null,
+    };
+  }
+
+  failedFiles.delete(job.id);
+  liveBlobUrls.set(job.id, objectUrl);
+  const result = buildMockResult(job.id, job.title, probe.durationMs);
+  return {
+    job: {
+      ...job,
+      state: result.scenes.some((scene) => scene.review_state === "ready")
+        ? "ready"
+        : "review_required",
+      result_available: true,
+      error: null,
+      duration_ms: result.clip.duration_ms,
+      analysis_coverage_pct: result.pipeline_meta?.processed_coverage_pct ?? null,
+      valid_10player_coverage_pct: result.pipeline_meta?.valid_10player_coverage_pct ?? null,
+    },
+    result,
+  };
+}
+
+async function loadStoredResult(job: Job): Promise<Result> {
+  if (job.state === "queued" || job.state === "processing") {
+    throw apiError(409, "result_pending", "분석 결과를 준비하고 있습니다.");
+  }
+  if (job.state === "failed" || !job.result_available) {
+    throw apiError(409, "no_result", "분석 결과가 없습니다.");
+  }
+  const stored = loadState().results[job.id];
+  if (stored) return stored;
+  if (job.id !== "demo-job-01") {
+    throw apiError(409, "no_result", "분석 결과가 없습니다.");
+  }
+  fixtureResultCache ??= await fetchStaticJson<Result>("data/fixtures/demo_job_result.json");
+  return fixtureResultCache;
+}
+
+/** Same rules as _validate_review in backend/app/routes/reviews.py. */
+function isValidReview(input: SceneReviewInput, result: Result): boolean {
+  const scene = result.scenes.find(({ id }) => id === input.scene_id);
+  if (!scene || (input.comment?.length ?? 0) > 1000) return false;
+  const assignments = input.roster_assignments ?? [];
+  const playerIds = new Set(assignments.map((a) => a.player_id));
+  const slots = new Set(assignments.map((a) => a.scene_slot));
+  if (playerIds.size !== assignments.length || slots.size !== assignments.length) return false;
+  const known = new Set(scenePlayers(result, scene).map((p) => p.id));
+  const candidates = new Set((scene.original_candidates ?? []).map((c) => c.candidate_id));
+  // Confirming a roster means assigning its candidates.
+  if (input.roster_decision === "confirmed" && candidates.size > 0 && assignments.length === 0) {
+    return false;
+  }
+  const events = new Set((scene.tactical_events ?? []).map((event) => event.id));
+  const decided = (input.tactical_event_decisions ?? []).map((d) => d.event_id);
+  return (
+    assignments.every(
+      (a) =>
+        known.has(a.player_id) &&
+        a.scene_slot[0] === a.team &&
+        (a.candidate_id == null || candidates.has(a.candidate_id))
+    ) &&
+    new Set(decided).size === decided.length &&
+    decided.every((id) => events.has(id))
+  );
+}
+
+/** Same rules as refresh_review_status in backend/app/db.py. */
+function reviewStatusOf(reviews: SceneReviewRecord[], scenes: Scene[]): JobReviewStatus {
+  const latest = new Map<string, SceneReviewRecord>();
+  for (const review of reviews) latest.set(review.scene_id, review);
+  const decided = (review: SceneReviewRecord | undefined, decision: string) => [
+    review?.calibration_decision === decision,
+    review?.roster_decision === decision,
+  ];
+  if ([...latest.values()].some((r) => decided(r, "rejected").includes(true))) return "rejected";
+  return scenes.every((scene) => !decided(latest.get(scene.id), "confirmed").includes(false))
+    ? "confirmed"
+    : "in_review";
+}
+
+/** Sign-in is checked first, then the feature gate, as on the server. */
+function quarterDisabled(): never {
+  requireUser();
+  throw apiError(403, "feature_disabled", "쿼터 단위 분석 기능은 현재 비활성화되어 있습니다.");
+}
+
 export const staticApi = {
+  async capabilities(): Promise<CapabilitiesResponse> {
+    return structuredClone(CAPABILITIES);
+  },
+
   async me(): Promise<User> {
     return requireUser();
   },
@@ -650,19 +893,34 @@ export const staticApi = {
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
   },
 
-  async createJob(file: File, title?: string): Promise<Job> {
+  async createJob(file: File, options?: string | CreateJobOptions): Promise<Job> {
     const user = requireUser();
+    const { title, gameLabel, teamLabel, quarterLabel, onProgress } = createJobOptions(options);
     if (!file || !file.name.trim()) {
       throw apiError(400, "invalid_request", "영상과 파일 정보를 확인해 주세요.");
     }
 
-    const strippedTitle = title?.trim() ?? "";
+    const strippedTitle = title ?? "";
     if (strippedTitle.length > 120) {
       throw apiError(
         400,
         "invalid_request",
         "제목은 최대 120자까지 입력할 수 있습니다."
       );
+    }
+
+    for (const [label, max] of [
+      [gameLabel, 120],
+      [teamLabel, 120],
+      [quarterLabel, 64],
+    ] as const) {
+      if (label && label.length > max) {
+        throw apiError(
+          400,
+          "invalid_request",
+          `경기·팀·쿼터 정보는 최대 ${max}자까지 입력할 수 있습니다.`
+        );
+      }
     }
 
     if (file.size > MAX_UPLOAD_BYTES) {
@@ -683,64 +941,110 @@ export const staticApi = {
     const resolvedTitle =
       strippedTitle || (stem ? stem.slice(0, 120) : "업로드 클립");
 
-    const jobId = `job-${randomHex(12)}`;
     const timestamp = nowIso();
-    const objectUrl = URL.createObjectURL(file);
-    const probe = await probeBrowserVideo(file, objectUrl);
-
-    const state = loadState();
-
-    if (!probe.ok) {
-      URL.revokeObjectURL(objectUrl);
-      const failedJob: Job = {
-        id: jobId,
-        title: resolvedTitle,
-        state: "failed",
-        result_available: false,
-        created_at: timestamp,
-        updated_at: timestamp,
-        error: {
-          code: "unprocessable_video",
-          message: probe.message,
-        },
-      };
-      saveState({
-        ...state,
-        jobs: [{ owner_id: user.id, job: failedJob }, ...state.jobs],
-      });
-      return { ...failedJob };
-    }
-
-    liveBlobUrls.set(jobId, objectUrl);
-    const result = buildMockResult(jobId, resolvedTitle, probe.durationMs);
-    const hasReadyScene = result.scenes.some(
-      (scene) => scene.review_state === "ready"
-    );
-
-    const readyJob: Job = {
-      id: jobId,
+    const { job, result } = await analyzeFile(file, {
+      id: `job-${randomHex(12)}`,
       title: resolvedTitle,
-      state: hasReadyScene ? "ready" : "review_required",
-      result_available: true,
+      state: "processing",
+      result_available: false,
       created_at: timestamp,
       updated_at: timestamp,
       error: null,
-    };
-
-    saveState({
-      ...state,
-      jobs: [{ owner_id: user.id, job: readyJob }, ...state.jobs],
-      results: {
-        ...state.results,
-        [jobId]: result,
-      },
-      notes: {
-        ...state.notes,
-        [jobId]: [],
-      },
+      game_label: gameLabel ?? null,
+      team_label: teamLabel ?? null,
+      quarter_label: quarterLabel ?? null,
+      ...MOCK_JOB_META,
     });
 
-    return { ...readyJob };
+    const state = loadState();
+    saveState({
+      ...state,
+      jobs: [{ owner_id: user.id, job }, ...state.jobs],
+      results: result ? { ...state.results, [job.id]: result } : state.results,
+      notes: { ...state.notes, [job.id]: [] },
+    });
+    onProgress?.(100);
+    return { ...job };
+  },
+
+  async retryJob(jobId: string): Promise<Job> {
+    const user = requireUser();
+    const { job: failed } = getOwnedJobRecord(jobId, user.id);
+    if (failed.state !== "failed") {
+      throw apiError(409, "invalid_state", "실패한 업로드 작업만 다시 시도할 수 있습니다.");
+    }
+    // Files live in memory only, so after a reload there is nothing left to analyze.
+    const file = failedFiles.get(jobId);
+    if (!file) {
+      throw apiError(
+        409,
+        "invalid_state",
+        "원본 영상이 남아 있지 않습니다. 영상을 다시 업로드해 주세요."
+      );
+    }
+
+    const { job, result } = await analyzeFile(file, { ...failed, updated_at: nowIso() });
+    const state = loadState();
+    saveState({
+      ...state,
+      jobs: state.jobs.map((entry) => (entry.job.id === jobId ? { ...entry, job } : entry)),
+      results: result ? { ...state.results, [jobId]: result } : state.results,
+    });
+    return { ...job };
+  },
+
+  async listReviews(jobId: string): Promise<SceneReviewRecord[]> {
+    const user = requireUser();
+    getOwnedJobRecord(jobId, user.id);
+    return structuredClone(loadState().reviews[jobId] ?? []).sort(
+      (a, b) => a.scene_id.localeCompare(b.scene_id) || a.revision - b.revision
+    );
+  },
+
+  /** Reviews are stored next to the result, never in it, so the original candidates survive. */
+  async createReview(jobId: string, input: SceneReviewInput): Promise<SceneReviewRecord> {
+    const user = requireUser();
+    // Check against what the coach was shown, without any suppressed events.
+    const result = sanitizedResult(
+      await loadStoredResult(getOwnedJobRecord(jobId, user.id).job)
+    );
+    if (!isValidReview(input, result)) {
+      throw apiError(400, "invalid_request", "검토 내용을 확인해 주세요.");
+    }
+
+    const state = loadState();
+    const existing = state.reviews[jobId] ?? [];
+    const timestamp = nowIso();
+    const record: SceneReviewRecord = {
+      id: `review-${randomHex(12)}`,
+      job_id: jobId,
+      scene_id: input.scene_id,
+      revision:
+        Math.max(
+          0,
+          ...existing.filter((r) => r.scene_id === input.scene_id).map((r) => r.revision)
+        ) + 1,
+      reviewer_id: user.id,
+      calibration_decision: input.calibration_decision,
+      roster_decision: input.roster_decision,
+      roster_assignments: structuredClone(input.roster_assignments ?? []),
+      tactical_event_decisions: structuredClone(input.tactical_event_decisions ?? []),
+      original_candidates_preserved: true,
+      comment: input.comment?.trim() || null,
+      reviewed_at: timestamp,
+    };
+    const reviews = [...existing, record];
+    const review_status = reviewStatusOf(reviews, result.scenes);
+    saveState({
+      ...state,
+      jobs: state.jobs.map((entry) =>
+        entry.job.id === jobId
+          ? { ...entry, job: { ...entry.job, review_status, updated_at: timestamp } }
+          : entry
+      ),
+      reviews: { ...state.reviews, [jobId]: reviews },
+    });
+    return structuredClone(record);
   },
 
   async getJob(jobId: string): Promise<Job> {
@@ -751,29 +1055,9 @@ export const staticApi = {
 
   async getJobResult(jobId: string): Promise<Result> {
     const user = requireUser();
-    const record = getOwnedJobRecord(jobId, user.id);
-    if (record.job.state === "queued" || record.job.state === "processing") {
-      throw apiError(409, "result_pending", "분석 결과를 준비하고 있습니다.");
-    }
-    if (record.job.state === "failed" || !record.job.result_available) {
-      throw apiError(409, "no_result", "분석 결과가 없습니다.");
-    }
-
-    const state = loadState();
-    let result = state.results[jobId];
-    if (!result && jobId === "demo-job-01") {
-      if (!fixtureResultCache) {
-        fixtureResultCache = await fetchStaticJson<Result>(
-          "data/fixtures/demo_job_result.json"
-        );
-      }
-      result = fixtureResultCache;
-    }
-
-    if (!result) {
-      throw apiError(409, "no_result", "분석 결과가 없습니다.");
-    }
-
+    const result = sanitizedResult(
+      await loadStoredResult(getOwnedJobRecord(jobId, user.id).job)
+    );
     const blobUrl = liveBlobUrls.get(jobId) ?? null;
     return {
       ...result,
@@ -847,5 +1131,37 @@ export const staticApi = {
       `data/demos/${encodeURIComponent(demoId)}/notes.json`
     );
     return Array.isArray(payload) ? payload : payload.items;
+  },
+
+  async listQuarterJobs(): Promise<QuarterJob[]> {
+    return quarterDisabled();
+  },
+
+  async createQuarterJob(): Promise<QuarterJob> {
+    return quarterDisabled();
+  },
+
+  async getQuarterManifest(): Promise<QuarterJobManifest> {
+    return quarterDisabled();
+  },
+
+  async getQuarterUploadProgress(): Promise<QuarterUploadProgress> {
+    return quarterDisabled();
+  },
+
+  async uploadQuarterChunk(): Promise<QuarterUploadProgress> {
+    return quarterDisabled();
+  },
+
+  async getQuarterChunks(): Promise<QuarterChunksPageResponse> {
+    return quarterDisabled();
+  },
+
+  async retryQuarterChunk(): Promise<QuarterChunkSummary> {
+    return quarterDisabled();
+  },
+
+  quarterVideoUrl(): string {
+    return quarterDisabled();
   },
 };
